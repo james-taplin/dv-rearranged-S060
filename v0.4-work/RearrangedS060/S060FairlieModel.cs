@@ -27,31 +27,77 @@ namespace RearrangedS060
         }
         internal void RefreshPaint()
         { foreach (var p in paint) if (p.renderer != null && p.source != null) p.renderer.sharedMaterials = p.source.sharedMaterials; }
-        internal static Mesh Section(MeshFilter source, Transform datum, Func<Vector3, bool> select, string name)
+        private struct SectionVertex
+        {
+            internal int Original;
+            internal Vector3 Position, Normal;
+            internal Vector2 UV;
+            internal Vector4 Tangent;
+            internal static SectionVertex Between(SectionVertex a, SectionVertex b, float t) => new SectionVertex
+            {
+                Original = -1, Position = Vector3.LerpUnclamped(a.Position,b.Position,t),
+                Normal = Vector3.LerpUnclamped(a.Normal,b.Normal,t), UV = Vector2.LerpUnclamped(a.UV,b.UV,t),
+                Tangent = Vector4.LerpUnclamped(a.Tangent,b.Tangent,t)
+            };
+        }
+        internal static Mesh Section(MeshFilter source, Transform datum, float minimumZ, float minimumY, string name)
         {
             var src = source.sharedMesh;
             if (src == null || !src.isReadable) throw new InvalidOperationException("Readable native mesh required: " + source.name);
             var matrix = datum.worldToLocalMatrix * source.transform.localToWorldMatrix;
             var v = src.vertices.Select(matrix.MultiplyPoint3x4).ToArray();
             var n = src.normals; var uv = src.uv; var tangent = src.tangents;
-            var ids = new List<int>(); var tris = new List<int[]>(); var used = new HashSet<int>();
+            var normal = matrix.inverse.transpose;
+            var inputVertices = v.Select((p,i) => new SectionVertex
+            {
+                Original=i, Position=p,
+                Normal=n.Length==v.Length ? normal.MultiplyVector(n[i]).normalized : Vector3.up,
+                UV=uv.Length==v.Length ? uv[i] : Vector2.zero,
+                Tangent=tangent.Length==v.Length ? TransformTangent(tangent[i]) : Vector4.zero
+            }).ToArray();
+            Vector4 TransformTangent(Vector4 t)
+            {var p=matrix.MultiplyVector(new Vector3(t.x,t.y,t.z)).normalized;return new Vector4(p.x,p.y,p.z,t.w);}
+            var outputVertices=new List<SectionVertex>();var originals=new Dictionary<int,int>();var tris=new List<int[]>();
+            int Add(SectionVertex point)
+            {
+                if(point.Original>=0 && originals.TryGetValue(point.Original,out int found))return found;
+                int id=outputVertices.Count;outputVertices.Add(point);
+                if(point.Original>=0)originals.Add(point.Original,id);return id;
+            }
+            List<SectionVertex> Clip(List<SectionVertex> polygon,int axis,float minimum)
+            {
+                var result=new List<SectionVertex>();if(polygon.Count==0)return result;
+                var previous=polygon[polygon.Count-1];float previousDistance=previous.Position[axis]-minimum;
+                foreach(var current in polygon)
+                {
+                    float distance=current.Position[axis]-minimum;
+                    if((distance>=0)!=(previousDistance>=0))result.Add(SectionVertex.Between(previous,current,previousDistance/(previousDistance-distance)));
+                    if(distance>=0)result.Add(current);
+                    previous=current;previousDistance=distance;
+                }
+                return result;
+            }
             for (int sub = 0; sub < src.subMeshCount; sub++)
             {
                 var input = src.GetTriangles(sub); var output = new List<int>();
                 for (int i = 0; i < input.Length; i += 3)
-                    if (select(v[input[i]]) && select(v[input[i+1]]) && select(v[input[i+2]]))
-                        for (int k = 0; k < 3; k++) { output.Add(input[i+k]); used.Add(input[i+k]); }
+                {
+                    // Clip crossing faces instead of discarding their entire
+                    // triangle: native firebox cladding spans the cab cut.
+                    var polygon=new List<SectionVertex>{inputVertices[input[i]],inputVertices[input[i+1]],inputVertices[input[i+2]]};
+                    polygon=Clip(Clip(polygon,2,minimumZ),1,minimumY);
+                    for(int k=1;k+1<polygon.Count;k++)
+                    {output.Add(Add(polygon[0]));output.Add(Add(polygon[k]));output.Add(Add(polygon[k+1]));}
+                }
                 tris.Add(output.ToArray());
             }
-            ids.AddRange(used); ids.Sort(); var map = ids.Select((id,i) => new {id,i}).ToDictionary(p => p.id,p => p.i);
-            var normal = matrix.inverse.transpose;
             var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            mesh.vertices = ids.Select(i => v[i]).ToArray();
-            mesh.normals = ids.Select(i => n.Length == src.vertexCount ? normal.MultiplyVector(n[i]).normalized : Vector3.up).ToArray();
-            mesh.uv = ids.Select(i => uv.Length == src.vertexCount ? uv[i] : Vector2.zero).ToArray();
-            if (tangent.Length == src.vertexCount) mesh.tangents = ids.Select(i => { var t=tangent[i]; var p=matrix.MultiplyVector(new Vector3(t.x,t.y,t.z)).normalized; return new Vector4(p.x,p.y,p.z,t.w); }).ToArray();
+            mesh.vertices = outputVertices.Select(p=>p.Position).ToArray();
+            mesh.normals = outputVertices.Select(p=>p.Normal.normalized).ToArray();
+            mesh.uv = outputVertices.Select(p=>p.UV).ToArray();
+            if(tangent.Length==v.Length)mesh.tangents=outputVertices.Select(p=>{var t=p.Tangent;var d=new Vector3(t.x,t.y,t.z).normalized;return new Vector4(d.x,d.y,d.z,t.w<0?-1:1);}).ToArray();
             mesh.subMeshCount = tris.Count;
-            for (int sub = 0; sub < tris.Count; sub++) mesh.SetTriangles(tris[sub].Select(i => map[i]).ToArray(),sub);
+            for (int sub = 0; sub < tris.Count; sub++) mesh.SetTriangles(tris[sub],sub);
             mesh.RecalculateBounds(); return mesh;
         }
         internal void BuildBody(Transform car, Transform body)
@@ -66,12 +112,12 @@ namespace RearrangedS060
                 var renderer = f.GetComponent<MeshRenderer>();
                 if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy ||
                     f.name.IndexOf("window",StringComparison.OrdinalIgnoreCase)>=0 ||
-                    f.name.IndexOf("LOD",StringComparison.OrdinalIgnoreCase)>=0 || f.name.IndexOf("smokebox_door",StringComparison.OrdinalIgnoreCase)>=0 ||
+                    f.name.IndexOf("LOD",StringComparison.OrdinalIgnoreCase)>=0 ||
                     f.transform.IsChildOf(body.Find("DrivingMechanism_L")) || f.transform.IsChildOf(body.Find("DrivingMechanism_R"))) continue;
                 var matrix = car.worldToLocalMatrix * f.transform.localToWorldMatrix;
                 var b = f.sharedMesh.bounds;
                 if (matrix.MultiplyPoint3x4(b.center).z + b.extents.magnitude < S060FairliePlan.CabFront) continue;
-                var copy = Section(f,car,p => p.z >= S060FairliePlan.CabFront && p.y >= 1.60f,"Fairlie rear " + f.name);
+                var copy = Section(f,car,S060FairliePlan.CabFront,1.60f,"Fairlie rear " + f.name);
                 if (copy.vertexCount == 0) { Object.DestroyImmediate(copy); continue; }
                 var r=Draw(rear,copy,renderer.sharedMaterials); paint.Add((r,renderer));
             }
@@ -89,9 +135,6 @@ namespace RearrangedS060
             // Enclose the original live firebox bottom after its fixed frame is retired.
             foreach (int side in new[]{-1,1})
                 Box(BodyRoot.transform,"Firebox lower cheek " + side,new Vector3(side*.42f-.02f,1.28f,-2.25f),new Vector3(side*.42f+.02f,1.72f,-.45f),dark);
-            Tube(BodyRoot.transform,"Rear closed smokebox door",new[]{new Vector3(0,2.53f,-8.49f),new Vector3(0,2.53f,-8.57f)},.565f,dark);
-            Tube(BodyRoot.transform,"Rear smokebox boss",new[]{new Vector3(0,2.53f,-8.57f),new Vector3(0,2.53f,-8.65f)},.105f,dark);
-            foreach(int sign in new[]{-1,1})Tube(BodyRoot.transform,"Rear door handwheel spoke",new[]{new Vector3(sign*.16f,2.53f,-8.66f),new Vector3(0,2.53f,-8.66f)},.015f,dark);
             var backhead=Group(BodyRoot.transform,"Rear backhead - no controls or simulation").transform;
             // This is an original static model, never a clone of the live Fire,
             // controller, ports, particles, controls or ignition components.
@@ -138,13 +181,19 @@ namespace RearrangedS060
             var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
             foreach(int side in new[]{-1,1})
             {
-                b.Box(new Vector3(side*.47f-.065f,1.14f,-2.12f),new Vector3(side*.47f+.065f,1.34f,3.40f));
+                b.Box(new Vector3(side*.47f-.085f,1.14f,-2.12f),new Vector3(side*.47f+.085f,1.34f,3.40f));
+                // Outer carrier connects spring seats and brake-hanger heads
+                // to the inner frame through ties between the wheel crowns.
+                b.Box(new Vector3(side*1.20f-.05f,1.22f,-2.08f),new Vector3(side*1.20f+.05f,1.255f,2.20f));
                 foreach(float z in S060FairliePlan.Axles)
                 {
                     b.Box(new Vector3(side*.60f-.055f,.65f,z-.20f),new Vector3(side*.60f+.055f,1.22f,z+.20f));
                     for(int leaf=0;leaf<5;leaf++)b.Box(new Vector3(side*1.20f-.05f,1.25f+leaf*.014f,z-.45f+leaf*.045f),new Vector3(side*1.20f+.05f,1.262f+leaf*.014f,z+.45f-leaf*.045f));
+                    foreach(int end in new[]{-1,1})b.Box(new Vector3(side*1.20f-.065f,1.24f,z+end*.43f-.025f),new Vector3(side*1.20f+.065f,1.34f,z+end*.43f+.025f));
                 }
             }
+            foreach(float z in new[]{S060FairliePlan.InnerAxle*.5f,S060FairliePlan.OuterAxle*.5f})
+                b.Box(new Vector3(-1.25f,1.22f,z-.045f),new Vector3(1.25f,1.255f,z+.045f));
             foreach(float z in new[]{-2.0f,.70f,2.70f})b.Box(new Vector3(-.58f,1.16f,z-.055f),new Vector3(.58f,1.29f,z+.055f));
             Draw(root,Finish(b,"Fairlie complete power-bogie frame"),bodyMaterials);
             // Native boiler-height main-rod geometry and three-pin coupling rod.

@@ -11,6 +11,11 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieNativeAudit.cs') -Destin
 $env:FAIRLIE_OUTPUT=$output
 $env:FAIRLIE_RUNTIME=(Resolve-Path -LiteralPath $RuntimePath).Path
 $env:S060_NATIVE_PREVIEW=Join-Path $repo 'build\qa\native-preview.json'
+$env:FAIRLIE_NATIVE_DETAILS=Join-Path $repo 'build\qa\fairlie-native-details.json'
+if(-not(Test-Path -LiteralPath $env:FAIRLIE_NATIVE_DETAILS)){
+    & $config.Python -B (Join-Path $PSScriptRoot 'Prepare.VisualFixtures.py') --game $config.GamePath --output $env:FAIRLIE_NATIVE_DETAILS
+    if($LASTEXITCODE -ne 0){throw 'Native Fairlie door fixture extraction failed.'}
+}
 $p=Start-Process -FilePath $config.Unity -ArgumentList @('-batchmode','-projectPath',('"'+$project+'"'),'-executeMethod','FairlieNativeAudit.Run','-logFile',('"'+(Join-Path $output 'unity.log')+'"')) -WindowStyle Hidden -PassThru
 Write-Output "Fairlie offline model audit PID $($p.Id); $output"
 while(-not $p.WaitForExit(1000)){}

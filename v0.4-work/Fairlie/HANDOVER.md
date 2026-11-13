@@ -34,9 +34,10 @@ bank or additional boiler/firebox component is created.
   frames, leaf springs and brake equipment are built from authored geometry.
   Existing CCL donor wheel aliases, cylinder meshes and native fitted effects
   are reused. No new bundle or runtime dependency is required.
-- Rear upper boiler/tanks reuse the live native forward geometry, rotated around
-  the retained cab centre Z -2.4. The rear smokebox door and cold backhead are
-  original static meshes. Rear shell end Z -8.804, coupling anchor Z -9.02.
+- Rear upper boiler/tanks and closed smokebox door reuse the live native forward
+  geometry, rotated around the retained cab centre Z -2.4. The cold backhead is
+  an original static mesh. Door outer face reaches approximately Z -8.898;
+  coupling anchor Z -9.02.
 - Fixed stock lower frame members are retired in the Fairlie-owned shell copy;
   closed plates/end beams and firebox cheeks replace them. Original meshes are
   restored when changing away. Do not bring the old Meyer clearance coordinates
@@ -62,7 +63,63 @@ adhesion calculations remain authoritative. Changing away restores both.
 
 ## Validation and provenance
 
-Final candidate SHA256:
+### Visual repair and exterior sweep — 13 November, following James's screenshots
+
+Current candidate SHA256:
+`BDD279D12EAC1B899A5169E7B39369BD0EF8676300715EE536E03DAD5F3F9FD6`.
+
+James reported missing cladding over the decorative firebox and a recessed
+smokebox door. Both were real production geometry faults. The earlier contact
+sweep did not establish visual completeness and missed them.
+
+- The boiler donor selector discarded an entire triangle when any vertex lay
+  behind the cab cut. Native jacket faces span that cut, leaving a large hole.
+  Section now clips crossing polygons at the cab and lower-shell planes while
+  interpolating native UVs, normals and tangents and retaining material sections.
+- The primitive rear door was about 0.23-0.31 m behind the native face at the
+  sampled points and its axis was about 0.13 m too high. The readable native
+  S060 door already supplies the correct shape, depth, hinge and fasteners.
+  It is now mirrored with the boiler; the primitive disc/boss/spokes were removed.
+  No added asset, component or simulation was needed.
+- The wider visual review found floating outer spring packs/brake-hanger heads
+  and a 10 mm frame-to-horn gap. Added outer carriers, ties between wheel crowns
+  and spring-end shackles, and joined the inner rails to the horns. Both bogies
+  use this same fitted geometry.
+
+One integrated production build completed with zero warnings/errors. Only
+S060FairlieModel.cs changed in runtime source since checkpoint 03e30f7; driving
+physics, motion, saves and service code are unchanged. No extra production build
+was performed for fixture/report changes.
+
+The expanded native-mesh fixture includes the exact native door, absent from
+the old preview. Its 20 roof samples and three door-face samples reproduce the
+reported defects on retained DLL 35168C85 (model-20261113-013638: 19 issues),
+then pass on the current DLL. The source native geometry is the comparison,
+rather than a second copy of the proposed placement constants. Native fixture
+meshes are private local exports and are not bundled or committed.
+
+Final evidence: build/fairlie-0.4/model-20261113-014525:
+15,303 checks, 64 crank phases per engine, 24 articulation poses, no visual
+sample failures, no fixed-body triangle contacts and no rotating-wheel contact
+with the upper frame/spring carriers. Eight views were reviewed: both ends,
+two opposite overall views, the other side, cab top, close bogie and underside.
+The rear door and continuous cladding are visible in the close views.
+
+The first new carrier check incorrectly included intended native axle/bearing
+seat contact around Y .61-.81 (model-20261113-014308). It now checks the upper
+frame region Y 1.14-1.50; wheel-crown and carrier triangles are still tested
+against actual surfaces. The production DLL was unchanged between those runs.
+This is a fixture correction, not a loosened clearance for a colliding support.
+
+The preview covers the authored exterior shell and running gear. Streamed native
+cab/interactables, roof hatch, controlled lamps/glass and coupling/buffer
+assemblies are not fully represented by this fixture. Their absence in a
+preview is not proof of missing live geometry. Live appearance, LOD/skin and
+cab access still await James's testing. No install or DV launch occurred.
+
+### Retained initial implementation evidence
+
+Previous candidate SHA256:
 `35168C854EF4E11919C3100F5E06456B6918C1DB177676D640B8680CF55F3940`.
 
 - Runtime compiles with zero warnings/errors.
@@ -73,9 +130,10 @@ Final candidate SHA256:
   The rear backhead has no script/ignition/control component. Side coal-pile
   placement/restoration is checked against an inactive native TrainCar fixture.
   Evidence: build/fairlie-0.4/model-20261113-011750.
-- Native independent drive: 156 checks, including the original two-axle groups
+- Native independent drive on previous candidate 35168C85: 156 checks, including the original two-axle groups
   and new three-axle groups at radius 0.712128. Separate RPM, force-once,
-  contact ownership, native spark/audio binding and cleanup pass. Evidence:
+  contact ownership, native spark/audio binding and cleanup pass. Retained for
+  this geometry-only repair, not rerun against the current DLL. Evidence:
   build/independent-slip-0.4.0/native-20261113-011737-973.
 - Functional/save: 215; production engine-bank/save: 2,419; native oil migration
   and masks: 643; pure compound conservation/physics: 89 checks pass.
