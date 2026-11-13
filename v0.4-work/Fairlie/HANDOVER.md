@@ -1,0 +1,133 @@
+# Double Fairlie 0.4.0 development — 13 November 2026
+
+James authorised implementation on the isolated 0.4 line using installed 0.3.1
+as its baseline. Rear boiler, backhead and firebox are decorative/inactive.
+Scope is the 0-6+6-0T model and driving physics. James owns DV testing;
+installation is separately authorised. No DV executable/profile was used.
+
+## Source and identity
+
+The canonical 0.3.1 source checkpoint is
+`c982c8824ad74ca21f503abeb525317b33ce6f1c`, branch
+`codex/independent-slip-0.3.1-20261112` in B:/GitHub repo/rearranged-s060.
+That source was imported into this existing v0.4-work directory. The prior
+six-wheel WheelSlots, WheelCondition and SavedState groundwork was retained.
+The original unfitted small-wheel Meyer prototype remains gated and is not
+used by Fairlie. Old WORK_0.4_START notes are historical.
+
+Fairlie appends arrangement ID 8 and save schema 6. Six wheel conditions remain
+stored when changing away, using the existing experimental schema 5 as needed.
+Other arrangement IDs, engine slot IDs and compound simulation are unchanged.
+The existing Meyer compound mode supplies HP/front and LP/rear; no new engine
+bank or additional boiler/firebox component is created.
+
+## Implemented structure
+
+- One existing TrainCar/GUID, rigid upper body and two relocated native bogies,
+  travellers, rigidbodies and suspension joints. Body-mounted drawgear retained.
+- Three powered axles per engine, 1.424256 m rolling diameter; actual donor wheel
+  mesh/gauge and approximately 3.0984 m coupled wheelbase are retained.
+- Bogie pivots are car Z +0.1498 / -4.9498. Rear engine faces 180 degrees; its
+  visual crank direction is reversed while its native engine RPM remains in
+  the car's common forward convention. Main rods use the innermost axle.
+- Original three-pin coupling rods, main rods, crossheads, guides, piston rods,
+  frames, leaf springs and brake equipment are built from authored geometry.
+  Existing CCL donor wheel aliases, cylinder meshes and native fitted effects
+  are reused. No new bundle or runtime dependency is required.
+- Rear upper boiler/tanks reuse the live native forward geometry, rotated around
+  the retained cab centre Z -2.4. The rear smokebox door and cold backhead are
+  original static meshes. Rear shell end Z -8.804, coupling anchor Z -9.02.
+- Fixed stock lower frame members are retired in the Fairlie-owned shell copy;
+  closed plates/end beams and firebox cheeks replace them. Original meshes are
+  restored when changing away. Do not bring the old Meyer clearance coordinates
+  or its smaller-wheel fitting into this arrangement.
+- Native brakes, heating renderers, six wheel conditions and twelve active oil
+  circuits/cups are registered. Fourteen stored oil circuits already accommodate
+  the twelve active cups; oil storage was not expanded.
+- Independent drive declares each engine's actual three native contacts. The
+  unchanged 0.3.1 finite receiver consumes separate HP/LP RPM and owns steam,
+  condensate, lubrication, damage and phase. HP alone draws boiler steam.
+- Primary boiler/firebox/resources retain 0.3.1 capacities and tuning. LP exhaust
+  still uses the working front chimney. Rear chimney has no smoke/fire reader.
+  Visible receiver/exhaust trunks have cached moving union transforms.
+- The original finite coal indicator and pickup/refill roots are transformed
+  together into an accessible left-side cab bunker. No extra coal controller,
+  resource store or ignition target is created. Streaming rebind and restoration
+  are owned by S060FairlieCab. The primary native backhead is retained.
+
+Added dry mass is provisionally 14,000 kg for the rear machinery/body. This is
+an engineering estimate, not a historical weighing or accepted gameplay tune.
+It changes this car's mass controller and centre of mass only; native mass and
+adhesion calculations remain authoritative. Changing away restores both.
+
+## Validation and provenance
+
+Final candidate SHA256:
+`C2B76B64A21992C17C9E8D4EBEFEA35A9926590D6C169DD7088275288BDC640C`.
+
+- Runtime compiles with zero warnings/errors.
+- Fairlie model: 15,756 checks; 64 motion phases per engine; 24 articulation
+  combinations (yaw -6/0/+6, pitch/roll +/-1 degree), actual native wheel,
+  cylinder and rod surfaces against the fixed body; zero triangle contact cases.
+  Actual production model/motion are late-loaded, not reimplemented in a probe.
+  The rear backhead has no script/ignition/control component. Side coal-pile
+  placement/restoration is checked against an inactive native TrainCar fixture.
+  Evidence: build/fairlie-0.4/model-20261113-010049.
+- Native independent drive: 156 checks, including the original two-axle groups
+  and new three-axle groups at radius 0.712128. Separate RPM, force-once,
+  contact ownership, native spark/audio binding and cleanup pass. Evidence:
+  build/independent-slip-0.4.0/native-20261113-010038-092.
+- Functional/save: 215; production engine-bank/save: 2,419; native oil migration
+  and masks: 643; pure compound conservation/physics: 89 checks pass.
+- Six affected exact-DLL native regression suites: 8,281 checks pass (rear
+  coupling 64, exhaust 611, cocks 284, cleanup 145, collision 7,062, quartering
+  115). Evidence: build/radio-0.4.0/runtime-audits-20261113-010404.
+- IndependentDrive, EngineBank, EngineMapping, SteamCalibration,
+  MeyerCompoundCycle and MeyerNativeStage sources byte-match the preserved
+  0.3.1 checkpoint. The installed 0.3.1 DLL remains
+  7A9AED643B80A47D58A75CEFB1F4F62D64FC207D06D47878174176942389F1B7.
+
+The Documents workspace was an empty Git scaffold, not an existing named 0.4
+Git branch. This source line is recorded on `codex/fairlie-0.4` here, separate
+from the canonical 0.3.1 checkout. Local imported upstream model/export/archive
+references remain outside the source checkpoint, as do binaries, native mesh
+fixtures, generated Unity projects, build reports and packages.
+
+Fixture corrections were kept separate from production: preview host needed
+native mechanism roots, the external-interactable property uses a backing field,
+the imported LF bootstrap needed the exact preserved CRLF bytes for player
+reuse, and native engine calibration had to be supplied in this workspace.
+The larger wheel has partial slip under the fixed fixture demand; its test
+checks positive independent spin instead of copying the smaller wheel's
+arbitrary saturated-RPM threshold. Native force limits are still asserted.
+
+Real production corrections were measured fixed-frame/cylinder contacts, then
+the cab-front fixed hanger contacts exposed when actual wheels were added to
+the sweep. These were removed from the Fairlie-only mesh copy, with closed
+replacement running plates. Failed reports remain in their original folders.
+No tolerance was loosened to accept a contact. Production was rebuilt only
+after source corrections, not for fixture/report changes.
+
+## Boundaries and next checks
+
+This is a development implementation, not gameplay acceptance or a published
+release. The native traction fixture uses a private Unity release player with
+the final Bogie.ApplyForce intercepted; it does not run loaded rail dynamics.
+The model fixture uses exact native exported meshes and the actual model code,
+but does not establish live LOD/skin/streaming appearance, cab accessibility,
+audible balance, FPS, servicing or native world startup. Steam unions and brake
+shoes have not received an exhaustive all-component contact certificate.
+
+After separately authorised installation, James should check:
+
+1. Select Fairlie while stopped/regulator closed, rear uncoupled and hose off,
+   with clear track behind. Check both engine units swivel beneath rigid tanks.
+2. Drive both directions; induce unequal slip, sand/recover, then brake and stop.
+   Check wheel roll, quartering, three-pin rods, cocks, brake heat and front chuff.
+3. Inspect the cold rear backhead/chimney, side coal supply and primary firing
+   access; shovel/refill through the moved native targets and service twelve cups.
+4. Save/reload hot, stream the car/interactables, rerail after derailment, and
+   switch Fairlie -> stock/Meyer/Dockside. Check resources, damage, coupling,
+   mass, lights, original meshes and support positions restore.
+
+No install, push or publication is authorised by the implementation request.

@@ -1,0 +1,10 @@
+outputs/
+v0.4-work/lib/
+v0.4-work/Build.Local.json
+v0.4-work/archive/
+v0.4-work/models/
+v0.4-work/s282_drivetrain/
+*.dll
+*.exe
+*.pdb
+*.zip
