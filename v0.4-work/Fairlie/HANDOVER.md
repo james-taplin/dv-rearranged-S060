@@ -5,16 +5,174 @@ as its baseline. Rear boiler, backhead and firebox are decorative/inactive.
 Scope is the 0-6+6-0T model and driving physics. James owns DV testing;
 installation is separately authorised. No DV executable/profile was used.
 
-13 November, subsequent dependency scoping: James chose DV Car Changer for the
+13 November, initial dependency scoping: James chose DV Car Changer for the
 0.4 pipeline. [Installed DLL scope and adoption sequence](CAR-CHANGER-SCOPE.md)
 records the available features, exact 1.5.4 hashes and the separate Meyer
 prototype evidence. DVCarChanger is now declared in requirements/load order,
 with build references that do not copy its DLLs. The Fairlie has not yet been
-migrated to its prefab/config lifecycle. The geometry/drive implementation and
-its validation below remain separate from that future migration.
+migrated at that scoping checkpoint. Implementation is recorded next.
 The dependency-only build is C946BC6C (zero warnings/errors); runtime C# sources
 match geometry checkpoint 4e58b64. Earlier native/model evidence below is retained
 with its original DLL hash, not presented as a new run of the dependency build.
+
+## Combined Meyer/Fairlie stage — current, 13 November 2026
+
+James subsequently requested integrating the Meyer Car Changer prototype and
+**staging only**. This is now a single 0.4 runtime and complete staged UMM ZIP:
+
+`build/nexus-0.4.0-single/RearrangedS060-0.4.0-CarChanger-staged.zip`.
+
+Runtime SHA256:
+`BC3271003297D818856B402CAC6092341DD15E508D3DA9FE3AAE864D00CD2083`.
+
+The imported Meyer source is the separately preserved prototype from checkpoint
+`cdb0b34697c3c0e8fabf2045e709734f747e2c0c`. Its bodywork adapter is now enabled in
+the normal 0.4 build, using the already-required Car Changer dependency. The
+shared mesh Builder remains internal for the Fairlie authoring code. Only the
+fixed Meyer bodywork path is changed: moving underframe, the fifteen physical
+boxes, lights, physics, compound machinery, supplies and saves stay with their
+existing owners. No second vehicle or radio/save authority was added.
+
+The **corrected UV2** Meyer bundle is reused byte-for-byte, including its
+deliberate mapping/tangents on four painted sections and unchanged canvas:
+`AEE69B93B7D24B23B85306081B9E10966751F85C83AD3311D9A7DF1848EBD7D5`.
+The superseded first-pass asset was not imported. Original authoring evidence
+(2,408 assertions and 41 direct geometry/UV/tangent checks) retains its source
+and asset provenance. The unchanged Fairlie bundle remains 0E2EF54E below.
+
+Exact combined-runtime validation:
+
+- Fairlie: 15,325 model/native lifecycle checks, 64 phases per engine and 24
+  articulation poses; zero sampled body/support contacts or visual sample
+  failures. Evidence: build/fairlie-0.4/model-20261113-031533.
+- Meyer: 86 actual native CC geometry/material/explosion/removal checks,
+  including unchanged moving frame and physical collider fingerprints. Evidence:
+  build/fairlie-0.4/meyer-native-20261113-031224.
+- Complete thirteen-file, one-entry ZIP: 63 actual native UMM assertions for
+  extraction, update, settings preservation, removal and legacy three-entry
+  migration. Evidence: build/nexus-0.4.0-single/umm-proof-20261113-031918.
+  Only isolated fixture directories were written. The first fixture invocation
+  lacked a 0.4 legacy archive; rerun supplied the existing 0.3.1 legacy ZIP.
+- Runtime builds with zero warnings/errors. All 86 other pre-existing runtime
+  C# sources remain byte-identical to the pre-migration snapshot. Fairlie refit
+  and motion code are unchanged. General driving/simulation evidence below is
+  retained with its original provenance, not claimed as a fresh loaded-game run.
+
+Reproduction uses Fairlie/Import.MeyerCarChanger.ps1 for the verified UV2 asset,
+Fairlie/Build.CarChanger.ps1, both Fairlie native test scripts, then
+Fairlie/Stage.Combined.ps1. The stage script reuses hash-verified original asset
+payloads from the preserved UV2 base package; its parameter allows an explicit
+base-package location. The installed game is not the asset staging source.
+Original Meyer authoring/native-fixture sources are preserved in Meyer/Authoring.
+Build.Release/Package.Nexus include and require both CC bodywork assets/evidence.
+The full historical release pipeline was not run or represented as publication.
+
+This stage supersedes the earlier Fairlie-only development overlay. The existing
+installed Meyer UV2 prototype and separate checkout were left untouched. No game
+launch, gameplay automation, actual-game install, push or publication occurred.
+Rear Fairlie boiler/backhead/firebox remain decorative. James owns live DV
+testing of both arrangements after separately authorised installation.
+
+## Fairlie migration implementation — preceding checkpoint
+
+James authorised migrating Fairlie bodywork, cab fittings, lights and servicing
+on 0.4, retaining driving physics and the decorative rear boiler/firebox, with
+**no installation**. Current runtime SHA256:
+`2EE1D7EA3C46066257289D9D8E84FF31EB6995486568B95F9D3910DB6048C67D`.
+
+- The eighteen original fixed body meshes are exported to an original-only
+  prefab, instantiated by actual Car Changer ChangeObject. The bundle reopens
+  with identical positions/normals/UVs/topology, material/explosion markers,
+  and no native meshes, textures, audio, colliders or rigidbodies. Repaired
+  native boiler/door copies remain runtime references with fitted clipping;
+  CC now handles their paint/damage materials too.
+- S060FairlieCab uses the native CC S060 interactables and static-interior
+  changers. Geometry-only templates reference the installed normal/exploded
+  door, sliding-window, roof-hatch, water-hatch and cab meshes. Native joints,
+  control scripts, primary fire and resource readers are retained. WindowSetup
+  provides native rain-window duplicates. Existing cab shape and distant LOD
+  remain appropriate; this is not a redesigned interior.
+- Existing finite coal indicator and shovel/refill roots move via native CC
+  transform markers. CC resource-receiver helpers replace coal and both water
+  refill collider areas. Capacities and the primary resource/boiler simulation
+  are unchanged. Both streaming and repaint rebind the helpers; removal restores
+  original transforms/receivers. A destroyed previous streamed instance is
+  explicitly handled before native receiver cleanup.
+- CC transform markers position rear lamps/glass, and its S060 headlight
+  changers handle front/rear glare and beams. Native controlled lens renderer
+  and mesh references are retained. The redundant cab-back upper lamp is hidden;
+  rear high glass fits the opposed smokebox housing. CC 1.5.4's HighBeamMesh
+  setter incorrectly writes the low filter, so both replacement-mesh fields
+  stay null and native transform markers perform the fitting instead.
+- Existing drawgear ownership stays in S060MeyerLights.BindFairlieDrawgear;
+  other arrangements keep their previous lamp path. No new CC radio choice,
+  AppliedChange or modification-ID save is created. CC presentation is owned
+  below the existing Fairlie arrangement and current save ID 8.
+
+S060FairlieCarChanger follows the demonstrated Meyer ChangeObject approach.
+It uses the installed native internal helper types via a small 1.5.4-specific
+bridge. This supplies a deliberate streamed/repaint/cleanup lifecycle rather
+than claiming ChangeObject automatically owns the full configuration lifecycle.
+Private native seams are covered by the actual-DLL fixture. No new hook/DLL,
+simulation implementation or parallel saved selection was introduced.
+
+All 87 other existing runtime C# files byte-match the pre-migration snapshot.
+Only Fairlie presentation/wiring, model authoring separation and the shared
+lamp/drawgear gate changed, plus the new presentation adapter. Independent drive,
+compound stages, calibration, wheel/save/oiling state and Fairlie support are
+unchanged. The three-axle refit and Fairlie motion code are unchanged.
+
+Build and evidence:
+
+- Runtime compiles with zero warnings/errors. Final candidate is staged under
+  `build/fairlie-0.4/car-changer-candidate/RearrangedS060` with its Info.json and
+  `assets/Fairlie/fairlie_bodywork`. This is a development overlay, not a newly
+  validated complete release ZIP. Required existing Meyer/Dockside/Shay donors
+  remain part of a full installation. No dependency DLLs are redistributed.
+- Bodywork bundle SHA256:
+  `0E2EF54E4AFB9BEB265FEAF8CE0E73D9D7AD0601DE20F2BFA909A610626D7E50`.
+  Authoring evidence: car-changer-authoring-20261113-023653. Its runtime provenance
+  is 192512DB; subsequent corrections only touched CC lifetime/lighting code,
+  so unchanged bodywork was not re-exported for those corrections.
+- Final native CC fixture passes 27 checks: material refresh, native explosion
+  and recovery, receiver ownership, finite coal fitting, retained joints and
+  rigidbodies, rebind/repaint, destroyed streamed-instance cleanup, immediate
+  restoration, retained controlled glass, and no extra AppliedChange/save.
+  Exact installed resources also contain every one of the 26 required normal/
+  exploded external/interior paths. Native mesh/shape evidence remains private.
+- The full model audit includes the new CC fixture, 64 phases per engine and
+  24 articulation poses. Final reports and eight previews are under
+  `build/fairlie-0.4/model-20261113-030008` and current receipts under
+  `build/fairlie-0.4`. The earlier 024803 pass is retained as intermediate
+  evidence for DLL 2DDD353E.
+- Affected existing drawgear/cleanup suites pass 64 + 145 checks at
+  `build/radio-0.4.0/runtime-audits-20261113-025033`, exact DLL 2DDD353E.
+  Retained after the final change confined to the new CC lamp adapter; the
+  shared Meyer light/drawgear and all cleanup sources are identical.
+- Earlier independent-drive and simulation suites below retain their original
+  DLL provenance; they were not represented as fresh final-DLL runs.
+
+Authoring uses `Fairlie/Build.CarChanger.ps1`; native/full validation uses
+`Fairlie/Test.Model.ps1` (`-CarChangerOnly` for affected lifecycle checks).
+Build.Release and Package.Nexus now include/require the new asset and a passing
+current model receipt. Those full release/package commands were not run here.
+The authoring project already has DVLangHelper.Data in CarCreator/Bin: do not
+import another copy. It prevented script compilation. The CC Common import also
+requires Newtonsoft.Json 13, copied privately for authoring.
+
+No DV executable/profile/session or gameplay automation was used. Native tests
+use an inactive TrainCar; they establish helper/geometry behaviour, not loaded
+rail simulation, actual joint input, night-time light output or live streaming.
+James should check cab doors/windows/roof hatch, rain glass, primary firing,
+side-bunker shovelling and coal/water refill, both light ends, damage/recovery,
+save/stream/reload and switch-away restoration when installation is authorised.
+
+Installed-state observation at the Fairlie-only checkpoint: the installed S060 DLL matched
+the separately prepared Meyer CC prototype BDA876CB, rather than the historical
+7A9AED64 release. This task did not write it or merge that separate prototype
+into 0.4 at that point. The subsequent combined stage above resolves that source
+integration; both candidates remain uninstalled by this task. The separate
+checkout/source was only read.
 
 ## Source and identity
 

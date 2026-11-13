@@ -23,6 +23,7 @@ namespace RearrangedS060
         private S060MeyerLights lights;
         private S060FairlieServices services;
         private S060FairlieCab cab;
+        private S060FairlieCarChanger appearance;
         private S060MeyerCollision frontCollision;
         private BrakesOverheatingController brakeHeat;
         private Renderer[] oldBrakeRenderers;
@@ -75,14 +76,17 @@ namespace RearrangedS060
             var collisionRoot=Parts.Car.carColliders.collisionRoot;
             var native=collisionRoot.GetComponentsInChildren<Collider>(true).First(c=>!c.isTrigger);
             frontCollision=S060MeyerCollision.CreateFairlie(collisionRoot,Frames[1],native);frontCollision.BindNativeBogie(Parts.FrontBogie);frontCollision.BindNativeContacts(Parts.Car.CollisionInfoDispenser);
-            model.BuildBody(Parts.Car.transform,Parts.Body);
-            cab=Parts.Car.gameObject.AddComponent<S060FairlieCab>();cab.Bind(Parts.Car);
+            appearance=Parts.Car.gameObject.AddComponent<S060FairlieCarChanger>();appearance.Bind(Parts.Car,Parts.Body);
+            model.BuildBody(Parts.Car.transform,Parts.Body,appearance.AttachFixed);
+            cab=Parts.Car.gameObject.AddComponent<S060FairlieCab>();cab.Bind(Parts.Car,appearance);
             brakeHeat=Parts.Car.GetComponent<BrakesOverheatingController>();
             if(brakeHeat==null)throw new InvalidOperationException("Native brake heat controller missing.");
             oldBrakeRenderers=brakeHeat.brakeRenderers;brakeHeat.brakeRenderers=oldBrakeRenderers.Concat(model.BrakeRenderers).Distinct().ToArray();
             var end=new GameObject("[Fairlie rigid rear lamp datum]");added.Add(end);end.transform.SetParent(Parts.Car.transform,false);end.transform.localPosition=new Vector3(0,0,MeyerPlan.RearCentre);
-            lights=S060MeyerLights.BindFairlie(Parts.Car.transform,Parts.Body,end.transform,support.RearOffset);
+            lights=S060MeyerLights.BindFairlieDrawgear(Parts.Car.transform,Parts.Body,end.transform,support.RearOffset);
+            appearance.BindLights(Parts.Body);
             services=Parts.Car.gameObject.AddComponent<S060FairlieServices>();services.Bind(model,Parts.Car.transform,Frames[1],Frames[0],material);
+            appearance.FinishBody(model);
             // Reuse the existing finite-receiver compound and unchanged cylinder
             // dimensions. Only the primary boiler/firebox is simulated.
             simulation.Select(S060EngineMode.Meyer);
@@ -97,12 +101,13 @@ namespace RearrangedS060
             independent=S060IndependentDrive.Attach(Parts.Car,simulation,groups);
         }
         private void Hide(GameObject go){hidden.Add((go,go.activeSelf));go.SetActive(false);}
-        protected override void ReleasePresentationMeshes(){lights?.ReleaseMeshes();model?.Dispose();}
+        protected override void ReleasePresentationMeshes(){appearance?.Dispose();lights?.ReleaseMeshes();model?.Dispose();}
         protected override void Undo()
         {
             var errors=new List<Exception>();bool Attempt(Action action){try{action();return true;}catch(Exception ex){errors.Add(ex);return false;}}
             if(independent!=null&&Attempt(()=>{independent.Release();Object.Destroy(independent);}))independent=null;
             if(cab!=null&&Attempt(()=>{cab.Dispose();Object.Destroy(cab);}))cab=null;
+            if(appearance!=null&&Attempt(()=>{appearance.Dispose();Object.Destroy(appearance);}))appearance=null;
             if(services!=null&&Attempt(()=>{services.enabled=false;Object.Destroy(services);}))services=null;
             if(lights!=null&&Attempt(lights.Dispose))lights=null;
             foreach(var p in presentation.ToArray())if(Attempt(p.Dispose))presentation.Remove(p);

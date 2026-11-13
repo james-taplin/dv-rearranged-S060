@@ -1,0 +1,240 @@
+#if B99_S060_ARTICULATED
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using CarChanger.Common;
+using CarChanger.Common.Components;
+using CarChanger.Common.Configs;
+using CarChanger.Game;
+using DV.Customization.Paint;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RearrangedS060
+{
+    // Presentation below the existing arrangement. No AppliedChange is created:
+    // the six-axle conversion and its save remain owned by S060Conversion.
+    internal sealed class S060FairlieCarChanger : MonoBehaviour, IDisposable
+    {
+        internal const string PrefabAddress = "assets/fairliebodywork/fairlie_bodywork.prefab";
+        private const BindingFlags All = BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
+        private static AssetBundle bundle;
+        private static GameObject prefab;
+        private TrainCar car;
+        private Renderer source;
+        private S060FairlieModel model;
+        private Material last;
+        private bool exploded, pending, disposed;
+        private TrainCarPaint exterior, interior;
+        private ExplosionModelHandler explosion;
+        private readonly List<ChangeObject> changes = new List<ChangeObject>();
+        private readonly List<GameObject> templates = new List<GameObject>();
+        private readonly List<GameObject> markerRoots = new List<GameObject>();
+        private object frontLight, rearLight;
+        internal MaterialHolder Materials {get;private set;}
+        internal Action PresentationChanged;
+        internal static Type NativeType(string name) => typeof(ChangeObject).Assembly.GetType("CarChanger.Game."+name,true);
+        internal static object Native(string name, params object[] args) => Activator.CreateInstance(NativeType(name),args);
+        internal static object Invoke(object owner,string method,params object[] args) => owner.GetType().GetMethod(method,All).Invoke(owner,args);
+        internal static void DestroyOwned(Object item)
+        {if(item==null)return;if(Application.isPlaying)Object.Destroy(item);else Object.DestroyImmediate(item);}
+        internal static void Clear(ChangeObject change)
+        {
+            if(change==null)return;
+            var root=change.Instanced;
+            if(root!=null)
+            {
+                // CC restores transforms only in OnDestroy. Restore now so a
+                // same-frame arrangement switch cannot receive a late rollback.
+                foreach(var move in root.GetComponentsInChildren<MoveTransformsOnChange>(true))
+                {typeof(MoveTransformsOnChange).GetMethod("OnDestroy",All).Invoke(move,null);((IList)typeof(MoveTransformsOnChange).GetField("_transforms",All).GetValue(move)).Clear();}
+                root.SetActive(false);
+                if(!Application.isPlaying)Object.DestroyImmediate(root);
+            }
+            change.Clear();
+        }
+        internal static void EnsurePlacement(ChangeObject change,Transform root)
+        {
+            foreach(var move in change.Instanced.GetComponentsInChildren<MoveTransformsOnChange>(true))
+                if(((IList)typeof(MoveTransformsOnChange).GetField("_transforms",All).GetValue(move)).Count==0)move.Apply(root);
+        }
+        internal static void ClearReceiver(object receiver)
+        {
+            var field=receiver.GetType().GetField("_newReceiver",All);var root=(GameObject)field.GetValue(receiver);
+            var original=(Object)receiver.GetType().GetField("_original",All).GetValue(receiver);
+            if(original==null){if(root!=null){root.SetActive(false);DestroyOwned(root);}return;}
+            if(root!=null){root.SetActive(false);if(!Application.isPlaying){Object.DestroyImmediate(root);field.SetValue(receiver,null);}}
+            Invoke(receiver,"Clear");
+        }
+        internal static void UnapplyFittings(object owner,GameObject root)
+        {
+            // Native helper fields own their ChangeObjects. Clear the leases
+            // synchronously before native Unapply restores originals/events.
+            foreach(var field in owner.GetType().GetFields(All))
+            {
+                var value=field.GetValue(owner);
+                if(value is ChangeObject change){Clear(change);field.SetValue(owner,null);}
+                else if(value!=null&&field.FieldType.FullName=="CarChanger.Game.LocoResourceReceiverHelper")
+                {ClearReceiver(value);field.SetValue(owner,null);}
+            }
+            Invoke(owner,"Unapply",root);
+        }
+        internal void Bind(TrainCar car,Transform body)
+        {
+            this.car=car;
+            source=body.GetComponentsInChildren<Renderer>(true).First(r=>r.name=="s060_body");
+            Materials=new MaterialHolder(car){Body=source.sharedMaterial,BodyExploded=ExplodedBody(car)};
+            exterior=car.PaintExterior;interior=car.PaintInterior;
+            if(exterior!=null)exterior.OnThemeChanged+=PaintChanged;
+            if(interior!=null)interior.OnThemeChanged+=PaintChanged;
+        }
+        internal static Material ExplodedBody(TrainCar car)
+        {
+            var door=car.carLivery.explodedExternalInteractablesPrefab.transform.Find("Interactables/Doors/DoorL/C_DoorL/s060_ext_door_L");
+            if(door==null)throw new InvalidOperationException("Native exploded S060 body material missing.");
+            return door.GetComponent<Renderer>().sharedMaterial;
+        }
+        internal static GameObject LoadFixedPrefab()
+        {
+            if(prefab!=null)return prefab;
+            var path=Path.Combine(Main.ModPath,"assets","Fairlie","fairlie_bodywork");
+            bundle=AssetBundle.LoadFromFile(path);
+            if(bundle==null)throw new InvalidOperationException("Fairlie Car Changer bodywork bundle missing: "+path);
+            try
+            {
+                prefab=bundle.LoadAsset<GameObject>(PrefabAddress);
+                if(prefab==null||!prefab.activeSelf||prefab.GetComponentsInChildren<MeshFilter>(true).Length!=18||
+                   prefab.GetComponentsInChildren<Collider>(true).Length!=0||prefab.GetComponentsInChildren<Rigidbody>(true).Length!=0)
+                    throw new InvalidOperationException("Fairlie bodywork must contain only its eighteen original fixed meshes.");
+                if(prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(c=>!(c is UseDefaultMaterial)&&!(c is SwapMaterialOnExplosion)))
+                    throw new InvalidOperationException("Unexpected script in decorative Fairlie bodywork.");
+                return prefab;
+            }
+            catch{prefab=null;bundle.Unload(true);bundle=null;throw;}
+        }
+        internal void AttachFixed(Transform parent) => changes.Add(new ChangeObject(parent,LoadFixedPrefab(),Array.Empty<GameObject>(),false,Materials));
+        internal static void BodyMarkers(GameObject root)
+        {
+            foreach(var r in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if(r.GetComponent<UseDefaultMaterial>()==null)r.gameObject.AddComponent<UseDefaultMaterial>().Material=SourceMaterial.Body;
+                if(r.GetComponent<SwapMaterialOnExplosion>()==null)
+                {var marker=r.gameObject.AddComponent<SwapMaterialOnExplosion>();marker.DefaultMaterial=SourceMaterial.BodyExploded;marker.AffectedGameObjects=new[]{r.gameObject};}
+            }
+        }
+        internal void FinishBody(S060FairlieModel model)
+        {
+            this.model=model;BodyMarkers(model.BodyRoot);model.PaintRefresh=RefreshIfNeeded;Refresh();
+        }
+        private void PaintChanged(TrainCarPaint _) => pending=true;
+        private void LateUpdate() => RefreshIfNeeded();
+        internal void RefreshIfNeeded()
+        {if(!disposed&&car!=null&&model!=null&&(pending||last!=source.sharedMaterial||exploded!=car.isExploded))Refresh();}
+        internal void Refresh()
+        {
+            RemoveExplosion();Materials.Body=source.sharedMaterial;Materials.BodyExploded=ExplodedBody(car);
+            NativeType("ComponentProcessor").GetMethod("ProcessComponentsMinimal",All).Invoke(null,new object[]{model.BodyRoot,Materials});
+            explosion=(ExplosionModelHandler)NativeType("Components.CarChangerExplosionManager").GetMethod("PrepareExplosionHandler",All).Invoke(null,new object[]{model.BodyRoot,Materials});
+            last=source.sharedMaterial;exploded=car.isExploded;pending=false;
+            PresentationChanged?.Invoke();
+        }
+        private void RemoveExplosion()
+        {
+            if(explosion==null)return;var handler=explosion;explosion=null;
+            if((bool)typeof(ExplosionModelHandler).GetField("usingExplodedModel",All).GetValue(handler))handler.RevertToUnexplodedModel();
+            handler.gameObject.SetActive(false);DestroyOwned(handler.gameObject);
+        }
+        // All templates contain render geometry only. Original native controls,
+        // simulation readers and resource managers are never cloned.
+        internal static GameObject RenderTemplate(Transform source,Transform datum,Transform parent,string name,MaterialHolder materials=null,bool damaged=false)
+        {
+            if(source==null)throw new InvalidOperationException("Native render donor missing: "+name);
+            var root=new GameObject(name);root.transform.SetParent(parent,false);
+            foreach(var f in source.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var r=f.GetComponent<MeshRenderer>();if(r==null||f.sharedMesh==null)continue;
+                var go=new GameObject(f.name);go.transform.SetParent(root.transform,false);
+                SetMatrix(go.transform,datum.worldToLocalMatrix*f.transform.localToWorldMatrix);
+                go.AddComponent<MeshFilter>().sharedMesh=f.sharedMesh;var copy=go.AddComponent<MeshRenderer>();copy.sharedMaterials=r.sharedMaterials;
+                if(materials!=null)
+                {
+                    bool glass=f.name.IndexOf("glass",StringComparison.OrdinalIgnoreCase)>=0;
+                    var kind=glass?(damaged?SourceMaterial.BrokenWindows:SourceMaterial.Windows):(damaged?SourceMaterial.BodyExploded:SourceMaterial.Body);
+                    if(glass&&damaged&&materials.WindowsBroken==null)materials.WindowsBroken=r.sharedMaterial;
+                    if(glass&&!damaged&&materials.Windows==null)materials.Windows=r.sharedMaterial;
+                    go.AddComponent<UseDefaultMaterial>().Material=kind;
+                    if(glass)
+                    {var window=go.AddComponent<WindowSetup>();window.Renderers=new[]{copy};var b=r.bounds;window.Size=new Vector2(Mathf.Max(.1f,b.size.x,b.size.z),Mathf.Max(.1f,b.size.y));}
+                }
+            }
+            return root;
+        }
+        internal static void SetMatrix(Transform t,Matrix4x4 m)
+        {t.localPosition=m.GetColumn(3);t.localRotation=Quaternion.LookRotation(m.GetColumn(2),m.GetColumn(1));t.localScale=m.lossyScale;}
+        internal static string PathFrom(Transform root,Transform part)
+        {var names=new List<string>();for(var t=part;t!=root;t=t.parent){if(t==null)throw new InvalidOperationException("Transform outside CC root.");names.Add(t.name);}names.Reverse();return string.Join("/",names);}
+        internal static void Move(GameObject markers,Transform root,Transform part,Matrix4x4 local)
+        {
+            var marker=markers.AddComponent<MoveTransformsOnChange>();marker.TransformPaths=new[]{PathFrom(root,part)};
+            marker.Position=local.GetColumn(3);marker.Rotation=Quaternion.LookRotation(local.GetColumn(2),local.GetColumn(1)).eulerAngles;marker.Scale=local.lossyScale;
+        }
+        private static Bounds CarBounds(MeshFilter filter,Transform car)
+        {
+            var b=filter.sharedMesh.bounds;var m=car.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+            var result=new Bounds(m.MultiplyPoint3x4(b.center),Vector3.zero);
+            for(int i=0;i<8;i++)result.Encapsulate(m.MultiplyPoint3x4(b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));
+            return result;
+        }
+        internal void BindLights(Transform body)
+        {
+            var parent=new GameObject("[Fairlie CC light templates]");parent.SetActive(false);templates.Add(parent);
+            var markers=new GameObject("Rear lamp positions");markers.transform.SetParent(parent.transform,false);
+            float shift=MeyerPlan.BulkheadRear-.13f-.85f-MeyerPlan.NativeRearLampGlassZ;
+            var rear=car.transform.Find("LocoS060_Headlights/RearSide");
+            foreach(var t in body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_lower_left"||t.name=="s060_taillight_lower_right")
+                    .Concat(new[]{rear.Find("s060_headlight_glass_R_LO")}))
+            {
+                if(t==null)throw new InvalidOperationException("Native rear lamp geometry missing.");
+                var m=t.localToWorldMatrix;var p=m.GetColumn(3);p+=(Vector4)car.transform.TransformVector(new Vector3(0,0,shift));m.SetColumn(3,p);
+                Move(markers,car.transform,t,t.parent.worldToLocalMatrix*m);
+            }
+            var frontGlass=car.transform.Find("LocoS060_Headlights/FrontSide/s060_headlight_glass_F_HI");
+            var oldHigh=rear.Find("s060_headlight_glass_R_HI");
+            var frontBounds=CarBounds(frontGlass.GetComponent<MeshFilter>(),car.transform);var rearBounds=CarBounds(oldHigh.GetComponent<MeshFilter>(),car.transform);
+            float Ratio(float a,float b)=>a>.00001f&&b>.00001f?a/b:1f;
+            var scale=new Vector3(Ratio(frontBounds.size.x,rearBounds.size.x),Ratio(frontBounds.size.y,rearBounds.size.y),Ratio(frontBounds.size.z,rearBounds.size.z));
+            var desired=Matrix4x4.Translate(S060FairliePlan.RearPoint(frontBounds.center))*Matrix4x4.Scale(scale)*Matrix4x4.Translate(-rearBounds.center)*car.transform.worldToLocalMatrix*oldHigh.localToWorldMatrix;
+            Move(markers,car.transform,oldHigh,oldHigh.parent.worldToLocalMatrix*car.transform.localToWorldMatrix*desired);
+            var container=new GameObject("[Fairlie CC lamp positions]");container.transform.SetParent(car.transform,false);markerRoots.Add(container);
+            var positions=new ChangeObject(container.transform,markers,Array.Empty<GameObject>(),false,Materials);changes.Add(positions);EnsurePlacement(positions,car.transform);
+            var oldHousing=body.GetComponentsInChildren<Transform>(true).Single(t=>t.name=="s060_taillight_upper");
+            changes.Add(new ChangeObject(car.transform,null,new[]{oldHousing.gameObject},true,Materials));
+            var cfg=ScriptableObject.CreateInstance<LocoS060440Config>();templatesConfig=cfg;
+            cfg.RearSettings.TopGlarePosition=S060FairliePlan.RearPoint(cfg.FrontSettings.TopGlarePosition);
+            cfg.RearSettings.LeftGlarePosition+=Vector3.forward*shift;cfg.RearSettings.RightGlarePosition+=Vector3.forward*shift;
+            // 1.5.4 writes HighBeamMesh to the low filter. Keep its mesh slots
+            // null and retain the actual native controlled glass renderer.
+            frontLight=Native("HeadlightChanges.LocoS060440HeadlightChanger",cfg,car,Enum.Parse(NativeType("HeadlightChanges.HeadlightDirection"),"Front"));Invoke(frontLight,"Apply");
+            rearLight=Native("HeadlightChanges.LocoS060440HeadlightChanger",cfg,car,Enum.Parse(NativeType("HeadlightChanges.HeadlightDirection"),"Rear"));Invoke(rearLight,"Apply");
+        }
+        private LocoS060440Config templatesConfig;
+        public void Dispose()
+        {
+            if(disposed)return;
+            if(!ReferenceEquals(exterior,null))exterior.OnThemeChanged-=PaintChanged;
+            if(!ReferenceEquals(interior,null))interior.OnThemeChanged-=PaintChanged;
+            RemoveExplosion();
+            if(rearLight!=null){Invoke(rearLight,"Unapply");rearLight=null;}
+            if(frontLight!=null){Invoke(frontLight,"Unapply");frontLight=null;}
+            foreach(var change in changes)Clear(change);changes.Clear();
+            foreach(var root in markerRoots)DestroyOwned(root);markerRoots.Clear();
+            foreach(var template in templates)DestroyOwned(template);templates.Clear();DestroyOwned(templatesConfig);
+            if(model!=null)model.PaintRefresh=null;disposed=true;enabled=false;
+        }
+        private void OnDestroy(){if(!disposed)Dispose();}
+    }
+}
+#endif

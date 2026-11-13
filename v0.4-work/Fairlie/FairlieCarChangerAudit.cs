@@ -1,0 +1,156 @@
+#if UNITY_EDITOR
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Collections.Generic;
+using UnityEngine;
+using Object=UnityEngine.Object;
+
+// Actual production adapter + installed CC helpers on an inactive native car.
+// This tests presentation lifecycles without TrainCar.Awake or a rail scene.
+public static class FairlieCarChangerAudit
+{
+    const BindingFlags All=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
+    static Assembly game,cc,mod;
+    static int checks;
+    static readonly List<Object> owned=new List<Object>();
+    static void Check(bool ok,string message){if(!ok)throw new Exception(message);checks++;}
+    static object Call(object o,string method,params object[] args)=>o.GetType().GetMethod(method,All).Invoke(o,args);
+    static void Set(object o,string name,object value)
+    {
+        var f=o.GetType().GetField(name,All)??o.GetType().GetField("<"+name+">k__BackingField",All);
+        if(f!=null){f.SetValue(o,value);return;}o.GetType().GetProperty(name,All).GetSetMethod(true).Invoke(o,new[]{value});
+    }
+    static Transform Child(Transform root,string path)
+    {
+        foreach(var name in path.Split('/')){var t=root.Find(name);if(t==null){var go=new GameObject(name);go.transform.SetParent(root,false);t=go.transform;}root=t;}return root;
+    }
+    static Material Material(string name,Color color){var m=new Material(Shader.Find("Standard")){name=name,color=color};owned.Add(m);return m;}
+    static Mesh cube;
+    static MeshRenderer Mesh(Transform root,string path,Material mat)
+    {var t=Child(root,path);t.gameObject.AddComponent<MeshFilter>().sharedMesh=cube;var r=t.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=mat;return r;}
+    static Component Receiver(Transform root,string path)
+    {
+        var t=Child(root,path);var box=t.gameObject.AddComponent<BoxCollider>();box.size=new Vector3(.4f,.3f,.4f);box.isTrigger=true;
+        return t.gameObject.AddComponent(game.GetType("LocoResourceReceiver",true));
+    }
+    static GameObject External(Transform host,string name,Material mat)
+    {
+        var root=Child(host,name).gameObject;
+        var paths=new[]{"Interactables/Doors/DoorL/C_DoorL","Interactables/Doors/DoorR/C_DoorR","Interactables/Windows/WindowSlideL/WindowSlideL_pivot/C_WindowSlideL","Interactables/Windows/WindowSlideR/WindowSlideR_pivot/C_WindowSlideR","Interactables/Sunroof/Sunroof_pivot/C_Sunroof","Interactables/WaterHatchL/C_WaterHatchL","Interactables/WaterHatchR/C_WaterHatchR"};
+        var parts=new[]{new[]{"model","s060_ext_door_L"},new[]{"model","s060_ext_door_R"},new[]{"s060_cab_window_frame_L","s060_cab_window_glass_L"},new[]{"s060_cab_window_frame_R","s060_cab_window_glass_R"},new[]{"s060_ext_sunroof","s060_cab_sunroof"},new[]{"model"},new[]{"model"}};
+        for(int i=0;i<paths.Length;i++)foreach(var p in parts[i])Mesh(root.transform,paths[i]+"/"+p,mat);
+        foreach(var path in new[]{paths[2],paths[3]})
+        {
+            var window=Child(root.transform,path).gameObject.AddComponent(game.GetType("DV.Rain.Window",true));
+            Set(window,"duplicates",Array.CreateInstance(window.GetType(),0));
+        }
+        var hinge=Child(root.transform,paths[0]).gameObject.AddComponent<HingeJoint>();hinge.useLimits=true;hinge.limits=new JointLimits{min=-5,max=110};
+        Receiver(root.transform,"Interactables/WaterHatchL/WaterRefillTargetL");Receiver(root.transform,"Interactables/WaterHatchR/WaterRefillTargetR");
+        Child(root.transform,"Interactables/WaterHatchL/C_WaterHatchL/WaterRefillBlockerL");Child(root.transform,"Interactables/WaterHatchR/C_WaterHatchR/WaterRefillBlockerR");
+        Mesh(root.transform,"Indicators/I_WaterStorageL/scaler/water",mat);Mesh(root.transform,"Indicators/I_WaterStorageR/scaler/water",mat);
+        var pile=Mesh(root.transform,"Indicators/I_CoalStorage/finite coal",mat);pile.transform.localPosition=new Vector3(0,2.8f,-3.8f);pile.transform.localScale=new Vector3(1.2f,1,.7f);
+        Receiver(root.transform,"Interactables/Coal/CoalRefillTarget");Child(root.transform,"Interactables/Coal/Native shovel target");
+        Child(root.transform,"Interactables/Coal").localPosition=new Vector3(0,2.8f,-3.8f);
+        return root;
+    }
+    static GameObject Interior(Transform host,string name,Material mat)
+    {var root=Child(host,name).gameObject;Mesh(root.transform,"Static/s060_cab",mat);Mesh(root.transform,"Static/s060_cab_extras",mat);Child(root.transform,"Live primary fire sentinel");return root;}
+    static void Lights(Transform host,Transform body,Material mat)
+    {
+        foreach(string side in new[]{"FrontSide","RearSide"})
+        {
+            string letter=side=="FrontSide"?"F":"R";var root=Child(host,"LocoS060_Headlights/"+side);
+            var high=Mesh(root,"s060_headlight_glass_"+letter+"_HI",mat);high.transform.localPosition=new Vector3(0,side=="FrontSide"?3.36f:3.113f,side=="FrontSide"?3.88f:-4.31f);
+            Mesh(root,"s060_headlight_glass_"+letter+"_LO",mat);
+            var type=game.GetType("DV.Simulation.Cars.Headlight",true);
+            foreach(string name in new[]{"HeadlightHigh","HeadlightsLowRight","HeadlightsLowLeft"})
+            {
+                var light=Child(root,name).gameObject.AddComponent(type);var glareField=type.GetField("glare",All);
+                var glare=Child(light.transform,"glare");
+                object g=glareField.FieldType==typeof(GameObject)?(object)glare.gameObject:glare.gameObject.AddComponent(glareField.FieldType);glareField.SetValue(light,g);
+                var beam=type.GetField("beamData",All);if(beam!=null&&beam.GetValue(light)==null)beam.SetValue(light,Activator.CreateInstance(beam.FieldType));
+            }
+        }
+        Mesh(body,"s060_taillight_lower_left",mat);Mesh(body,"s060_taillight_lower_right",mat);Mesh(body,"s060_taillight_upper",mat);
+    }
+    [Serializable] class Report{public bool passed;public int checks;public string error;public bool actualCarChanger=true,gameLaunched=false,activeNativeStartup=false;public string limits="Inactive native fixture validates presentation, streaming calls and restoration; James owns loaded-game interaction and rail testing.";}
+    public static void RunOnly()
+    {
+        var output=Environment.GetEnvironmentVariable("FAIRLIE_OUTPUT");Directory.CreateDirectory(output);bool passed=false;
+        try
+        {
+            var managed=@"B:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed";
+            AppDomain.CurrentDomain.AssemblyResolve+=(s,e)=>{var name=new AssemblyName(e.Name).Name+".dll";foreach(var dir in new[]{managed,Path.Combine(managed,"UnityModManager"),@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\DVCarChanger",@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\DVLangHelper"}){var p=Path.Combine(dir,name);if(File.Exists(p))return Assembly.LoadFrom(p);}return null;};
+            Assembly.LoadFrom(Path.Combine(managed,"Assembly-CSharp.dll"));var runtime=Assembly.LoadFrom(Environment.GetEnvironmentVariable("FAIRLIE_RUNTIME"));
+            runtime.GetType("RearrangedS060.Main",true).GetProperty("ModPath",All).GetSetMethod(true).Invoke(null,new object[]{Environment.GetEnvironmentVariable("FAIRLIE_STAGE")});
+            Run(runtime,output);passed=true;
+        }
+        catch(Exception e){File.WriteAllText(Path.Combine(output,"car-changer-validation.json"),JsonUtility.ToJson(new Report{passed=false,checks=checks,error=e.ToString()},true));Debug.LogException(e);}
+        UnityEditor.EditorApplication.Exit(passed?0:1);
+    }
+    public static int Run(Assembly runtime,string output)
+    {
+        checks=0;mod=runtime;game=AppDomain.CurrentDomain.GetAssemblies().Single(a=>a.GetName().Name=="Assembly-CSharp");
+        cc=Assembly.LoadFrom(@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\DVCarChanger\CarChanger.Game.dll");
+        var host=new GameObject("Fairlie CC inactive native fixture");host.SetActive(false);owned.Add(host);
+        object appearance=null,cab=null,model=null;
+        try
+        {
+            var temp=GameObject.CreatePrimitive(PrimitiveType.Cube);cube=Object.Instantiate(temp.GetComponent<MeshFilter>().sharedMesh);owned.Add(cube);Object.DestroyImmediate(temp);
+            var normal=Material("normal native fixture",Color.green);var alternative=Material("repaint fixture",Color.blue);var damaged=Material("damaged fixture",Color.black);
+            var car=host.AddComponent(game.GetType("TrainCar",true));var liveryField=car.GetType().GetField("carLivery",All);var livery=ScriptableObject.CreateInstance(liveryField.FieldType);owned.Add(livery);liveryField.SetValue(car,livery);
+            var original=External(host.transform,"normal external prefab",normal);var exploded=External(host.transform,"exploded external prefab",damaged);
+            var room=Interior(host.transform,"normal interior prefab",normal);var damagedRoom=Interior(host.transform,"damaged interior prefab",damaged);
+            Set(livery,"externalInteractablesPrefab",original);Set(livery,"explodedExternalInteractablesPrefab",exploded);Set(livery,"interiorPrefab",room);Set(livery,"explodedInteriorPrefab",damagedRoom);
+            var external=Object.Instantiate(original,host.transform);external.name="live external";var inside=Object.Instantiate(room,host.transform);inside.name="live interior";
+            Set(car,"loadedExternalInteractables",external);Set(car,"loadedInterior",inside);
+            var body=Child(host.transform,"LocoS060_Body");var source=Mesh(body,"s060_body",normal);Lights(host.transform,body,normal);
+            var nativeRigidbodies=host.GetComponentsInChildren<Rigidbody>(true);var hinges=external.GetComponentsInChildren<HingeJoint>(true);
+            var pile=external.transform.Find("Indicators/I_CoalStorage");var pileHome=pile.localPosition;var coal=external.transform.Find("Interactables/Coal");var coalHome=coal.localPosition;
+            var explosionType=cc.GetType("CarChanger.Game.Components.CarChangerExplosionManager",true);var manager=host.AddComponent(explosionType);Set(manager,"_explodeParent",Child(host.transform,"[car changer explosion stuff]"));
+            appearance=host.AddComponent(mod.GetType("RearrangedS060.S060FairlieCarChanger",true));Call(appearance,"Bind",car,body);
+            model=Activator.CreateInstance(mod.GetType("RearrangedS060.S060FairlieModel",true),true);var root=Child(body,"Fairlie CC body").gameObject;model.GetType().GetField("BodyRoot",All).SetValue(model,root);Call(appearance,"AttachFixed",root.transform);Call(appearance,"FinishBody",model);
+            var renderers=root.GetComponentsInChildren<MeshRenderer>(true);Check(renderers.Length==18&&renderers.All(r=>r.sharedMaterial==normal),"Real CC processor paints all eighteen fixed meshes.");
+            source.sharedMaterial=alternative;Call(appearance,"Refresh");Check(renderers.All(r=>r.sharedMaterial==alternative),"Native CC repaint refresh applies the new live material.");
+            var handler=(Component)appearance.GetType().GetField("explosion",All).GetValue(appearance);Call(handler,"Awake");Call(handler,"HandleExplosionModelChange");Check(renderers.All(r=>r.sharedMaterial==damaged),"Actual native explosion changes all fixed body materials.");Call(handler,"RevertToUnexplodedModel");Check(renderers.All(r=>r.sharedMaterial==alternative),"Actual native recovery retains repaint.");
+            cab=host.AddComponent(mod.GetType("RearrangedS060.S060FairlieCab",true));Call(cab,"Bind",car,appearance);
+            var bounds=external.transform.Find("Indicators/I_CoalStorage/finite coal").GetComponent<Renderer>().bounds;
+            Check(bounds.min.x>=-1.421f&&bounds.max.x<=-.859f&&bounds.min.z>=-3.351f&&bounds.max.z<=-2.149f,"CC native transform markers fit the finite coal pile in the side bunker.");
+            Check(!coal.Find("CoalRefillTarget").gameObject.activeSelf,"CC receiver helper retires the original coal refill collider.");
+            Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==1,"Exactly one replacement coal receiver is active.");
+            foreach(string side in new[]{"L","R"})Check(!external.transform.Find("Interactables/WaterHatch"+side+"/WaterRefillTarget"+side).gameObject.activeSelf,"CC owns the replacement water receiver on "+side);
+            Check(!external.transform.Find("Interactables/Doors/DoorL/C_DoorL/s060_ext_door_L").gameObject.activeSelf,"CC owns replacement native door renderers.");
+            Check(!inside.transform.Find("Static/s060_cab").gameObject.activeSelf&&inside.transform.Find("Live primary fire sentinel")!=null,"Static cabin migration retains live primary fire hierarchy.");
+            Check(hinges.All(h=>h!=null&&h.limits.min==-5&&h.limits.max==110),"Original fitting joints and limits remain unchanged.");
+            Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Presentation creates no rigidbodies.");
+            var nativeHigh=host.transform.Find("LocoS060_Headlights/RearSide/s060_headlight_glass_R_HI");var nativeHighRenderer=nativeHigh.GetComponent<MeshRenderer>();var nativeHighMesh=nativeHigh.GetComponent<MeshFilter>().sharedMesh;
+            Call(appearance,"BindLights",body);
+            Check(!body.Find("s060_taillight_upper").gameObject.activeSelf,"Original cab-back upper lamp is retired in favour of the mirrored smokebox lamp.");
+            Check((nativeHigh.position-new Vector3(0,3.36f,-8.68f)).sqrMagnitude<.000001f,"CC high lamp glass matches the opposed smokebox position.");
+            Check(nativeHigh.GetComponent<MeshRenderer>()==nativeHighRenderer&&nativeHigh.GetComponent<MeshFilter>().sharedMesh==nativeHighMesh&&nativeHigh.gameObject.activeSelf,"Native high glass renderer and mesh references remain under the original light controller.");
+            var low=body.Find("s060_taillight_lower_left");Check(Mathf.Abs(low.localPosition.z+4.72f)<.001f,"CC lower lamp transform matches the rear beam fitting.");
+            Check(host.GetComponentsInChildren(cc.GetType("CarChanger.Game.Components.AppliedChange",true),true).Length==0,"No independently saved CC arrangement was introduced.");
+            // Explicit streaming/repaint calls exercise the same native CC helpers.
+            Call(cab,"Refresh");Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==1,"Repaint/reapply does not multiply active coal receivers.");
+            var next=Object.Instantiate(original,host.transform);Call(cab,"ApplyExternal",next);Check(pile.localPosition==pileHome&&coal.localPosition==coalHome,"Streaming rebind restores the previous external instance.");
+            Call(cab,"ApplyExternal",external);Object.DestroyImmediate(next);
+            var unloaded=Object.Instantiate(original,host.transform);Call(cab,"ApplyExternal",unloaded);Object.DestroyImmediate(unloaded);
+            Call(cab,"ApplyExternal",external);Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==1,"Destroyed streamed instance does not prevent binding the next finite coal receiver.");
+            Call(cab,"Dispose");Call(cab,"Dispose");Check(pile.localPosition==pileHome&&coal.localPosition==coalHome,"Repeated removal restores original supply transforms immediately.");
+            Check(coal.Find("CoalRefillTarget").gameObject.activeSelf&&inside.transform.Find("Static/s060_cab").gameObject.activeSelf,"Native refill and static cabin restore on removal.");
+            Check(external.GetComponentsInChildren<HingeJoint>(true).SequenceEqual(hinges),"Cab removal preserves the exact original joint instances.");
+            Call(appearance,"Dispose");Call(appearance,"Dispose");Check(root.GetComponentsInChildren<MeshRenderer>(true).Length==0,"Repeated removal clears all authored fixed bodywork.");
+            Check(body.Find("s060_taillight_upper").gameObject.activeSelf&&low.localPosition==Vector3.zero,"CC lamp removal restores native visibility and transforms.");
+            Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Removal preserves physical ownership.");
+            File.WriteAllText(Path.Combine(output,"car-changer-validation.json"),JsonUtility.ToJson(new Report{passed=true,checks=checks},true));return checks;
+        }
+        finally
+        {
+            if(cab!=null)Call(cab,"Dispose");if(appearance!=null)Call(appearance,"Dispose");if(model!=null)((IDisposable)model).Dispose();
+            foreach(var item in owned)if(item!=null)Object.DestroyImmediate(item);owned.Clear();
+        }
+    }
+}
+#endif

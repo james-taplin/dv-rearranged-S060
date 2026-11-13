@@ -1,5 +1,16 @@
 # Building Rearranged S060
 
+For the current **0.4 combined Meyer/Fairlie Car Changer development candidate**,
+use `Fairlie/Import.MeyerCarChanger.ps1` to preserve the verified corrected UV2
+asset, `Fairlie/Build.CarChanger.ps1`, `Fairlie/Test.MeyerCarChanger.ps1`, and
+`Fairlie/Test.Model.ps1`, then `Fairlie/Stage.Combined.ps1`. Car Changer 1.5.4
+and its Language Helper dependency must be installed for build references.
+The first command stages the runtime plus its original-only Fairlie bodywork
+bundle. The stage command produces a complete thirteen-file UMM ZIP from the
+hash-verified preserved base assets. None installs files or launches DV.
+See Fairlie/HANDOVER.md for source/asset provenance and validation limits.
+The older release guide below is retained baseline history.
+
 The supported product is **Stage 7**, candidate **0.23.2**. The project compiles
 only the current product and rejects a historical stage. Use `Build.Runtime.ps1`
 to build and stage its DLL directly, or `Build.Release.ps1`

@@ -25,11 +25,12 @@ public static class FairlieNativeAudit
     {
         string output=Environment.GetEnvironmentVariable("FAIRLIE_OUTPUT"),runtime=Environment.GetEnvironmentVariable("FAIRLIE_RUNTIME");Directory.CreateDirectory(output);
         string managed=@"B:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed";
-        AppDomain.CurrentDomain.AssemblyResolve+=(sender,args)=>{string n=new AssemblyName(args.Name).Name+".dll";foreach(var p in new[]{Path.Combine(managed,n),Path.Combine(managed,"UnityModManager",n)})if(File.Exists(p))return Assembly.LoadFrom(p);return null;};
+        AppDomain.CurrentDomain.AssemblyResolve+=(sender,args)=>{string n=new AssemblyName(args.Name).Name+".dll";foreach(var p in new[]{Path.Combine(managed,n),Path.Combine(managed,"UnityModManager",n),Path.Combine(@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\DVCarChanger",n),Path.Combine(@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\DVLangHelper",n)})if(File.Exists(p))return Assembly.LoadFrom(p);return null;};
         var report=new Report{runtimeSha256=Hash(runtime)};GameObject clone=null;object model=null;
         try
         {
             var simulation=Assembly.LoadFrom(Path.Combine(managed,"DV.Simulation.dll"));Assembly.LoadFrom(Path.Combine(managed,"Assembly-CSharp.dll"));var mod=Assembly.LoadFrom(runtime);
+            mod.GetType("RearrangedS060.Main",true).GetProperty("ModPath",All).GetSetMethod(true).Invoke(null,new object[]{Environment.GetEnvironmentVariable("FAIRLIE_STAGE")});
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_CCL_CARS/Rearranged S060 Meyer/RS060_Meyer_0440_template.prefab");
             Check(prefab!=null,"Existing native-alias Meyer donor is available");clone=Object.Instantiate(prefab);clone.name="Fairlie offline native preview";
             Check(SteamNativePreview.Apply(clone,owned),"Exact native body/wheel fixtures loaded");
@@ -89,11 +90,15 @@ public static class FairlieNativeAudit
             windowMesh.RecalculateBounds();windowMesh.UploadMeshData(true);owned.Add(windowMesh);
             windowObject.AddComponent<MeshFilter>().sharedMesh=windowMesh;var windowRenderer=windowObject.AddComponent<MeshRenderer>();windowRenderer.sharedMaterials=source.sharedMaterials;
             Check(!windowMesh.isReadable,"Window donor fixture reproduces installed CPU-readability limitation");
-            Call(model,"BuildBody",clone.transform,body);
+            var fixedPrefab=(GameObject)mod.GetType("RearrangedS060.S060FairlieCarChanger",true).GetMethod("LoadFixedPrefab",All).Invoke(null,null);
+            Call(model,"BuildBody",clone.transform,body,new Action<Transform>(parent=>{
+                var fixedBody=Object.Instantiate(fixedPrefab,parent);
+                foreach(var r in fixedBody.GetComponentsInChildren<MeshRenderer>(true))r.sharedMaterials=source.sharedMaterials;
+            }));
             Check(!windowMesh.isReadable,"Rear-boiler copying does not alter native window readability");windowRenderer.enabled=false;
             var rearBody=(GameObject)modelType.GetField("BodyRoot",All).GetValue(model);
             report.visualIssues=VisualAssembly(clone.transform,body,rearBody.transform,doorObject.GetComponent<MeshFilter>());
-            Check(rearBody.GetComponentsInChildren<MonoBehaviour>(true).Length==0,"Rear body/backhead contains no controller, reader, fire or ignition script");
+            Check(rearBody.GetComponentsInChildren<MonoBehaviour>(true).All(c=>c!=null&&c.GetType().Assembly.GetName().Name=="CarChanger.Common"),"Rear body/backhead contains only CC render markers, no controller, reader, fire or ignition script");
             var original=body.Find("s060_body").GetComponent<MeshFilter>();
             var staticFilters=body.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&f.gameObject.activeInHierarchy&&f.GetComponent<Renderer>()!=null&&f.GetComponent<Renderer>().enabled).ToArray();
             File.WriteAllLines(Path.Combine(output,"active-meshes.txt"),clone.GetComponentsInChildren<MeshFilter>(false).Where(f=>f.GetComponent<Renderer>()!=null&&f.GetComponent<Renderer>().enabled).Select(f=>f.name+" parent="+f.transform.parent.name+" p="+f.transform.position));
@@ -116,7 +121,7 @@ public static class FairlieNativeAudit
             File.WriteAllLines(Path.Combine(output,"contacts.txt"),contactLog);
             foreach(var f in frames){f.parent.localRotation=Quaternion.identity;Call(motions[Array.IndexOf(frames,f)],"ApplyPose",.13f);}
             var service=clone.AddComponent(mod.GetType("RearrangedS060.S060FairlieServices",true));Call(service,"Bind",model,clone.transform,frames[1],frames[0],source.sharedMaterials);
-            ValidateCab(mod,gameAssembly:Assembly.LoadFrom(Path.Combine(managed,"Assembly-CSharp.dll")));
+            checks+=FairlieCarChangerAudit.Run(mod,output);
             Render(clone,Path.Combine(output,"Fairlie-side.png"),new Vector3(15,7,-16));
             Render(clone,Path.Combine(output,"Fairlie-rear.png"),new Vector3(-13,6,-19));
             RenderDetail(Path.Combine(output,"Review-front.png"),new Vector3(0,2.40f,3.80f),new Vector3(5,2,8),1.65f);
@@ -174,25 +179,6 @@ public static class FairlieNativeAudit
             }
         }
         return nearest;
-    }
-    static void ValidateCab(Assembly mod,Assembly gameAssembly)
-    {
-        var host=new GameObject("inactive native Fairlie cab fixture");host.SetActive(false);
-        var car=host.AddComponent(gameAssembly.GetType("TrainCar",true));
-        var external=new GameObject("native external interactables fixture");external.transform.SetParent(host.transform,false);
-        var indicator=new GameObject("Indicators");indicator.transform.SetParent(external.transform,false);
-        var pile=new GameObject("I_CoalStorage");pile.transform.SetParent(indicator.transform,false);
-        var coal=GameObject.CreatePrimitive(PrimitiveType.Cube);coal.transform.SetParent(pile.transform,false);coal.transform.localPosition=new Vector3(0,2.8f,-3.8f);coal.transform.localScale=new Vector3(1.2f,1f,.7f);
-        var interact=new GameObject("Interactables");interact.transform.SetParent(external.transform,false);
-        var target=new GameObject("Coal");target.transform.SetParent(interact.transform,false);target.transform.localPosition=new Vector3(0,2.8f,-3.8f);
-        var field=car.GetType().GetField("<loadedExternalInteractables>k__BackingField",All);Check(field!=null,"Native external-interactable ownership field exists");field.SetValue(car,external);
-        var originalPile=pile.transform.localPosition;var originalTarget=target.transform.localPosition;
-        var component=host.AddComponent(mod.GetType("RearrangedS060.S060FairlieCab",true));Call(component,"Bind",car);
-        Check(pile.transform.parent==target.transform.parent&&pile.transform.parent.name=="[Fairlie native side coal supply]","Existing indicator and target share one side-bunker transform");
-        Check((target.transform.position-new Vector3(-1.14f,1.98f,-2.75f)).sqrMagnitude<.000001f,"Native coal pickup is centred in the accessible side bunker");
-        var b=coal.GetComponent<Renderer>().bounds;Check(b.min.x> -1.42f-.001f&&b.max.x<-.86f+.001f&&b.min.z> -3.35f-.001f&&b.max.z< -2.15f+.001f,"Transformed native pile fits the authored bunker bounds");
-        Call(component,"Dispose");Check(pile.transform.parent==indicator.transform&&target.transform.parent==interact.transform&&pile.transform.localPosition==originalPile&&target.transform.localPosition==originalTarget,"Native coal geometry and targets restore exactly");
-        Object.DestroyImmediate(host);
     }
     static void Render(GameObject root,string path,Vector3 offset)
     {RenderDetail(path,new Vector3(0,1.8f,-2.4f),offset+new Vector3(0,.2f,0),7.4f);}

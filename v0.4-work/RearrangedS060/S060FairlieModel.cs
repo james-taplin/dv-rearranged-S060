@@ -17,6 +17,7 @@ namespace RearrangedS060
         internal readonly List<Renderer> BrakeRenderers = new List<Renderer>();
         private readonly List<(MeshRenderer renderer, MeshRenderer source)> paint = new List<(MeshRenderer, MeshRenderer)>();
         internal GameObject BodyRoot;
+        internal Action PaintRefresh;
         internal static GameObject Group(Transform parent, string name)
         { var go = new GameObject(name); go.transform.SetParent(parent, false); return go; }
         internal MeshRenderer Draw(Transform parent, Mesh mesh, Material[] materials, string name = null)
@@ -26,7 +27,7 @@ namespace RearrangedS060
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = materials; return r;
         }
         internal void RefreshPaint()
-        { foreach (var p in paint) if (p.renderer != null && p.source != null) p.renderer.sharedMaterials = p.source.sharedMaterials; }
+        { if(PaintRefresh!=null){PaintRefresh();return;} foreach (var p in paint) if (p.renderer != null && p.source != null) p.renderer.sharedMaterials = p.source.sharedMaterials; }
         private struct SectionVertex
         {
             internal int Original;
@@ -100,7 +101,7 @@ namespace RearrangedS060
             for (int sub = 0; sub < tris.Count; sub++) mesh.SetTriangles(tris[sub],sub);
             mesh.RecalculateBounds(); return mesh;
         }
-        internal void BuildBody(Transform car, Transform body)
+        internal void BuildBody(Transform car, Transform body, Action<Transform> attachFixedBody)
         {
             BodyRoot = Group(body,"[Fairlie rigid rear boiler - decorative]"); Objects.Add(BodyRoot);
             var rear = Group(BodyRoot.transform,"Opposed native boiler and tanks").transform;
@@ -121,33 +122,7 @@ namespace RearrangedS060
                 if (copy.vertexCount == 0) { Object.DestroyImmediate(copy); continue; }
                 var r=Draw(rear,copy,renderer.sharedMaterials); paint.Add((r,renderer));
             }
-            var dark=source.sharedMaterials;
-            // Rigid plate and end beam; the boiler/tanks above it never yaw.
-            Box(BodyRoot.transform,"Rear running plate",new Vector3(-1.30f,1.62f,-8.72f),new Vector3(1.30f,1.66f,-3.47f),dark);
-            Box(BodyRoot.transform,"Front closed running plate",new Vector3(-1.30f,1.62f,-1.313f),new Vector3(1.30f,1.66f,3.90f),dark);
-            Box(BodyRoot.transform,"Front rigid beam",new Vector3(-1.20f,.90f,3.82f),new Vector3(1.20f,1.24f,3.98f),dark);
-            Box(BodyRoot.transform,"Rear end beam",new Vector3(-1.20f,.90f,-8.83f),new Vector3(1.20f,1.24f,-8.67f),dark);
-            // Side bunker leaves the central firing aisle and right-hand entry
-            // clear. The original finite coal pile/targets are fitted here.
-            Box(BodyRoot.transform,"Coal bunker bottom",new Vector3(-1.42f,1.62f,-3.35f),new Vector3(-.86f,1.68f,-2.15f),dark);
-            foreach(float x in new[]{-1.42f,-.89f})Box(BodyRoot.transform,"Coal bunker side",new Vector3(x,1.68f,-3.35f),new Vector3(x+.03f,2.25f,-2.15f),dark);
-            foreach(float z in new[]{-3.35f,-2.18f})Box(BodyRoot.transform,"Coal bunker end",new Vector3(-1.42f,1.68f,z),new Vector3(-.86f,2.25f,z+.03f),dark);
-            // Enclose the original live firebox bottom after its fixed frame is retired.
-            foreach (int side in new[]{-1,1})
-                Box(BodyRoot.transform,"Firebox lower cheek " + side,new Vector3(side*.42f-.02f,1.28f,-2.25f),new Vector3(side*.42f+.02f,1.72f,-.45f),dark);
-            var backhead=Group(BodyRoot.transform,"Rear backhead - no controls or simulation").transform;
-            // This is an original static model, never a clone of the live Fire,
-            // controller, ports, particles, controls or ignition components.
-            var profile=new[]{new Vector2(-.66f,1.65f),new Vector2(.66f,1.65f),new Vector2(.66f,2.65f),new Vector2(.46f,3.01f),new Vector2(0,3.17f),new Vector2(-.46f,3.01f),new Vector2(-.66f,2.65f)};
-            var builder=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)}; builder.PrismZ(-3.53f,-3.43f,profile);
-            Draw(backhead,Finish(builder,"Decorative rear firebox backhead"),dark);
-            Tube(backhead,"Cold firedoor rim",new[]{new Vector3(0,2.12f,-3.41f),new Vector3(0,2.12f,-3.37f)},.25f,dark);
-            Box(backhead,"Closed cold firedoor",new Vector3(-.20f,1.94f,-3.38f),new Vector3(.20f,2.30f,-3.35f),dark);
-            foreach(int side in new[]{-1,1})
-            {
-                Tube(backhead,"Decorative gauge " + side,new[]{new Vector3(side*.38f,2.72f,-3.41f),new Vector3(side*.38f,2.72f,-3.35f)},.09f,dark);
-                Tube(backhead,"Blind gauge pipe " + side,new[]{new Vector3(side*.38f,2.64f,-3.38f),new Vector3(side*.38f,2.35f,-3.38f)},.014f,dark);
-            }
+            attachFixedBody(BodyRoot.transform);
             // Remove only fixed underframe and bunker geometry. Do not affect
             // live interior controls, cab windows, coal supply or fire effects.
             foreach(var f in filters.Where(f => f.name=="s060_body" || f.name.StartsWith("s060_bunker",StringComparison.Ordinal)))
@@ -159,6 +134,36 @@ namespace RearrangedS060
                 for(int sub=0;sub<original.subMeshCount;sub++)
                 {var t=original.GetTriangles(sub);var output=new List<int>();for(int i=0;i<t.Length;i+=3) if(!Enumerable.Range(0,3).All(k=>Retired(local.MultiplyPoint3x4(vertices[t[i+k]])))){output.Add(t[i]);output.Add(t[i+1]);output.Add(t[i+2]);}copy.SetTriangles(output,sub);}
                 replaced.Add((f,original)); Meshes.Add(copy); f.sharedMesh=copy;
+            }
+        }
+        // Authoring entry point: only original procedural geometry is exported.
+        internal void BuildFixedBody(Transform root, Material[] dark)
+        {
+            // Rigid plate and end beam; the boiler/tanks above it never yaw.
+            Box(root,"Rear running plate",new Vector3(-1.30f,1.62f,-8.72f),new Vector3(1.30f,1.66f,-3.47f),dark);
+            Box(root,"Front closed running plate",new Vector3(-1.30f,1.62f,-1.313f),new Vector3(1.30f,1.66f,3.90f),dark);
+            Box(root,"Front rigid beam",new Vector3(-1.20f,.90f,3.82f),new Vector3(1.20f,1.24f,3.98f),dark);
+            Box(root,"Rear end beam",new Vector3(-1.20f,.90f,-8.83f),new Vector3(1.20f,1.24f,-8.67f),dark);
+            // Side bunker leaves the central firing aisle and right-hand entry
+            // clear. The original finite coal pile/targets are fitted here.
+            Box(root,"Coal bunker bottom",new Vector3(-1.42f,1.62f,-3.35f),new Vector3(-.86f,1.68f,-2.15f),dark);
+            foreach(float x in new[]{-1.42f,-.89f})Box(root,"Coal bunker side",new Vector3(x,1.68f,-3.35f),new Vector3(x+.03f,2.25f,-2.15f),dark);
+            foreach(float z in new[]{-3.35f,-2.18f})Box(root,"Coal bunker end",new Vector3(-1.42f,1.68f,z),new Vector3(-.86f,2.25f,z+.03f),dark);
+            // Enclose the original live firebox bottom after its fixed frame is retired.
+            foreach (int side in new[]{-1,1})
+                Box(root,"Firebox lower cheek " + side,new Vector3(side*.42f-.02f,1.28f,-2.25f),new Vector3(side*.42f+.02f,1.72f,-.45f),dark);
+            var backhead=Group(root,"Rear backhead - no controls or simulation").transform;
+            // This is an original static model, never a clone of the live Fire,
+            // controller, ports, particles, controls or ignition components.
+            var profile=new[]{new Vector2(-.66f,1.65f),new Vector2(.66f,1.65f),new Vector2(.66f,2.65f),new Vector2(.46f,3.01f),new Vector2(0,3.17f),new Vector2(-.46f,3.01f),new Vector2(-.66f,2.65f)};
+            var builder=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)}; builder.PrismZ(-3.53f,-3.43f,profile);
+            Draw(backhead,Finish(builder,"Decorative rear firebox backhead"),dark);
+            Tube(backhead,"Cold firedoor rim",new[]{new Vector3(0,2.12f,-3.41f),new Vector3(0,2.12f,-3.37f)},.25f,dark);
+            Box(backhead,"Closed cold firedoor",new Vector3(-.20f,1.94f,-3.38f),new Vector3(.20f,2.30f,-3.35f),dark);
+            foreach(int side in new[]{-1,1})
+            {
+                Tube(backhead,"Decorative gauge " + side,new[]{new Vector3(side*.38f,2.72f,-3.41f),new Vector3(side*.38f,2.72f,-3.35f)},.09f,dark);
+                Tube(backhead,"Blind gauge pipe " + side,new[]{new Vector3(side*.38f,2.64f,-3.38f),new Vector3(side*.38f,2.35f,-3.38f)},.014f,dark);
             }
         }
         internal void RefitEngine(Transform frame, Material[] bodyMaterials)
@@ -224,7 +229,7 @@ namespace RearrangedS060
         {
             foreach(var h in replaced)if(h.filter!=null)h.filter.sharedMesh=h.original;replaced.Clear();
             foreach(var go in Objects)if(go!=null){go.SetActive(false);if(Application.isPlaying)Object.Destroy(go);else Object.DestroyImmediate(go);}Objects.Clear();
-            foreach(var mesh in Meshes)if(mesh!=null)Object.DestroyImmediate(mesh);Meshes.Clear();paint.Clear();
+            foreach(var mesh in Meshes)if(mesh!=null)Object.DestroyImmediate(mesh);Meshes.Clear();paint.Clear();PaintRefresh=null;
         }
     }
 

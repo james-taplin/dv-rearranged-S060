@@ -31,11 +31,14 @@ namespace RearrangedS060
         internal const float UpperHousingTopY = MeyerPlan.BulkheadTop - .03f;
         internal static S060MeyerLights Bind(Transform car, Transform body, Transform rearFrame, Vector3 rearOffset, bool bodyMounted = false) => BindCore(car,body,rearFrame,rearOffset,bodyMounted,0,false);
         internal static S060MeyerLights BindFairlie(Transform car,Transform body,Transform rearFrame,Vector3 rearOffset) => BindCore(car,body,rearFrame,rearOffset,true,-.85f,true);
-        private static S060MeyerLights BindCore(Transform car, Transform body, Transform rearFrame, Vector3 rearOffset, bool bodyMounted, float endShift, bool followCoupler)
+        internal static S060MeyerLights BindFairlieDrawgear(Transform car,Transform body,Transform rearFrame,Vector3 rearOffset) => BindCore(car,body,rearFrame,rearOffset,true,-.85f,true,false);
+        private static S060MeyerLights BindCore(Transform car, Transform body, Transform rearFrame, Vector3 rearOffset, bool bodyMounted, float endShift, bool followCoupler, bool lamps = true)
         {
             var owner = new S060MeyerLights();
             try
             {
+                if(lamps)
+                {
                 var meshes = body.GetComponentsInChildren<Transform>(true).Where(t =>
                     t.name == "s060_taillight_lower_left" || t.name == "s060_taillight_lower_right").ToArray();
                 if (!meshes.Any(t => t.name.EndsWith("left", StringComparison.Ordinal)) || !meshes.Any(t => t.name.EndsWith("right", StringComparison.Ordinal)))
@@ -70,6 +73,7 @@ namespace RearrangedS060
                     float native = upper.Contains(part) ? NativeUpperGlassZ : MeyerPlan.NativeRearLampGlassZ;
                     part.localPosition = local + new Vector3(0, upper.Contains(part) ? -upperDrop : 0, target - native + endShift);
                     part.localRotation = rotation; part.localScale = matrix.lossyScale;
+                }
                 }
                 var plate = car.Find("[buffers]/HookPlate_R");
                 if (plate == null) throw new InvalidOperationException("Native rear hook plate is missing.");

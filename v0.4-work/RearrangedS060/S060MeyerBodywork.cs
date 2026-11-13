@@ -22,12 +22,14 @@ namespace RearrangedS060
         private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly List<Material> materials = new List<Material>();
         private readonly List<(GameObject part, bool active)> hidden = new List<(GameObject, bool)>();
+        private S060CarChangerBodywork carChanger;
+
         internal Transform Root { get; private set; }
 
         internal sealed class Builder
         {
             internal readonly List<Vector3> V = new List<Vector3>(); internal readonly List<int> T = new List<int>(); internal readonly List<Vector2> UV = new List<Vector2>();
-            internal Vector2 Paint; internal Func<Vector3, Vector3, Vector2> Map;
+            internal Vector2 Paint; internal Func<Vector3, Vector3, Vector2> Map = null;
             internal void Tri(Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
             {
                 if (Vector3.Dot(Vector3.Cross(b - a, c - a), outward) < 0) { var t = b; b = c; c = t; }
@@ -129,30 +131,23 @@ namespace RearrangedS060
                 var black = Sample((p, n) => Mathf.Abs(n.y) > .9f && p.y > 1.55f && p.y < 1.70f && Mathf.Abs(p.x) < 1.3f);
                 var red = Sample((p, n) => Mathf.Abs(n.z) > .9f && p.z > 3.85f && p.y > .8f && p.y < 1.3f && Mathf.Abs(p.x) < 1.2f);
 
-                owner.Root = new GameObject("[Meyer R2 bodywork]").transform; owner.owned.Add(owner.Root.gameObject);
-                owner.Root.SetParent(car, false);
-                // The applied skin's own tank-side texture (weathering, panels, rivets) is projected onto
-                // the new paintwork; a flat sample of it is the fallback. The heaped hopper is sheeted
-                // over with a plain dark brown tarpaulin (James, 2026-10-28: the stock coal looked wrong).
-                var paint = new Builder { Paint = green, Map = SkinMap(local, uv, tris) }; var dark = new Builder { Paint = black }; var beam = new Builder { Paint = red };
-                var sheet = new Builder { Paint = new Vector2(.5f, .5f) };
-                Build(paint, dark, beam, sheet);
-                owner.Add("Meyer R2 paintwork", paint, bodyMaterial);
-                owner.Add("Meyer R2 ironwork", dark, bodyMaterial);
-                owner.Add("Meyer R2 buffer beam", beam, bodyMaterial);
-                owner.Add("Meyer R2 hopper tarpaulin", sheet, owner.Tarpaulin(bodyMaterial));
-                owner.Underframe(car, liveRearFrame, bodyMaterial, black);
+                owner.carChanger = S060CarChangerBodywork.Attach(car.GetComponent<TrainCar>(), body);
+                owner.Root = owner.carChanger.Root;
+                owner.Underframe(car, liveRearFrame, bodyMaterial, black, false);
+
                 return owner;
             }
             catch { owner.Dispose(); throw; }
         }
 
-        private void Underframe(Transform car, Transform rear, Material material, Vector2 iron)
+        private void Underframe(Transform car, Transform rear, Material material, Vector2 iron, bool fixedBearers = true)
         {
             // The original period-detail mesh also contains the obsolete bunker
             // and fouling outboard fittings, so it cannot be re-enabled wholesale.
             // Retain the proven inboard springs, horns and rails; extend their
             // load path up to a separate body bearer above the swivelling unit.
+            if (fixedBearers)
+            {
             var fixedFrame = new Builder { Paint = iron };
             float pivotZ = car.InverseTransformPoint(rear.position).z;
             foreach (int side in new[] { -1, 1 })
@@ -173,6 +168,7 @@ namespace RearrangedS060
                 fixedFrame.Box(new Vector3(-1.23f,1.57f,z-.07f),new Vector3(1.23f,PlateY+.006f,z+.07f));
             fixedFrame.CylinderY(new Vector3(0,1.475f,pivotZ),.285f,PlateY-1.475f);
             Add("Meyer fixed tank-frame bearers",fixedFrame,material);
+            }
 
             var unit = new GameObject("[Meyer rear underframe]"); owned.Add(unit);
             unit.transform.SetParent(rear,false);
@@ -388,6 +384,8 @@ namespace RearrangedS060
 
         public void Dispose()
         {
+            carChanger?.Dispose(); carChanger = null;
+
             foreach (var h in hidden) if (h.part != null) h.part.SetActive(h.active); hidden.Clear();
             foreach (var go in owned) if (go != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(go); else UnityEngine.Object.DestroyImmediate(go); } owned.Clear();
             foreach (var m in meshes) if (m != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(m); else UnityEngine.Object.DestroyImmediate(m); } meshes.Clear();

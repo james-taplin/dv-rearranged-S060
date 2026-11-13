@@ -23,6 +23,8 @@ Re:Arranged fork, which is based on Peter Schinske's original Rearranged S282.
 - **newman55 and Unity Mod Manager contributors** — mod installation and loading.
 - **Katycat, Wiz, lassombra and Custom Car Loader contributors** — asset loading.
 - **Loco Mesh Splitter contributors** — native locomotive mesh access.
+- **Wiz / WhistleWiz** — DV Car Changer, used by the 0.4 Meyer bodywork and
+  Fairlie bodywork, cab fittings, native materials/damage, lights and servicing.
 - **Altfuture** — Derail Valley and its original locomotive assets, referenced
   from the installed game.
 
