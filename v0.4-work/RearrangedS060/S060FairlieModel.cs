@@ -64,7 +64,9 @@ namespace RearrangedS060
             foreach (var f in filters)
             {
                 var renderer = f.GetComponent<MeshRenderer>();
-                if (renderer == null || f.name.IndexOf("LOD",StringComparison.OrdinalIgnoreCase)>=0 || f.name.IndexOf("smokebox_door",StringComparison.OrdinalIgnoreCase)>=0 ||
+                if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy ||
+                    f.name.IndexOf("window",StringComparison.OrdinalIgnoreCase)>=0 ||
+                    f.name.IndexOf("LOD",StringComparison.OrdinalIgnoreCase)>=0 || f.name.IndexOf("smokebox_door",StringComparison.OrdinalIgnoreCase)>=0 ||
                     f.transform.IsChildOf(body.Find("DrivingMechanism_L")) || f.transform.IsChildOf(body.Find("DrivingMechanism_R"))) continue;
                 var matrix = car.worldToLocalMatrix * f.transform.localToWorldMatrix;
                 var b = f.sharedMesh.bounds;

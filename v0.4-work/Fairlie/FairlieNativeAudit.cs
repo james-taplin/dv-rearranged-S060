@@ -62,11 +62,19 @@ public static class FairlieNativeAudit
                 }
             }
             foreach(var renderer in clone.GetComponentsInChildren<Renderer>(true)) if(!renderer.transform.IsChildOf(body)&&!frames.Any(f=>renderer.transform.IsChildOf(f))) renderer.enabled=false;
+            // Installed native S060 has an unreadable broken_windows mesh.
+            // It stays in the centre cab and must never enter boiler copying.
+            var windowObject=new GameObject("broken_windows");windowObject.transform.SetParent(body,false);
+            var windowMesh=new Mesh{name="unreadable native-window fixture",vertices=new[]{new Vector3(-1,2,-1.30f),new Vector3(1,2,-1.30f),new Vector3(0,3,-1.30f)},triangles=new[]{0,1,2}};
+            windowMesh.RecalculateBounds();windowMesh.UploadMeshData(true);owned.Add(windowMesh);
+            windowObject.AddComponent<MeshFilter>().sharedMesh=windowMesh;var windowRenderer=windowObject.AddComponent<MeshRenderer>();windowRenderer.sharedMaterials=source.sharedMaterials;
+            Check(!windowMesh.isReadable,"Window donor fixture reproduces installed CPU-readability limitation");
             Call(model,"BuildBody",clone.transform,body);
+            Check(!windowMesh.isReadable,"Rear-boiler copying does not alter native window readability");windowRenderer.enabled=false;
             var rearBody=(GameObject)modelType.GetField("BodyRoot",All).GetValue(model);
             Check(rearBody.GetComponentsInChildren<MonoBehaviour>(true).Length==0,"Rear body/backhead contains no controller, reader, fire or ignition script");
             var original=body.Find("s060_body").GetComponent<MeshFilter>();
-            var staticFilters=body.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&f.gameObject.activeInHierarchy).ToArray();
+            var staticFilters=body.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&f.gameObject.activeInHierarchy&&f.GetComponent<Renderer>()!=null&&f.GetComponent<Renderer>().enabled).ToArray();
             File.WriteAllLines(Path.Combine(output,"active-meshes.txt"),clone.GetComponentsInChildren<MeshFilter>(false).Where(f=>f.GetComponent<Renderer>()!=null&&f.GetComponent<Renderer>().enabled).Select(f=>f.name+" parent="+f.transform.parent.name+" p="+f.transform.position));
             var contactLog=new List<string>();
             foreach(int i in new[]{0,1})foreach(float yaw in new[]{-6f,0f,6f})foreach(float pitch in new[]{-1f,1f})foreach(float roll in new[]{-1f,1f})

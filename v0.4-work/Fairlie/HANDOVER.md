@@ -63,25 +63,28 @@ adhesion calculations remain authoritative. Changing away restores both.
 ## Validation and provenance
 
 Final candidate SHA256:
-`C2B76B64A21992C17C9E8D4EBEFEA35A9926590D6C169DD7088275288BDC640C`.
+`35168C854EF4E11919C3100F5E06456B6918C1DB177676D640B8680CF55F3940`.
 
 - Runtime compiles with zero warnings/errors.
-- Fairlie model: 15,756 checks; 64 motion phases per engine; 24 articulation
+- Fairlie model: 15,758 checks; 64 motion phases per engine; 24 articulation
   combinations (yaw -6/0/+6, pitch/roll +/-1 degree), actual native wheel,
   cylinder and rod surfaces against the fixed body; zero triangle contact cases.
   Actual production model/motion are late-loaded, not reimplemented in a probe.
   The rear backhead has no script/ignition/control component. Side coal-pile
   placement/restoration is checked against an inactive native TrainCar fixture.
-  Evidence: build/fairlie-0.4/model-20261113-010049.
+  Evidence: build/fairlie-0.4/model-20261113-011750.
 - Native independent drive: 156 checks, including the original two-axle groups
   and new three-axle groups at radius 0.712128. Separate RPM, force-once,
   contact ownership, native spark/audio binding and cleanup pass. Evidence:
-  build/independent-slip-0.4.0/native-20261113-010038-092.
+  build/independent-slip-0.4.0/native-20261113-011737-973.
 - Functional/save: 215; production engine-bank/save: 2,419; native oil migration
   and masks: 643; pure compound conservation/physics: 89 checks pass.
-- Six affected exact-DLL native regression suites: 8,281 checks pass (rear
+- Six existing-arrangement native regression suites: 8,281 checks pass (rear
   coupling 64, exhaust 611, cocks 284, cleanup 145, collision 7,062, quartering
-  115). Evidence: build/radio-0.4.0/runtime-audits-20261113-010404.
+  115). Evidence: build/radio-0.4.0/runtime-audits-20261113-010404. This is exact
+  evidence for preceding DLL C2B76B64, retained for the final donor-selection-only
+  correction: all other runtime C# sources match source checkpoint 56c134e after
+  line-ending normalization. It is not claimed as a fresh final-DLL suite run.
 - IndependentDrive, EngineBank, EngineMapping, SteamCalibration,
   MeyerCompoundCycle and MeyerNativeStage sources byte-match the preserved
   0.3.1 checkpoint. The installed 0.3.1 DLL remains
@@ -107,6 +110,14 @@ the sweep. These were removed from the Fairlie-only mesh copy, with closed
 replacement running plates. Failed reports remain in their original folders.
 No tolerance was loosened to accept a contact. Production was rebuilt only
 after source corrections, not for fixture/report changes.
+
+Final installed-asset inspection found 84 native body MeshFilters; only
+`broken_windows` is unreadable. Rear-boiler copying now ignores windows and
+inactive renderers. The added unreadable-window fixture fails the retained C2
+DLL at the expected mesh-read boundary (model-20261113-011658) and passes the
+final DLL above without changing native Read/Write settings. The final model
+and independent-drive checks were rerun; unchanged existing-arrangement
+regression evidence was retained with its original DLL/source provenance.
 
 ## Boundaries and next checks
 
