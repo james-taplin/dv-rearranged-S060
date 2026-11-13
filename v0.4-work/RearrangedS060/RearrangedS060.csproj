@@ -17,6 +17,10 @@
     <Reference Include="$(ManagedPath)\UnityModManager\0Harmony.dll" Private="false" />
     <Reference Include="$(ManagedPath)\UnityModManager\UnityModManager.dll" Private="false" />
     <Reference Include="$(GamePath)\Mods\LocoMeshSplitter\LocoMeshSplitter.dll" Private="false" />
+    <!-- Required authoring/runtime framework; inspected against Car Changer 1.5.4.
+         Dependency assemblies remain owned by their separately installed mod. -->
+    <Reference Include="CarChanger.Common"><HintPath>$(GamePath)\Mods\DVCarChanger\CarChanger.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CarChanger.Game"><HintPath>$(GamePath)\Mods\DVCarChanger\CarChanger.Game.dll</HintPath><Private>false</Private></Reference>
     <!-- The original project's publicizer, operating only on build-local copies. -->
     <PackageReference Include="Krafs.Publicizer" Version="2.2.1" PrivateAssets="all" />
     <Publicize Include="Assembly-CSharp;DV.Simulation" IncludeCompilerGeneratedMembers="false" />
@@ -29,5 +33,6 @@
   </ItemGroup>
   <Target Name="RequireCurrentProduct" BeforeTargets="PrepareForBuild">
     <Error Condition="'$(Stage)' != '7'" Text="Historical prototype stages are archived. Build the current product with Build.Runtime.ps1 (Stage7)." />
+    <Error Condition="!Exists('$(GamePath)\Mods\DVCarChanger\CarChanger.Common.dll') Or !Exists('$(GamePath)\Mods\DVCarChanger\CarChanger.Game.dll')" Text="Install DV Car Changer (inspected target 1.5.4) in the configured game before building S060 0.4." />
   </Target>
 </Project>

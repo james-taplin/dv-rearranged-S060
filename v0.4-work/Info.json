@@ -7,9 +7,11 @@
   "ManagerVersion": "0.27.3",
   "Requirements": [
     "LocoMeshSplitter",
-    "DVCustomCarLoader"
+    "DVCustomCarLoader",
+    "DVCarChanger"
   ],
   "LoadAfter": [
-    "Gauge"
+    "Gauge",
+    "DVCarChanger"
   ]
 }

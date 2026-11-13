@@ -5,6 +5,17 @@ as its baseline. Rear boiler, backhead and firebox are decorative/inactive.
 Scope is the 0-6+6-0T model and driving physics. James owns DV testing;
 installation is separately authorised. No DV executable/profile was used.
 
+13 November, subsequent dependency scoping: James chose DV Car Changer for the
+0.4 pipeline. [Installed DLL scope and adoption sequence](CAR-CHANGER-SCOPE.md)
+records the available features, exact 1.5.4 hashes and the separate Meyer
+prototype evidence. DVCarChanger is now declared in requirements/load order,
+with build references that do not copy its DLLs. The Fairlie has not yet been
+migrated to its prefab/config lifecycle. The geometry/drive implementation and
+its validation below remain separate from that future migration.
+The dependency-only build is C946BC6C (zero warnings/errors); runtime C# sources
+match geometry checkpoint 4e58b64. Earlier native/model evidence below is retained
+with its original DLL hash, not presented as a new run of the dependency build.
+
 ## Source and identity
 
 The canonical 0.3.1 source checkpoint is
