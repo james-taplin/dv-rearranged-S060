@@ -14,7 +14,7 @@ if(-not $SkipEngine){
     if($LASTEXITCODE -ne 0){throw "Selection/save check failed: $out"}
 }
 $project=Join-Path $repo 'Meyer/UnityProject'
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'XvHtvNativeAudit.cs') -Destination (Join-Path $project 'Assets/Editor') -Force
+Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'XvHtv*Audit.cs' | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $project 'Assets/Editor') -Force }
 $env:XVHTV_OUTPUT=$out
 $env:XVHTV_RUNTIME=(Resolve-Path -LiteralPath $RuntimePath).Path
 $env:S060_NATIVE_PREVIEW=Join-Path $repo 'build/qa/native-preview.json'
@@ -24,6 +24,8 @@ $env:XVHTV_PRESENTATION=Join-Path $repo 'build/xvhtv/native-presentation.json'
 if($LASTEXITCODE -ne 0){throw 'Native S060 presentation fixture extraction failed'}
 & $config.Python -B (Join-Path $PSScriptRoot 'Prepare.NativePlant.py') --game $config.GamePath --output $env:XVHTV_PLANT *> (Join-Path $out 'plant-extraction.txt')
 if($LASTEXITCODE -ne 0){throw 'Native XV HTV boiler/firebox fixture extraction failed'}
+& $config.Python -B (Join-Path $repo 'Meyer/tools/Prepare.OilCupFixtures.py') --game $config.GamePath --output (Split-Path -Parent $env:S060_NATIVE_PREVIEW) *> (Join-Path $out 'oilcup-extraction.txt')
+if($LASTEXITCODE -ne 0){throw 'Native oil cup fixture extraction failed'}
 $p=Start-Process -FilePath $config.Unity -ArgumentList @('-batchmode','-projectPath',('"'+$project+'"'),'-executeMethod','XvHtvNativeAudit.Run','-logFile',('"'+(Join-Path $out 'unity.log')+'"')) -WindowStyle Hidden -PassThru
 Write-Output "XV HTV offline native/DVCC fixture PID $($p.Id): $out"
 while(-not $p.WaitForExit(1000)){}

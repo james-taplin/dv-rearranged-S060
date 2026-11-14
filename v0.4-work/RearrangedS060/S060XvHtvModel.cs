@@ -33,9 +33,7 @@ namespace RearrangedS060
             float end=4.092069f+frontShift;
             var fixedBody=Group(root,"Fixed body");
             Box(fixedBody,"Continuous running plate",new Vector3(-1.25f,1.60f,S060XvHtvPlan.CabFront),new Vector3(1.25f,1.66f,end-.01f));
-            Box(fixedBody,"Firebox lower cladding",new Vector3(-.74f,1.60f,-1.32f),new Vector3(.74f,2.85f,-.45f));
-            Tube(fixedBody,"Boiler barrel two shells",new Vector3(0,S060XvHtvPlan.BoilerY,-1.30f),new Vector3(0,S060XvHtvPlan.BoilerY,end-1.75f),.725f);
-            Tube(fixedBody,"Smokebox",new Vector3(0,S060XvHtvPlan.BoilerY,end-1.75f),new Vector3(0,S060XvHtvPlan.BoilerY,end-.17f),.770f);
+            S060XvHtvNativeBoiler.EncloseFirebox(fixedBody,surface,Meshes);
             Tube(fixedBody,"Front air receiver",new Vector3(.38f,1.87f,end-1.60f),new Vector3(.38f,1.87f,end-.50f),.16f);
             foreach(float z in new[]{end-1.40f,end-.70f})
             {
@@ -74,30 +72,26 @@ namespace RearrangedS060
                 Tube(fixedParts,"Central receiver "+side,new Vector3(x,1.20f,2.43f),new Vector3(x,1.20f,2.68f),.065f);
                 float centre=S060XvHtvPlan.Centre(group);
                 float guide=centre+(group==0?S060XvHtvPlan.RodLength:-S060XvHtvPlan.RodLength);
-                foreach(float y in new[]{.55f,.85f})Box(fixedParts,"Crosshead guide "+side,new Vector3(x-.085f,y-.022f,guide-.40f),new Vector3(x+.085f,y+.022f,guide+.40f));
+                foreach(float y in new[]{.53f,.91f})Box(fixedParts,"Crosshead guide "+side,new Vector3(x-.085f,y-.022f,guide-.45f),new Vector3(x+.085f,y+.022f,guide+.45f));
                 for(int end=0;end<2;end++)
                 {
                     var cock=Group(fixedParts,"Cock "+(side>0?0:1)+" "+end);
                     cock.localPosition=new Vector3(x,.29f,end==0?cylinderA+.08f:cylinderB-.08f);cock.localRotation=Quaternion.Euler(90,0,0);
                 }
                 gear.Rod(Group(moving,"Main rod "+side),"Native main rod",side,false,S060XvHtvPlan.RodLength);
-                Group(moving,"Piston rod "+side); // Native piston is part of the crosshead alias.
+                gear.Piston(Group(moving,"Piston rod "+side),side);
                 gear.Crosshead(Group(moving,"Crosshead "+side),group,side);
                 for(int link=0;link<2;link++)gear.Rod(Group(moving,"Coupling rod "+side+" "+link),"Native coupling rod",side,true,S060XvHtvPlan.Pitch);
                 gear.Link(Group(moving,"Eccentric rod "+side),"Native eccentric rod",2.3f);
-                Beam(moving,"Radius rod "+side,.018f,.018f);
-                Beam(moving,"Combination lever "+side,.018f,.018f);
-                Beam(moving,"Valve spindle "+side,.016f,.016f);
+                gear.Link(Group(moving,"Radius rod "+side),"Native radius rod",.90f);
+                gear.Link(Group(moving,"Combination lever "+side),"Native combination lever",.37f);
+                gear.ValveSpindle(Group(moving,"Valve spindle "+side),side);
                 for(int axle=0;axle<3;axle++)
                 {
                     float z=S060XvHtvPlan.AxleZ(group,axle);
                     Box(fixedParts,"Axlebox "+side+" "+axle,new Vector3(side*.52f-.09f,.56f,z-.13f),new Vector3(side*.52f+.09f,.84f,z+.13f));
                     Box(fixedParts,"Leaf spring "+side+" "+axle,new Vector3(side*.56f-.065f,1.50f,z-.39f),new Vector3(side*.56f+.065f,1.58f,z+.39f));
                     if(axle!=1)Box(fixedParts,"Brake shoe "+side+" "+axle,new Vector3(side*.79f-.05f,.48f,z-.81f),new Vector3(side*.79f+.05f,.86f,z-.735f));
-                    float seatX=side*1.36f;
-                    Box(fixedParts,"Oil shelf "+side+" "+axle,new Vector3(seatX-.09f,1.68f,z-.08f),new Vector3(seatX+.09f,1.72f,z+.08f));
-                    Tube(fixedParts,"Oil shelf stay",new Vector3(side*.56f,1.53f,z),new Vector3(seatX,1.68f,z),.022f,8);
-                    var seat=Group(fixedParts,"Oil seat "+side+" "+axle);seat.localPosition=new Vector3(seatX,1.72f,z);
                 }
                 int outer=group==0?0:2;float oz=S060XvHtvPlan.AxleZ(group,outer);
                 // Open frame window clears the stock crank/journal sweep,

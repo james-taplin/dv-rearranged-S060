@@ -14,11 +14,12 @@ namespace RearrangedS060
         internal bool Sample(Bogie carrier,Transform datum,float axleZ,out Vector2 pose)
         {
             pose=Vector2.zero;
-            if(carrier==null||carrier.HasDerailed||carrier.track==null||carrier.traveller==null||Math.Abs(carrier.trackDirection)!=1)return false;
+            if(carrier==null||carrier.HasDerailed||carrier.track==null||carrier.traveller==null)return false;
+            int facing=Math.Sign(carrier.TrackDirectionSign);if(facing==0)return false;
             float offset=axleZ-datum.InverseTransformPoint(carrier.transform.position).z;
             for(int pass=0;pass<4;pass++)
             {
-                if(!Travel(carrier.track,carrier.traveller.Span,offset*carrier.trackDirection,carrier.trackDirection,out int direction))return false;
+                if(!Travel(carrier.track,carrier.traveller.Span,offset*facing,facing,out int direction))return false;
                 var position=datum.InverseTransformPoint((Vector3)(probe.worldPosition+new Vector3d(WorldMover.currentMove)));
                 var forward=datum.InverseTransformDirection(probe.worldForward*direction).normalized;
                 if(forward.z<.5f)return false;

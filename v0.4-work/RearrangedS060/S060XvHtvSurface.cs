@@ -20,13 +20,6 @@ namespace RearrangedS060
             var cross=Vector3.Cross(b-a,c-a);var centre=(a+b+c)/3;
             return cross.magnitude>.10f&&Mathf.Abs(cross.normalized.x)>.98f&&Mathf.Abs(centre.x)>1.27f&&cross.x*centre.x>0;
         }
-        internal static Vector2 CleanPaint(Vector3 p,bool bunker)
-        {
-            // Clean green paint inside the existing S060 atlas, between its
-            // baked step imprints. No shared texture or paint material is edited.
-            float z=bunker?Mathf.InverseLerp(S060XvHtvPlan.NativeBunkerRear,S060XvHtvPlan.BunkerFront,p.z):Mathf.InverseLerp(-1.31f,2.78f,p.z);
-            return new Vector2(Mathf.Lerp(.815f,.855f,z),Mathf.Lerp(.35f,.38f,Mathf.InverseLerp(1.20f,2.83f,p.y)));
-        }
     }
 }
 #endif

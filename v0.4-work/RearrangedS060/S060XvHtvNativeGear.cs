@@ -90,18 +90,46 @@ namespace RearrangedS060
             var source=Source(coupling?"s060_mech_wheels_connect":"s060_mech_push_rod_to_connect");
             var mesh=S060RodMesh.NativeMeyer(source.sharedMesh,length,coupling,side);
             Draw(parent,name,mesh,source);parent.Find(name).localPosition=Vector3.forward*.5f;
+            var points=mesh.vertices;
+            for(int end=0;end<2;end++)
+            {
+                float eye=end==0?-.5f:.5f;
+                var cap=points.Where(p=>Mathf.Abs(p.z-eye)*length<.015f).ToArray();
+                if(cap.Length==0)throw new InvalidOperationException("Native rod eye has no measurable oiling surface.");
+                var seat=S060XvHtvModel.Group(parent.Find(name),"Native big-end surface "+end);
+                seat.localPosition=new Vector3(0,cap.Max(p=>p.y),eye);
+            }
         }
         internal void Crosshead(Transform parent,int group,int side)
         {
             var source=Source("s060_mech_push_rod");var mesh=source.sharedMesh;var v=mesh.vertices;
+            var ids=S060MeyerClearance.Islands(v,Enumerable.Range(0,mesh.subMeshCount).Select(mesh.GetTriangles).ToArray(),out var bounds);
             var facing=Matrix4x4.Rotate(Quaternion.Euler(0,group==0?0:180,0))*Matrix4x4.Scale(new Vector3(side,1,1));
             Matrix4x4 M(int j)
             {
-                float z=v[j].z,stretch=z<=.20f?.5f:(.88f-.10f)/(1.404008f-.20f);
-                float offset=z<=.20f?0:.10f-.20f*stretch;
-                return facing*Matrix4x4.TRS(Vector3.forward*offset,Quaternion.identity,new Vector3(1,1,stretch));
+                var b=bounds[ids[j]];
+                // Preserve complete casting/bolt profiles; the original only-Z
+                // squeeze made the tall native fork look like a thin triangle.
+                // The transverse fork width is retained for the native rod.
+                float radial=b.size.y<.15f&&b.min.y<0&&b.max.z<.10f?.84f:.60f;
+                return facing*Matrix4x4.Scale(new Vector3(1,radial,radial));
             }
-            Draw(parent,"Native crosshead and piston rod",Map(mesh,M,"XV HTV native crosshead"),source);
+            Draw(parent,"Native crosshead",Map(mesh,M,"XV HTV native crosshead",include:j=>bounds[ids[j]].size.z<1f),source);
+        }
+        internal void Piston(Transform parent,int side)
+        {
+            var source=Source("s060_mech_push_rod");var mesh=source.sharedMesh;var v=mesh.vertices;
+            var ids=S060MeyerClearance.Islands(v,Enumerable.Range(0,mesh.subMeshCount).Select(mesh.GetTriangles).ToArray(),out var bounds);
+            var shaft=bounds.Single(b=>b.size.z>1f);
+            var matrix=Matrix4x4.Scale(new Vector3(side,1,1/shaft.size.z))*Matrix4x4.Translate(Vector3.back*shaft.min.z);
+            // Normalize only the separate straight native shank. Motion fits
+            // it to the exposed span; it cannot poke through the blind cover.
+            Draw(parent,"Native piston shank",Map(mesh,j=>matrix,"XV HTV native piston shank",include:j=>bounds[ids[j]].size.z>1f),source);
+        }
+        internal void ValveSpindle(Transform parent,int side)
+        {
+            Piston(parent,side);var shank=parent.Find("Native piston shank");shank.name="Native valve spindle";
+            shank.localScale=new Vector3(.35f,.35f,1);
         }
         internal void Link(Transform parent,string name,float length)
         {

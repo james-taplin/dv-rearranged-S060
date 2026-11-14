@@ -1,177 +1,67 @@
 {
+  "schema": 2,
   "version": "0.4.5-indev",
   "branch": "codex/fairlie-0.4",
-  "baselineCommit": "22e0695",
-  "runtimeSha256": "6F7BFCD355AE8C82A364EDF96B1BB9E91C2524C69997F2E8B144DEADF54AE1A0",
-  "modelChecks": 19142,
+  "baseCommit": "2c1c383",
+  "runtimeSha256": "5C03A34D173902B90F68BDA0145F37A75CE48B3FA07ECE364B3B278B8C4ED80B",
+  "candidatePath": "build/xvhtv/gameplay-repair/runtime/RearrangedS060.dll",
+  "modelChecks": 41408,
   "modelPoses": 790,
-  "nativeGroupChecks": 161,
-  "engineSourceChecks": 66591,
-  "selectionChecks": 236,
-  "oilingChecks": 673,
+  "automaticMotionChecks": 138,
+  "nativeMonoBehaviourFrames": 5,
   "installed": false,
   "pushed": false,
   "gameLaunched": false,
-  "engineEvidence": "Production sources compiled with actual native B99 engine assemblies, distinct from exact-DLL Unity model and private-player group tests",
-  "engineSources": [
-    {
-      "path": "RearrangedS060/S060EngineBank.cs",
-      "sha256": "8D55FD6E29009F57A31B45A64A2C038FA6C7E95B12400D945037D32205864AE0"
+  "buildReceipt": {
+    "path": "build/xvhtv/gameplay-repair/build-receipt.json",
+    "sha256": "AED151A3750F795FF644118907F7C097E468BCEFEDB81F78E9F1BEA56A03FA3D"
+  },
+  "integratedSourceBaseline": {
+    "runtimeSha256": "B0E3482E12DF6610C0646497627E1FA692EFFC8F9555654B350D85FEA5E57C38",
+    "receipt": {
+      "path": "build/integration-0.4.5/runtime/build-receipt.json",
+      "sha256": "A3408D53D746EAFD072992FB5468835C4D5980314EA48DC86FB44F5723050F1C"
     },
-    {
-      "path": "RearrangedS060/S060EngineMapping.cs",
-      "sha256": "B4F39E3C02373DCC2E4D110C3E1BADDAE4FFB4E56662E39E86BD975E07269542"
-    },
-    {
-      "path": "RearrangedS060/S060EngineState.cs",
-      "sha256": "26D22AA955F7455566581D105D6753AEBA950F091D33BCBA896B8E9803DD915C"
-    },
-    {
-      "path": "RearrangedS060/S060SteamCalibration.cs",
-      "sha256": "00C50BFF11FBA4251BDA1D82CAC35D834E4A0C3C0699A787288348B0704B4658"
-    },
-    {
-      "path": "RearrangedS060/MeyerCompoundCycle.cs",
-      "sha256": "EB2DE661D0B2BA48F59F5696143BEE09FD16BF106A892E80BA19FCA54F319101"
-    },
-    {
-      "path": "RearrangedS060/MeyerNativeStage.cs",
-      "sha256": "01749BC2361FD8FC3F76A214D142706EACC31A593BEEA78B3D7B9406F5E3EE13"
-    },
-    {
-      "path": "tests/Articulated/NativeProbe.cs",
-      "sha256": "19A1A778A05BAB8BDCEF1194737741D9E8B64BE9569BA649ED04B9510F65757C"
-    },
-    {
-      "path": "tests/Articulated/XvHtvChecks.cs",
-      "sha256": "2A7F88A568330837982710F7639B16883AAFF5CFA8690B3E691E0F3B2CD06996"
-    }
-  ],
-  "evidence": [
-    {
-      "path": "build/xvhtv/offline-20261114-203111/model-validation.json",
-      "sha256": "66DEAD974727465933DC3C11C18BD7F8D10E061CC526872D9ED178D173FEAD2B"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/track-guidance.csv",
-      "sha256": "800A7DABA4445703E317E68CFC6F4C307AD10096B8D7B89CF4DC0ECBE3C05021"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/gear-pick.txt",
-      "sha256": "665148265F7439F98A62006686B047EB39ADA8931C4F859E3DA29E77051AC8F5"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/xv-htv-bunker-close.png",
-      "sha256": "8F2870E3FC8281CF05996B328B1211EFB50D62615981D882CFB2C0CFBEFBBF4F"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/xv-htv-front-equipment.png",
-      "sha256": "2C676B8518E495197036B9A6A5DEAB852A90E37ADD06AB7B7A5BA6CBB1BC6B0E"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/xv-htv-front-steering.png",
-      "sha256": "263991485D9B7E0E6AF5436D99369BAB438915145431B3B7351EB6A3DB10352E"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/xv-htv-hp-close.png",
-      "sha256": "B6D927915FAB3842359D0566C463C2BE7B96BD9DFF73E363EF627A8AAAC83337"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/xv-htv-left.png",
-      "sha256": "40159CA41148DA8A46FE582818108625DC2E07A5172F38EDC8AD417C5FE79469"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/xv-htv-lp-close.png",
-      "sha256": "02418D25A954A0BE66BB920F1D1F3C3419C5FFCFE65BF2E9D39B6ED26F558C8B"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/xv-htv-rear-steering.png",
-      "sha256": "1924B3650B317D927945745C64106CAD33301114A49CD3D4CE9660B601DA2B21"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/xv-htv-side.png",
-      "sha256": "3A4A559122E89A9EE7077856853255B128F08880DA0D29726F220ACBA61722FA"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-203111/xv-htv-sketch.png",
-      "sha256": "D0C23525A1E80587D0EFBAAD3383E562B95B08FA9404E36A38783CDCB8400416"
-    },
-    {
-      "path": "build/xvhtv/spring-clearance/build-receipt.json",
-      "sha256": "F2525213C472E043B64EE01D48D1600DC51D6FAE2651FB986DB988FE33DC9C33"
-    },
-    {
-      "path": "build/independent-slip-0.4.5-indev/native-20261114-101310-064/independent-slip-validation.json",
-      "sha256": "40C3A931D6ABCBB4AC341F029EDF33DA1CFD448567C48F238B2EAE1BC3117176"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-095934/engine.txt",
-      "sha256": "B2ED3F0D7BDABEAD7B1DC385CCA47E585BDC6E4A4625D8A94E5925DE593A9715"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-095934/engine-envelope.json",
-      "sha256": "24C58AC60B7DEB693719F8A2107C363C37875E637A3BA7FE0F19AD11D5BAF059"
-    },
-    {
-      "path": "build/xvhtv/offline-20261114-095934/selection.txt",
-      "sha256": "5C4B569799461D5845BEE7B643D02BBFBA384B7F09F1F08552490EC6E1D8D4C0"
-    },
-    {
-      "path": "build/xvhtv/oiling.txt",
-      "sha256": "E820BE4C4949F3D6844A1DA3ACABDF2C4C868569E38B01579CA712940C03431F"
-    },
-    {
-      "path": "build/xvhtv/transitions.txt",
-      "sha256": "0870D3D555D283899C5E3D50392AC53F913472F1F2415AAA4071F2FF87A3BC01"
-    },
-    {
-      "path": "build/xvhtv/steering-animation/output-clearance/xv-htv-steering.mp4",
-      "sha256": "FB72FEF011ECEBEE0F86FD734AC0691E8D11AE7E8ED79363ED47290009089474"
-    },
-    {
-      "path": "build/xvhtv/steering-animation/output-clearance/xv-htv-steering.gif",
-      "sha256": "F3B66630CDF50887DB12E3152FD94E7987F0B2BEAD205CE7A0CA003B1C276365"
-    },
-    {
-      "path": "build/xvhtv/steering-animation/output-clearance/animation-poses.csv",
-      "sha256": "997B30C6A1DD05D42729CD9C0FDA4FB2B719FA27B8FCE88D0481F80427E5966D"
-    }
-  ],
-  "limitations": "Native bogies still own rail guidance/forces. Native point-set track-driven hollow wheelset presentation remains limited to +/-2 degrees yaw, +/-37 mm end play and +/-26 mm inner play. Synthetic track fixtures, no per-axle flange/Cardan force solver, DV gameplay or minimum-curve acceptance.",
-  "repairBaselineCommit": "356fae6",
-  "repairBaselineRuntimeSha256": "79087106367D6A9D230333C156C6E26A2776E412CB55D995FFEE880D42B889AB",
-  "retainedEvidenceProvenance": "Only schematic spring/stay height and axlebox lateral placement change. Steam/compound, native guidance, steering sampler, fixed cranks, mass/stores, phase, quartering and stroke remain unchanged. Exact-DLL full-sweep hardware clearances and retained native geometry, mass, coal, body, paint/explosion/restore and LMS/DVCC checks were rerun. Earlier engine/group/oiling/selection evidence retains its original provenance.",
-  "actualLms": true,
-  "lmsSha256": "DEF495DD0A7FC42942424F65367B489024A02E59334E5903A3323B58D609DDC8",
-  "baselineModelWithActualLms": "build/xvhtv/offline-20261114-110019/model-validation.json; 8817 old checks passed before repair, lacking cab/tank assertions",
+    "nonXvCompiledSourcesUnchanged": true,
+    "ownRepairSourcesMatchFrozenSnapshot": true,
+    "note": "Exact tested DLL includes pre-existing integrated working-tree sources, which are excluded from this Saxon-only commit."
+  },
   "repairSources": [
     {
       "path": "RearrangedS060/S060XvHtv.cs",
-      "sha256": "D6E603D9EC1339C7880D9D25EFDE31EF27A5985630139402516E454B8AE04C7C"
+      "sha256": "1949B270D96A124BA55265F5584206939A938003B4E115225CC7BDFAD42A933D"
     },
     {
       "path": "RearrangedS060/S060XvHtvBunker.cs",
-      "sha256": "248E76192B8EC49CF404D380A85ADE389020B4847B55DB655E6E250B330DF58E"
+      "sha256": "9DDDDF7DB4324D843ECE65461380C1670856F986BB404DFFEC3B31B01A535148"
     },
     {
       "path": "RearrangedS060/S060XvHtvFixtures.cs",
-      "sha256": "633DC273998A9C521715212FA37760DD194AB86A9588EC06A2793812CE8DDBFC"
+      "sha256": "D244DCA7BE96E6A28EB2A17CDABDFF159F6242CD5E42A869D02F24CB05C8CBC6"
     },
     {
       "path": "RearrangedS060/S060XvHtvGuidance.cs",
-      "sha256": "B34542819FE1106B4581D9339283FE7F99D0B6114320B93B9D77437ECC1C0874"
+      "sha256": "2DE6761C719E56101AF16291981ACA3667FB5BD32BFC278FE4A3AC2BAF65AEC5"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvHatches.cs",
+      "sha256": "9A31AF3E30FF7ADFF8941CDD44A0EDC55E3FE869419C3FE2080B9683226CD5B2"
     },
     {
       "path": "RearrangedS060/S060XvHtvModel.cs",
-      "sha256": "05972A99576893516D55A0C53392D4F2D78FAF35633A26716EB25A7E6EE98137"
+      "sha256": "48B6F8669D4C0BD986EF1C49AAC6B1B5D1987CFAFC23F03E861CC360ABC4A53B"
     },
     {
       "path": "RearrangedS060/S060XvHtvMotion.cs",
-      "sha256": "CC99E641D43346153ECAB003DAECB99A759CD44879947EEA5F3F85DAD4EBE910"
+      "sha256": "72294BB88F0EE4BCC493DFA86EFD97668DDF03B45291D05BB5F2706C601974B6"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvNativeBoiler.cs",
+      "sha256": "D1777852E7D6DC92191BB88374ACBD9AEF6CDB7A74A2BD71DCDE52F6A9887EFA"
     },
     {
       "path": "RearrangedS060/S060XvHtvNativeGear.cs",
-      "sha256": "73F2FA3A2E93480C4D7C95E8BB16FA3F12CB4F8D0776A047DC0AEAAF4276C88A"
+      "sha256": "2E82F14D84335DBDA749DE9FCD5B022AF30C362500882C51B1E51F39ECF5BC9C"
     },
     {
       "path": "RearrangedS060/S060XvHtvPlan.cs",
@@ -179,35 +69,57 @@
     },
     {
       "path": "RearrangedS060/S060XvHtvPlant.cs",
-      "sha256": "47D3E27FB98ABA1BD3B63AFE81848E1524D64A62DCAD5A732F11B0149251B03B"
+      "sha256": "8FCAFD5A99161D28A72C0B5FD83D2481B271E63731DC8BB81BAA9C0330E0B0CC"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvPresentation.cs",
+      "sha256": "745962B3B00F937BCA7C5692F4C79623CE5E451CF220F892044AE12E8321E9A5"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvSkin.cs",
+      "sha256": "4C4FEFB15C9560A5CCBA8BED60A91E456A105C1D26E974691E5FFADD0C8DC205"
     },
     {
       "path": "RearrangedS060/S060XvHtvSupport.cs",
-      "sha256": "F60E11E3479865CD1F906186C9BCC7D316FCF50CF55CDEE0617D9F8440E779FF"
+      "sha256": "089F7DFDF93DC0B06C84320284E090B6A3D8FDD911E9B87FA81B7E3F39FDC55D"
     },
     {
       "path": "RearrangedS060/S060XvHtvSurface.cs",
-      "sha256": "97BA474FA0C17FCA467E7B5DA2D85DEB3095CE592A8D8012459A580FB58EEA2D"
-    }
-  ],
-  "lmsObjInputs": [
-    {
-      "path": "Mods/LocoMeshSplitter/assets/s060_body.obj",
-      "sha256": "21C22863E94B316884ADBC468E3DE99F87DE4BD2A2EBFAD34383D13CF27B17C2"
-    },
-    {
-      "path": "Mods/LocoMeshSplitter/assets/s060_body_LOD1.obj",
-      "sha256": "F56CAFFDBBF88E8C72654DB67EAEA768FC0273CB4C8E12CFE6F627DA3A2E8B95"
+      "sha256": "6D63550383B1C5C7F36A57CE52324A15EDC53448C6CDB08EA4405237CB586C2A"
     }
   ],
   "fixtureSources": [
     {
+      "path": "XvHtv/XvHtvBodyAudit.cs",
+      "sha256": "CA087D0BBF3C0F7A2A5B040A73BD19C2DD96F375F21A7D786428692C9CE715B4"
+    },
+    {
+      "path": "XvHtv/XvHtvBufferAudit.cs",
+      "sha256": "732E2037F84A0056CD3E3984E919BCA46906DC81A4CC34DD21C78B47AF7263B9"
+    },
+    {
+      "path": "XvHtv/XvHtvExternalAudit.cs",
+      "sha256": "9A9314658DF5478F1C88EC006A6C2E52714D9104D62F9742103BFDED696FB67B"
+    },
+    {
       "path": "XvHtv/XvHtvNativeAudit.cs",
-      "sha256": "B7E2FFF69E68E6CA29A016744CE8D56BB4F176E7EC761CEB6811B0C696CB63E4"
+      "sha256": "B6FDB4BD5D267EB20E5595F4920B093693562D271CCECA662FADA6B0D8EF1D87"
+    },
+    {
+      "path": "XvHtv/XvHtvOilAudit.cs",
+      "sha256": "451EDA38D345D01E0EF200963C07718FD7FB4849741B1F7C68890D697EA885D6"
+    },
+    {
+      "path": "XvHtv/XvHtvSkinAudit.cs",
+      "sha256": "79C7EFD0BCB34CAB1CA302621CF7B2DFBA87A6E93255416C9804FB7EAEB0EF82"
     },
     {
       "path": "XvHtv/Test.Offline.ps1",
-      "sha256": "4699915EBCD6017FF087E971E3C01B10ADE1CAF6F7008769684C87A57AABD13D"
+      "sha256": "CEA8A14DBDDF30DD0781DC565B0B40FF70B586B26602AB58A401089201FBDD20"
+    },
+    {
+      "path": "XvHtv/Test.MotionPlayer.ps1",
+      "sha256": "EC509FB15F118C0996836E9E35A5E39474D118E821A089FDB89A0B51A25959CA"
     },
     {
       "path": "XvHtv/Prepare.NativePresentation.py",
@@ -216,13 +128,174 @@
     {
       "path": "XvHtv/Prepare.NativePlant.py",
       "sha256": "16CBB6A2D6096076C97E1D2E83B46A21963C160553A280F03744A82AB946CA7E"
+    },
+    {
+      "path": "XvHtv/MotionPlayer/Bootstrap.cs",
+      "sha256": "8F508F249A8A2431F96AE8283B2BF749506F91B187D76AE6C98079B8842E8B81"
+    },
+    {
+      "path": "XvHtv/MotionPlayer/Bootstrap.csproj",
+      "sha256": "90B998D89F2F35F3A0B50338B884670A3335D6A6526EFA74A171BDF044FC90BB"
+    },
+    {
+      "path": "XvHtv/MotionPlayer/NativeProbe.csproj",
+      "sha256": "9C1EE7DCB53FE5ABC76B1968E9DB9A108E1665DB61756C323486713F03718E05"
+    },
+    {
+      "path": "XvHtv/MotionPlayer/Probe.cs",
+      "sha256": "1E175570018465EE457251D46A2999D50594DA51A3868C8DE77355B512470F6D"
+    },
+    {
+      "path": "Meyer/tools/Prepare.OilCupFixtures.py",
+      "sha256": "11DCCE78F05DC645A9F8B5A2522D866B2A6296605360EB79BF4203AD50DBF044"
     }
   ],
-  "previousCabRepairRuntimeSha256": "A2DE9BE4A856DF140AFF7813DDB45BFC022194F7CDC328AA5CF2AAA71C427062",
-  "nativeGearBaseCommit": "a6dfc4f",
-  "candidatePath": "build/xvhtv/spring-clearance/runtime/RearrangedS060.dll",
-  "priorNativeGearRuntimeSha256": "4132BD69D13F504BDD709DD4B3E043E43E84084771B54D75EB7D98E8369C8166",
-  "bunkerRevisionBaseCommit": "9a5aa61",
+  "overlappingFixture": {
+    "path": "XvHtv/XvHtvNativeAudit.cs",
+    "workingTreeSha256": "B6FDB4BD5D267EB20E5595F4920B093693562D271CCECA662FADA6B0D8EF1D87",
+    "committedContentSha256": "92FBB15A96526955F35A42AE6487F71AC067561DDC78BFF5A0AA2E31B59D9F23",
+    "excludedIncomingLines": 19,
+    "note": "Exact model run includes four pre-existing guest-state checks. Their incoming block stays in the working tree and is excluded from this commit; remaining repair checks are unchanged."
+  },
+  "offlineRunnerFollowup": {
+    "note": "After final model run, runner gained explicit native oil-mesh extraction. Standalone extraction passed with byte-identical input; script parsing passed. No production changes or rebuild.",
+    "nativeOilInput": {
+      "path": "build/qa/native-oilcups.json",
+      "sha256": "29D2ADB609F55E6AE47F409879B66249215E7E2BB549685B26ED44BE0B9191EC"
+    },
+    "extractionLog": {
+      "path": "build/xvhtv/gameplay-repair/oilcup-extraction.txt",
+      "sha256": "8D913D7F1DE7C6692B22DB2413271C7FBA2831F85D025FD0E3D03379D967BDC6"
+    }
+  },
+  "evidence": [
+    {
+      "path": "build/xvhtv/gameplay-repair/build-receipt.json",
+      "sha256": "AED151A3750F795FF644118907F7C097E468BCEFEDB81F78E9F1BEA56A03FA3D"
+    },
+    {
+      "path": "build/xvhtv/motion-player-20261114-232521/receipt.json",
+      "sha256": "A70847619266B12068F25D56CD38A9A1D76E764281B165D6A33CD01E2900C8F5"
+    },
+    {
+      "path": "build/xvhtv/motion-player-20261114-232521/result.json",
+      "sha256": "0ED2A0CCE925BCE27425458E81FB4702E221D29642026A155D18C6D007846244"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/gear-pick.txt",
+      "sha256": "665148265F7439F98A62006686B047EB39ADA8931C4F859E3DA29E77051AC8F5"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/model-validation.json",
+      "sha256": "EBE2C1BA0FCFCB64D714B27B947235BD27305603DBB5FF100516370A2985732C"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/native-lms-geometry.json",
+      "sha256": "E95F1E59269A7BE74C7A9D113B07F07E9EEE227C92A5840D06EAE334852027CC"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/native-lms-parts.txt",
+      "sha256": "D0197F820F1A66717CF2D79112D94AC212CF120473DA897DE493A0B5B42FAE8F"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/oilcup-marker-validation.json",
+      "sha256": "52526FC822E4FA407674EB42E04DD7E9D582C2D1A9A9D8F49F1E431BC548E984"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/plant-extraction.txt",
+      "sha256": "85AC28FF46C8C11776BEF4188BEB2DE5803053D26477D80356AFC59CE8E30F4A"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/presentation-extraction.txt",
+      "sha256": "A1C6A95E387ACFF876EA8AC17539A207C0B1F626C98AC32F4A8045B42AA7FCDF"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/saxon-skin-s060_bunker.png",
+      "sha256": "0038EF62B8195F9225FEAE791CAABB654628DEC0477FABDA0989FAB10705E393"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/saxon-skin-s060_tank_l.png",
+      "sha256": "D323D13E485BF220C7E0672E1BED18118ECF4EFBFC57466FFC1881CD47249A47"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/saxon-skin-s060_tank_r.png",
+      "sha256": "C33D26C5468FDC26CEA50961B4EB3240B7ED8DF92330A1E9F7318D1AFCA42232"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/track-guidance.csv",
+      "sha256": "800A7DABA4445703E317E68CFC6F4C307AD10096B8D7B89CF4DC0ECBE3C05021"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/xv-htv-bunker-close.png",
+      "sha256": "949C9CA55437E8AE3ED663B24950FF4F30B8C35BA2381C580479A05CD42DED10"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/xv-htv-front-equipment.png",
+      "sha256": "8B9163B75D16CF0EF047FB4B2839A524F1A64ADF4028650575BB30A0317DF83E"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/xv-htv-front-steering.png",
+      "sha256": "DCE3D209F5955EA00C2492E745EE4CE0C031F0DFD6EB8DC28C6CDA7055DFB843"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/xv-htv-hp-close.png",
+      "sha256": "7FA0913E298608AC14CBEBCF1F853EA8CB4ACB2F9B8B3E026020D1831FD67825"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/xv-htv-left.png",
+      "sha256": "F836AF099D9F7BE290DD22AF97CD3248D41140014EA4D9505BD61FED221FF77C"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/xv-htv-lp-close.png",
+      "sha256": "470AC2AB570B204658E2B17B92017E6773D96A4F25C058BD2B683042F591CC43"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/xv-htv-rear-steering.png",
+      "sha256": "F9B0FC404C64239AD339BAD6FF8993BAA5B64901A259C5C55F57827ACE0F1C1E"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/xv-htv-side.png",
+      "sha256": "B28EFB4D0374920F6DF1A2590E8401DCEDD1F8948C51FD4B4394AC10DE6EDEB2"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-232521/xv-htv-sketch.png",
+      "sha256": "E841A0423FB7287C3EAAAA95D35094E8698FB8FF76D4162CECDE4EDEF0A655C0"
+    }
+  ],
+  "retainedValidation": {
+    "baselineRuntimeSha256": "B0E3482E12DF6610C0646497627E1FA692EFFC8F9555654B350D85FEA5E57C38",
+    "engineChecks": 66591,
+    "nativeGroupChecks": 203,
+    "selectionChecks": 236,
+    "freshCandidateRuns": false,
+    "reason": "Engine/selection/native group implementation unchanged from integrated source receipt.",
+    "evidence": [
+      {
+        "path": "build/integration-0.4.5/validation.json",
+        "sha256": "42896573C917A2020185B528D70C6517D338BDD2318D8DDA729D7EA41AECFC93"
+      },
+      {
+        "path": "build/integration-0.4.5/runtime/build-receipt.json",
+        "sha256": "A3408D53D746EAFD072992FB5468835C4D5980314EA48DC86FB44F5723050F1C"
+      },
+      {
+        "path": "build/integration-0.4.5/regression/engine.log",
+        "sha256": "B2ED3F0D7BDABEAD7B1DC385CCA47E585BDC6E4A4625D8A94E5925DE593A9715"
+      },
+      {
+        "path": "build/integration-0.4.5/regression/engine-envelope.json",
+        "sha256": "24C58AC60B7DEB693719F8A2107C363C37875E637A3BA7FE0F19AD11D5BAF059"
+      },
+      {
+        "path": "build/integration-0.4.5/regression/selection.log",
+        "sha256": "5C4B569799461D5845BEE7B643D02BBFBA384B7F09F1F08552490EC6E1D8D4C0"
+      },
+      {
+        "path": "build/independent-slip-0.4.5-indev/native-20261114-210338-960/result.json",
+        "sha256": "E6EA8FB8DCAD4C89CB868D64BBF26C05E406BABB48432A97E3B24719FA9E4811"
+      }
+    ]
+  },
   "revisionStats": {
     "bunkerLengthFactor": 2.5,
     "coalCapacityKg": 5500,
@@ -234,9 +307,6 @@
     "referenceCentreZ": 2.278501,
     "verticalCentreApproxM": 1.65
   },
-  "baselineCurrentChecks": "build/xvhtv/offline-20261114-202848/model-validation.json: old 8064b53 DLL fails new spring-sweep regression; its earlier unchanged checks passed 19106 / 790 poses",
-  "priorBunkerRuntimeSha256": "C8E7F54BBDC8D7FF62D008598E348626DFB2A1BB11894D8F2634D1F0E18D245F",
-  "steeringRevisionBaseCommit": "a8c1f72",
   "trackGuidance": {
     "nativeTrackPoses": 16,
     "motionCyclePoses": 774,
@@ -275,20 +345,70 @@
       }
     ]
   },
-  "priorSteeringRuntimeSha256": "8B948E5C06892C0E60CDC60ABB82C999F5C2274909C45C3B93C797114FF8779D",
-  "clearanceRevisionBaseCommit": "8064b53",
-  "wheelHardwareClearance": {
-    "additionalChecks": 36,
-    "springYMin": 1.5,
-    "springYMax": 1.58,
-    "servicingStayInnerY": 1.53,
-    "axleboxCentreAbsX": 0.52,
-    "minimumVerticalGapM": 0.015,
-    "minimumConservativeInwardGapM": 0.01,
-    "maximumYawDeg": 2,
-    "maximumEndSideplayM": 0.037,
-    "animationPath": "build/xvhtv/steering-animation/output-clearance",
-    "animationFrames": 288,
-    "animationDurationSeconds": 12
+  "mechanism": {
+    "nativeGuidanceUnchanged": true,
+    "outerCranksFixed": true,
+    "maxYawDeg": 2,
+    "maxEndSideplayM": 0.037,
+    "guideLengthM": 0.9,
+    "oilCups": 12,
+    "oilPreview": {
+      "passed": true,
+      "nativeCupMeshes": true,
+      "actualProductionCircuitMapping": true,
+      "cups": 12,
+      "poses": 195,
+      "functionalControlsRuntimeTested": false,
+      "nativeMeshesPackaged": false,
+      "maxThreadErrorM": 5.96046448e-08,
+      "maxCapRadiusErrorM": 8.940697e-08,
+      "minimumDeckGapM": 0.322887421
+    },
+    "historicalValveGearReconstruction": false
+  },
+  "limits": {
+    "model": "Inactive native car, installed LMS LOD0/LOD1 splitter and actual DVCC, exact production mesh/motion; native point-set sampling on synthetic straight, curve, reverse and connected-section fixtures. No rail dynamics, full game conversion, audible or gameplay acceptance.",
+    "automaticMotion": "Reused private Unity player. Actual candidate MonoBehaviour and native Port/Bogie/PointSet types. Active car transform proxy with inactive render frames and native rail inputs. No meshes, TrainCar.Awake, rail forces or gameplay scene. Separate exact-mesh audit covers render geometry.",
+    "functionalOilControlsRuntimeTested": false,
+    "gameplayAcceptance": "Awaiting James; no DV launched.",
+    "skin": "Per-car native-paint copies; no game textures or meshes packaged. Native source material/texture unchanged.",
+    "nativeDependencies": [
+      {
+        "path": "B:\\SteamLibrary\\steamapps\\common\\Derail Valley\\Mods\\LocoMeshSplitter\\LocoMeshSplitter.dll",
+        "sha256": "DEF495DD0A7FC42942424F65367B489024A02E59334E5903A3323B58D609DDC8"
+      },
+      {
+        "path": "B:\\SteamLibrary\\steamapps\\common\\Derail Valley\\Mods\\DVCarChanger\\CarChanger.Common.dll",
+        "sha256": "299EA4F8D828D7B9878BDA06A53A05E97104444766A04C276FF10A3576DB8084"
+      },
+      {
+        "path": "B:\\SteamLibrary\\steamapps\\common\\Derail Valley\\Mods\\DVCarChanger\\CarChanger.Game.dll",
+        "sha256": "3BDED0C56A7B6F5344ECA7B2C36520EEF25EE792AB7219FB2DFED054AB2A34E9"
+      },
+      {
+        "path": "B:\\SteamLibrary\\steamapps\\common\\Derail Valley\\DerailValley_Data\\Managed\\Assembly-CSharp.dll",
+        "sha256": "CF00E7C8CECB1A30BA93AD8DEC926090FFC9CB876365027020F8C3BC64F1D0B4"
+      },
+      {
+        "path": "B:\\SteamLibrary\\steamapps\\common\\Derail Valley\\DerailValley_Data\\Managed\\DV.Simulation.dll",
+        "sha256": "3379E0EA882824C602F75F057F5BC44C9F5B4EDAF9C9AA69DC549DA842372400"
+      },
+      {
+        "path": "B:\\SteamLibrary\\steamapps\\common\\Derail Valley\\DerailValley_Data\\Managed\\DV.PointSet.dll",
+        "sha256": "A86A564B49089F236F4A831995710ABC30F5460E6F637E06C86A86728076234E"
+      },
+      {
+        "path": "B:\\SteamLibrary\\steamapps\\common\\Derail Valley\\DerailValley_Data\\Managed\\DV.RailTrack.dll",
+        "sha256": "5641EAA55C5CDD76A8B2FE11D286AB1EAF4807A017D23BBC224AEB236F2D5EAB"
+      },
+      {
+        "path": "B:\\SteamLibrary\\steamapps\\common\\Derail Valley\\DerailValley_Data\\Managed\\WorldStreamer.dll",
+        "sha256": "213511B1E835EFDA3F890FC9942D4F2C7DCF9CEBFC35AFF4773F73FEA2626443"
+      },
+      {
+        "path": "B:\\SteamLibrary\\steamapps\\common\\Derail Valley\\DerailValley_Data\\Managed\\DV.OriginShiftInfo.dll",
+        "sha256": "97D2564C39343B83967DC000BAB5DE07BBFE9CEC0E504AE7468BBF2AB319E655"
+      }
+    ]
   }
 }

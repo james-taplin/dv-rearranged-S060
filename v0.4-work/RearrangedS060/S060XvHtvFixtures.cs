@@ -20,6 +20,8 @@ namespace RearrangedS060
             "s060_air_pump","s060_air_pipes_1","s060_lubricator","s060_front_left_handle","s060_smokebox_bolts","s060_smokebox_door",
             "s060_dynamo_to_headlight","s060_dynamo_to_headlight_ctrl",
             "s060_bumper","s060_pilot","s060_cylinder_left","s060_cylinder_right","s060_branch_pipe_l","s060_branch_pipe_r",
+            "s060_headlight","s060_headlight_bracket","s060_headlight_lower_left","s060_headlight_lower_right",
+            "s060_taillight_upper","s060_taillight_lower_left","s060_taillight_lower_right",
             "s060_equalizer_pipe","s060_rear_subframe_left","s060_rear_subframe_right","s060_brake_shoes"
         };
         internal static bool Retires(Renderer renderer)
@@ -62,13 +64,16 @@ namespace RearrangedS060
             Vector3 Tank(Vector3 p)=>new Vector3(p.x,p.y,TankZ(p.z,shift));
             foreach(string name in new[]{"s060_tank_l","s060_tank_r"})Copy(name,Tank);
             Copy("s060_bunker",p=>new Vector3(p.x,p.y,S060XvHtvPlan.BunkerZ(p.z)));
+            S060XvHtvNativeBoiler.Build(body,parent,shift,owned);
+            // Support already relocated the native lamp transforms. Transfer
+            // their housings at those exact poses; glass/controllers stay native.
+            foreach(string name in new[]{"s060_headlight","s060_headlight_bracket","s060_headlight_lower_left","s060_headlight_lower_right","s060_taillight_upper","s060_taillight_lower_left","s060_taillight_lower_right"})Copy(name,p=>p);
             foreach(string name in new[]{"s060_front_left_handle","s060_smokebox_bolts","s060_stack","s060_bell"})Copy(name,Front);
             var pump=Part("s060_air_pump");var pumpCentre=ReferencedBounds(pump,car).center;var pumpRotation=Quaternion.Euler(90,0,0);
             Alias(pump,car,parent,p=>new Vector3(-.38f,1.875f,4.092069f+shift-1f)+pumpRotation*((p-pumpCentre)*.70f),owned,"Front horizontal air compressor",false,false,n=>pumpRotation*n);
             foreach(string name in new[]{"s060_lubricator","s060_air_pipes_1"})Copy(name,p=>p+Vector3.forward*shift);
             foreach(string name in new[]{"s060_whistle_l","s060_whistle_r","s060_whistle_bracket","s060_whistle_linkage"})Copy(name,p=>p+Vector3.up*.45f);
             foreach(string name in new[]{"s060_dynamo_to_headlight","s060_dynamo_to_headlight_ctrl"})Copy(name,p=>new Vector3(p.x,p.y+.45f,TankZ(p.z,shift)));
-            foreach(string name in new[]{"s060_boiler_band_1","s060_boiler_band_2"})Copy(name,p=>new Vector3(p.x,p.y+.45f,TankZ(p.z,shift)));
             foreach(string name in new[]{"s060_bumper","s060_pilot"})Copy(name,p=>p+Vector3.forward*(p.z>0?shift:-S060XvHtvPlan.RearExtension));
             var dome=Part("s060_steam_dome");float centre=ReferencedBounds(dome,car).center.z;
             foreach(float z in new[]{1.3f,4f})Copy("s060_steam_dome",p=>p+new Vector3(0,.45f,z-centre),"s060_steam_dome "+z);
@@ -81,21 +86,21 @@ namespace RearrangedS060
                 Alias(f,car,parent,Front,owned,name);
             }
         }
-        private static Bounds ReferencedBounds(MeshFilter source,Transform car)
+        internal static Bounds ReferencedBounds(MeshFilter source,Transform car)
         {
             var mesh=source.sharedMesh;var vertices=mesh.vertices;var matrix=car.worldToLocalMatrix*source.transform.localToWorldMatrix;
             var indices=mesh.triangles;var bounds=new Bounds(matrix.MultiplyPoint3x4(vertices[indices[0]]),Vector3.zero);
             foreach(int i in indices)bounds.Encapsulate(matrix.MultiplyPoint3x4(vertices[i]));return bounds;
         }
-        private static void Alias(MeshFilter source,Transform car,Transform parent,Func<Vector3,Vector3> map,List<Mesh> owned,string name,bool tank=false,bool bunker=false,Func<Vector3,Vector3> normalMap=null)
+        internal static void Alias(MeshFilter source,Transform car,Transform parent,Func<Vector3,Vector3> map,List<Mesh> owned,string name,bool tank=false,bool bunker=false,Func<Vector3,Vector3> normalMap=null,Func<Vector3,Vector3,Vector3> pointNormal=null,Func<Vector3,Vector3,Vector3,bool> keep=null,Func<Bounds,bool> islandKeep=null)
         {
             var original=source.sharedMesh;if(original==null||!original.isReadable)throw new InvalidOperationException("Readable native LMS fitting required: "+source.name);
             var matrix=car.worldToLocalMatrix*source.transform.localToWorldMatrix;var normal=matrix.inverse.transpose;
             var v=original.vertices;var n=original.normals;var uv=original.uv;
             var local=v.Select(matrix.MultiplyPoint3x4).ToArray();
             int[] islands=null;Bounds[] bounds=null;
-            if(tank||bunker)islands=S060MeyerClearance.Islands(local,Enumerable.Range(0,original.subMeshCount).Select(original.GetTriangles).ToArray(),out bounds);
-            var positions=new List<Vector3>();var normals=new List<Vector3>();var tex=new List<Vector2>();var sections=new List<int[]>();
+            if(tank||bunker||islandKeep!=null)islands=S060MeyerClearance.Islands(local,Enumerable.Range(0,original.subMeshCount).Select(original.GetTriangles).ToArray(),out bounds);
+            var positions=new List<Vector3>();var normals=new List<Vector3>();var tex=new List<Vector2>();var sections=new List<int[]>();var panel=new List<int>();
             // LMS retains unused source vertices. Copy referenced triangles only,
             // retaining material slots, hard normals, UV seams and handedness.
             for(int sub=0;sub<original.subMeshCount;sub++)
@@ -103,27 +108,32 @@ namespace RearrangedS060
                 var input=original.GetTriangles(sub);var output=new List<int>();
                 for(int i=0;i<input.Length;i+=3)
                 {
+                    if(keep!=null&&!keep(local[input[i]],local[input[i+1]],local[input[i+2]]))continue;
+                    if(islandKeep!=null&&!islandKeep(bounds[islands[input[i]]]))continue;
                     if((tank||bunker)&&S060XvHtvSurface.Step(bounds[islands[input[i]]],bunker))continue;
                     bool skin=(tank||bunker)&&S060XvHtvSurface.SideSkin(local[input[i]],local[input[i+(matrix.determinant<0?2:1)]],local[input[i+(matrix.determinant<0?1:2)]]);
                     for(int k=0;k<3;k++)
                     {
-                    int j=input[i+(matrix.determinant<0?(k==0?0:3-k):k)];output.Add(positions.Count);
+                    int j=input[i+(matrix.determinant<0?(k==0?0:3-k):k)];(skin?panel:output).Add(positions.Count);
                     var point=local[j];
                     // Reuse the existing welded-island classifier. Filler caps,
                     // plates and short fittings translate at their mapped centre.
                     var box=tank||bunker?bounds[islands[j]]:default(Bounds);bool rigid=tank&&box.size.z<1f||bunker&&box.size.z<.30f;
-                    positions.Add(rigid?point+map(box.center)-box.center:map(point));
+                    var mapped=rigid?point+map(box.center)-box.center:map(point);positions.Add(mapped);
                     var direction=n.Length==v.Length?normal.MultiplyVector(n[j]).normalized:Vector3.up;
                     if(bunker&&!rigid)direction=new Vector3(direction.x,direction.y,direction.z/S060XvHtvPlan.BunkerFactor).normalized;
-                    normals.Add(normalMap==null?direction:normalMap(direction));tex.Add(skin?S060XvHtvSurface.CleanPaint(point,bunker):uv.Length==v.Length?uv[j]:Vector2.zero);
+                    normals.Add(pointNormal!=null?pointNormal(point,direction):normalMap==null?direction:normalMap(direction));
+                    var nativeUv=uv.Length==v.Length?uv[j]:Vector2.zero;tex.Add(skin?S060XvHtvSkin.PanelUv(source.name,nativeUv,point,mapped):nativeUv);
                     }
                 }
                 sections.Add(output.ToArray());
             }
+            if(tank||bunker)sections.Add(panel.ToArray());
             var mesh=new Mesh{name="XV HTV native "+name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};owned.Add(mesh);
             mesh.SetVertices(positions);mesh.SetNormals(normals);mesh.SetUVs(0,tex);mesh.subMeshCount=sections.Count;
             for(int s=0;s<sections.Count;s++)mesh.SetTriangles(sections[s],s);mesh.RecalculateBounds();mesh.RecalculateTangents();
-            var t=S060XvHtvModel.Group(parent,name);t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=source.GetComponent<Renderer>().sharedMaterials;
+            var t=S060XvHtvModel.Group(parent,name);t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;var materials=source.GetComponent<Renderer>().sharedMaterials;
+            t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=tank||bunker?materials.Concat(materials.Take(1)).ToArray():materials;
         }
     }
 }

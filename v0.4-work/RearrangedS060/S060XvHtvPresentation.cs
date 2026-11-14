@@ -1,0 +1,94 @@
+#if B99_S060_ARTICULATED
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace RearrangedS060
+{
+    // Relocate the original native emitters, audio holders and dynamo control.
+    // Their readers, simulation ports and audio/particle configuration stay native.
+    internal sealed class S060XvHtvPresentation : IDisposable
+    {
+        private sealed class Home
+        {
+            internal Transform Part;internal Vector3 Position;
+            internal Home(Transform part){Part=part;Position=part.localPosition;}
+            internal void Restore(){if(Part!=null)Part.localPosition=Position;}
+        }
+        private readonly TrainCar car;
+        private readonly Vector3 front,safety;
+        private readonly List<Home> native=new List<Home>(),externalHomes=new List<Home>();
+        private GameObject external;private bool disposed;
+        private S060XvHtvPresentation(TrainCar car,Transform body,float shift)
+        {
+            this.car=car;front=new Vector3(0,.45f,shift);
+            var dome=S060XvHtvFixtures.NamedParts(body)["s060_steam_dome"];
+            var vertices=dome.sharedMesh.vertices;var matrix=car.transform.worldToLocalMatrix*dome.transform.localToWorldMatrix;
+            float lo=float.PositiveInfinity,hi=float.NegativeInfinity;
+            foreach(int index in dome.sharedMesh.triangles)
+            {float z=matrix.MultiplyPoint3x4(vertices[index]).z;lo=Mathf.Min(lo,z);hi=Mathf.Max(hi,z);}
+            safety=new Vector3(0,.45f,1.30f-(lo+hi)*.5f);
+        }
+        internal static S060XvHtvPresentation Attach(TrainCar car,Transform body,float shift)
+        {
+            var owner=new S060XvHtvPresentation(car,body,shift);
+            try
+            {
+                owner.FitParticles(car.transform);owner.RefreshAudio();
+                car.ExternalInteractableLoaded+=owner.ApplyExternal;
+                car.ExternalInteractableAboutToBeUnloaded+=owner.BeforeExternalUnload;
+                car.InteriorLoaded+=owner.InteriorLoaded;
+                car.OnAwakeFromPool+=owner.RefreshAudio;
+                owner.ApplyExternal(car.loadedExternalInteractables);return owner;
+            }
+            catch{owner.Dispose();throw;}
+        }
+        private void Move(Transform part,Vector3 offset,List<Home> homes)
+        {
+            if(part==null||homes.Any(h=>h.Part==part))return;
+            homes.Add(new Home(part));part.position+=car.transform.TransformVector(offset);
+        }
+        internal void FitParticles(Transform root)
+        {
+            var particles=root.Find("LocoS060_Particles")??throw new InvalidOperationException("Native S060 particle root missing.");
+            foreach(var item in new[]{(name:"SteamSafetyRelease",delta:safety),(name:"DynamoSteam",delta:front),(name:"SteamSmoke",delta:front),(name:"Whistle",delta:Vector3.up*.45f)})
+            {
+                var part=particles.Find(item.name)??throw new InvalidOperationException("Native S060 emitter missing: "+item.name);
+                Move(part,item.delta,native);
+            }
+        }
+        internal void FitAudio(Transform root)
+        {
+            var engine=root.Find("[sim] Engine");if(engine==null)return;
+            Move(engine.Find("SteamSafetyRelease"),safety,native);
+            Move(engine.Find("Dynamo"),front,native);
+            Move(engine.Find("Whistle"),Vector3.up*.45f,native);
+        }
+        private void RefreshAudio()
+        {
+            if(disposed||car==null||car.interior==null)return;
+            foreach(var audio in car.interior.GetComponentsInChildren<TrainAudio>(true))FitAudio(audio.transform);
+        }
+        private void InteriorLoaded(GameObject value){if(value!=null)RefreshAudio();}
+        private void ApplyExternal(GameObject value)
+        {
+            if(disposed||value==external)return;RestoreExternal();if(value==null)return;external=value;
+            Move(value.transform.Find("Interactables/Dynamo"),front,externalHomes);
+            Move(value.transform.Find("LocoS060_ExternalInteractables_Labels/Dynamo"),front,externalHomes);
+        }
+        private void BeforeExternalUnload(GameObject value){if(value==external)RestoreExternal();}
+        private void RestoreExternal(){foreach(var home in externalHomes)home.Restore();externalHomes.Clear();external=null;}
+        public void Dispose()
+        {
+            if(disposed)return;disposed=true;
+            if(!ReferenceEquals(car,null))
+            {
+                car.ExternalInteractableLoaded-=ApplyExternal;car.ExternalInteractableAboutToBeUnloaded-=BeforeExternalUnload;
+                car.InteriorLoaded-=InteriorLoaded;car.OnAwakeFromPool-=RefreshAudio;
+            }
+            RestoreExternal();foreach(var home in native)home.Restore();native.Clear();
+        }
+    }
+}
+#endif

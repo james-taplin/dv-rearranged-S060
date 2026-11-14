@@ -2,9 +2,11 @@
 
 Saxon XV HTV sketch using LMS named parts through DVCC, a restored stock cab
 and fixtures, both side tanks, fitted stock S060 running gear, front air equipment,
-a 2.5x bunker with 5.5 t coal capacity, cleaned side-panel UVs, separate
+a 2.5x bunker with 5.5 t coal capacity and native coal stages, fitted native water
+hatches, detailed native boiler/smokebox and density-preserving Saxon skin copies, separate
 rear-HP/front-LP compound drive, track-driven end-wheelset steering and separate
-fixed cranks/hollow axles, retaining native bogie guidance. See
+fixed cranks/hollow axles, retaining native bogie guidance. Motion runs on the
+active car; twelve existing oil cups follow the big ends. See
 [XV HTV handover](XvHtv/HANDOVER.md). Local commit/offline build only; James owns
 DV testing. Existing Dryope, Fairlie and 0.3.3 integration are retained.
 

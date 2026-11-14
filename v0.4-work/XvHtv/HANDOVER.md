@@ -1,6 +1,118 @@
 # Saxon XV HTV sketch — 0.4.5-indev
 
-## Current: wheel clearance repaired and animation updated
+## Current: repair after James's in-game screenshots
+
+14 November 2026. Local commit on `codex/fairlie-0.4` only: no installation,
+push or Derail Valley launch. This repair starts from `2c1c383` plus the existing
+integrated working tree whose compiled sources match the installed B0E3482E
+build receipt. The separate integration/multiplayer changes remain uncommitted
+by this task. The exact tested candidate includes that baseline; the commit
+contains only this Saxon repair and its fixtures/documentation.
+
+- Motion components now belong to the active car, rather than DVCC render
+  frames. The native engine crank port is required explicitly. Missing/nonfinite
+  phase retains the last rotation while track steering continues. A separate
+  private Unity player proves automatic `LateUpdate` delivery with inactive
+  render frames, left/right curves, missing phase, moved/pitched/rolled body and
+  missing track. This closes concrete ownership/phase gaps; the screenshots
+  alone do not establish one exclusive cause of the earlier rigid wheels.
+  Native bogie guidance and forces remain unchanged. End wheels still use the
+  documented +/-2 degree yaw / +/-37 mm sideplay approximation, with fixed
+  cranks/rods and separate hollow wheel-carrying axles.
+- Replaced the schematic boiler/smokebox tubes with native LMS S060 jacket
+  sections, bands, smokebox and dynamo residual geometry: 3,295 triangles in
+  61 native smokebox/core islands. End jackets appear once; the clean middle
+  jacket repeats at near-native length and texture density. A hidden lower
+  closure and stepped firebox/ashpan enclosure block front/side/underside fire
+  sightlines while leaving the cab firedoor view open. Cab and native fittings
+  remain retained. No extracted game artwork is committed.
+- Entire native left/right water-hatch assemblies are fitted to the stretched
+  tank openings through DVCC transform mappings. Lid, hinge, handle, controller,
+  refill target and blocker travel together. Native controllers remain owners;
+  the fixture checks closed, 45-degree and 80-degree poses and restoration.
+- Coal now follows the actual native `IndicatorModelChangerHelper`, its original
+  reader and fuel port, with fitted copies of all seven native stages in native
+  order (7..1). Empty fuel remains empty. Amount changes choose the proper
+  stage; external unload restores the original stages and roots. The bunker
+  remains 2.5 times stock length / 5,500 kg capacity.
+- Native safety steam, dynamo steam/smoke and whistle roots follow their fitted
+  hardware, together with native interior audio holders and the dynamo control
+  and label. Original particle/readers/ports are retained. Existing front lamp
+  glass lacked its matching body housing in the old preview: all seven native
+  housings/brackets now follow DVCC in both source LODs. Position/shape evidence
+  points to these exposed glass fragments for the reported floating wedges;
+  actual native buffer head reparenting and asymmetric/full/zero compression
+  pass. No evidence justified changing the buffer-stem extension arithmetic.
+- Retained native rod profiles, separated the native crosshead casting from
+  its piston shank and preserved the casting's native side-profile proportions.
+  The 0.90 m guides cover the full casting throughout its stroke with about
+  26 mm end margin. The earlier 0.80 m guides fail the added coverage check.
+  Heusinger linkage layout remains a sketch, not a historical valve-event
+  reconstruction. Native cylinders, cranks and wheels remain reused.
+- Removed oil shelves/stays and fixed seats. The existing twelve oil circuits
+  now use upright moving markers on the measured native big-end cap surfaces:
+  two cups per driven axle. This follows James's newer 28 October source policy
+  in `S060OilCups.cs` / `S060OilingTopology.cs`; the four extra guide cups described
+  in the older `docs/OILING-0.13.0.md` are superseded. Circuit IDs and amounts
+  remain unchanged. Native cup meshes in the preview verify 195 poses and
+  thread seating; that render fixture does not exercise functional oil controls.
+- Each car derives its own copies from the current native paint. Only removed
+  step AO footprints and the duplicated panel numberplate AO are repaired from
+  adjacent same-panel paint. The actual 3D plate is retained once. Cropped side
+  textures repeat at native longitudinal texel density; normal/detail handling
+  preserves the native shader maps and independent tiling-detail transforms.
+  Stock source textures/materials are never edited. Repaint, explosion/revert
+  and disposal are checked. Cached normal materials remain alive through an
+  explosion; DVCC appearance is disposed before derivative textures are freed.
+  Earlier tiny-patch UV remapping is removed. Brown patches on the rear bunker
+  cheeks remain: these are native irregular rust/weathering on constant-Z faces
+  (UV U .647638.. .696728 / V .195429.. .242652), outside the removed step AO.
+  Those faces translate without stretching their physical texture scale.
+
+The exact final DLL is `build/xvhtv/gameplay-repair/runtime/RearrangedS060.dll`,
+SHA256 `5C03A34D173902B90F68BDA0145F37A75CE48B3FA07ECE364B3B278B8C4ED80B`.
+The frozen integrated source snapshot and build receipt live in
+`build/xvhtv/gameplay-repair`. Release compilation passed with zero warnings and
+errors. No non-XV compiled source differs from the B0 integration source receipt.
+Compound calibration, native simulation, stores and mass estimates are unchanged.
+
+Fresh evidence:
+
+- `build/xvhtv/offline-20261114-232521`: **41,408 checks / 790 poses**, using
+  actual installed LMS/DVCC and the exact DLL. Covers native shell/hatches,
+  source skin immutability, GPU texture readback, paint/explosion restoration,
+  native coal indicator callbacks, particle/audio placements, real native buffer
+  controller compression, twelve cup markers, linkage geometry and track sampling.
+  Both whole-loco sides, motion close-ups, front equipment, bunker and steering
+  cutaways were visually reviewed. Nine renders and three cleaned panel crops
+  are retained there as ignored local evidence.
+  The runner now explicitly regenerates the native oil-cup input; its standalone
+  extraction produced byte-identical geometry after this run, with no rebuild.
+- `build/xvhtv/motion-player-20261114-232521`: **138 checks / five automatic
+  Unity update frames**, exact DLL. Actual native Port/Bogie/point-set types and
+  production motion component; active car-transform proxy, no `TrainCar.Awake`,
+  rail forces, full conversion scene or gameplay. Measured curve yaw is about
+  +/-1.871 degrees with full +/-37 mm sideplay; missing track returns neutral.
+- `XvHtv/VALIDATION.json` pins evidence and source hashes. The tested integrated
+  native audit also contains four pre-existing guest-state checks excluded from
+  this commit; fixture hashes and that distinction are explicit in the manifest.
+  Unchanged engine/group/selection evidence is retained from the B0 integration
+  (66,591 / 203 / 236 checks), not claimed as a fresh run of this candidate.
+
+The initial installed B0 baseline passed 19,146 / 790. Fixture-only failures
+were a C# local-name collision and an obsolete fixed-oil-seat expectation. A real
+explosion/revert material-lifetime failure was corrected before the passing
+39,860-check intermediate run. Visual review then found repeated plate AO and
+the guide-length mismatch; the added guide check failed the old candidate before
+the final repair. These are distinct from James's gameplay acceptance.
+
+James still owns in-game steering/conversion/pooling, hatch/refill interaction,
+oil service, visible fire/coal, paint changes and audible/particle acceptance.
+The offline tests do not establish those gameplay results. This task did not
+install or push. A separate final installed-DLL observation differed from B0
+and from this candidate; it is recorded without attributing it to this task.
+
+## Previous: wheel clearance repaired and animation updated
 
 14 November 2026. James identified broad blocks clipping the wheels in the
 offline steering cutaway. They are the schematic leaf-spring blocks. The lower
