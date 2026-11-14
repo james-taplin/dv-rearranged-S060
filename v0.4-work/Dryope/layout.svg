@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="930" viewBox="0 0 1100 930">
+<rect width="1100" height="930" fill="#f4f1e8"/>
+<g font-family="sans-serif" fill="#18262b"><text x="40" y="45" font-size="27">Dryope · 0.4.4 crank clearance correction</text><text x="40" y="75" font-size="16">S060 adaptation · dimensions in metres · front is right · body omitted</text></g>
+<g transform="translate(200 350) scale(150 -150)" fill="none" stroke="#243c45" stroke-width=".012">
+<path d="M-.9 0H4.9" stroke="#89908e"/>
+<circle cx="0" cy=".60" r=".60"/><circle cx="1.35" cy=".60" r=".60"/><circle cx="2.70" cy=".60" r=".60"/>
+<path d="M-.30 1.12H4.65V1.04H-.30Z" fill="#9daeb0"/>
+<path d="M0 .60H2.70" stroke="#7b8f98" stroke-width=".11"/>
+<circle cx="3.3502" cy="1.05" r=".1778" stroke="#a35b33"/>
+<path d="M3.3502 1.05L3.3502 1.2278 3.7085 1.05" stroke="#a35b33" stroke-width=".12"/>
+<circle cx="2.70" cy=".60" r=".5671" stroke-dasharray=".03 .025"/><circle cx="3.3502" cy="1.05" r=".3036" stroke-dasharray=".03 .025"/>
+<rect x="4.1202" y=".725" width=".56" height=".65" fill="#9daeb0"/>
+<path d="M0 -.27H2.70M0 -.20V-.34M2.70 -.20V-.34"/>
+</g>
+<g font-family="sans-serif" fill="#18262b" font-size="17">
+<text x="315" y="420">2.70 coupled wheelbase</text><text x="160" y="145">Ø 1.200</text>
+<text x="600" y="110">Separate crankshaft</text><text x="600" y="133">0.3556 stroke · 24:48 visible gearing</text>
+<text x="40" y="465">Axles (car Z): −1.2002, +0.1498, +1.4998 · height: 0.6000</text>
+<text x="40" y="495">Crank (car Z/Y): +2.1500 / 1.0500 · main rod: 0.4000</text>
+<text x="40" y="525">Cylinder bore: 0.5500 · casing diameter: 0.6500 · main rod: bevelled forged section</text>
+<text x="40" y="555">Native S060 wheels · scaled pin throw 0.2825 · forged coupling rods and crank webs</text>
+<text x="40" y="600" font-size="15">Engineering adaptation: enlarged for James’s requested appearance and approximately 150 kN at 5 km/h.</text>
+<text x="40" y="624" font-size="15">Warm 16 bar absolute reference; dry rail with sand. Native S060 boiler, cab, stores and weight retained.</text>
+<text x="40" y="675">Front section · schematic wheel envelope</text>
+<text x="680" y="770">Rolling radius 0.6000</text><text x="680" y="800">Native wheel profile retained</text><text x="680" y="830">Wheel axis Y 0.6000</text>
+</g>
+<g transform="translate(360 860) scale(125 -125)" fill="none" stroke="#243c45" stroke-width=".012">
+<path d="M-.82 0H-.71V1.2H-.82ZM.71 0H.82V1.2H.71Z" fill="#9daeb0"/>
+<path d="M-.82 .60H.82M-1.05 0H1.05"/><path d="M-.7175 -.22H.7175M-.7175 -.15V-.29M.7175 -.15V-.29"/>
+</g><text x="275" y="915" font-family="sans-serif" font-size="17" fill="#18262b">1.435 m track gauge</text>
+</svg>

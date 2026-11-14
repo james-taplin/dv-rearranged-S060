@@ -150,6 +150,7 @@ namespace RearrangedS060
             stemMaterial = stemMaterialSource.sharedMaterial;
             interactables = new S060OilCupInteractables(car, external);
             var readers = interactables.NativeReaders();
+            if (S060Conversion.Current(car) is S060Dryope dryope) { BuildFixedSeats(dryope.OilSeats(), readers); return; }
             if (S060Conversion.Current(car) is S060Shay shay) { BuildShay(shay, readers); return; }
             var arrangement = (S060Conversion.Current(car)?.Selection ?? S060Selection.Stock).Arrangement;
             var sites = Sites();
@@ -193,9 +194,11 @@ namespace RearrangedS060
         }
         private void BuildShay(S060Shay shay, OilingPointPortFeederReader[] readers)
         {
-            // R2 (James, 2026-10-28): six upright cups on the six native circuits, extras dormant.
-            // Seats are plain unrotated children of yaw-only frames, so no cup can lie sideways.
-            foreach(var seat in S060ShaySeats.Build(shay))
+            BuildFixedSeats(S060ShaySeats.Build(shay), readers);
+        }
+        private void BuildFixedSeats(Dictionary<int,Transform> seats, OilingPointPortFeederReader[] readers)
+        {
+            foreach(var seat in seats)
             {
                 var cup=S060OilCupInteractables.Consumer(readers[seat.Key]);
                 var mount=NewMount(new Site{Frame=seat.Value},cup,cup.syncTag);mount.Fixed=seat.Value;mount.FixedPoint=Vector3.zero;
@@ -204,7 +207,7 @@ namespace RearrangedS060
                 mount.OriginalRotation=cup.transform.localRotation;
             }
             CupCount=S060OilingTopology.NativePoints;LateUpdate();ServicingReady=true;
-            Main.Logger.Log("S060 Shay oiling: six upright cups (three line-shaft bearings, two off-side truck frames, one crank bearing) on the native circuits.");
+            Main.Logger.Log("S060 geared oiling: six upright cups on the native circuits.");
         }
 
         // A native cup moved onto a crank boss, standing as upright as the native big end.

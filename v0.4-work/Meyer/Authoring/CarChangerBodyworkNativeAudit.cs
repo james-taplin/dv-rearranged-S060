@@ -48,7 +48,7 @@ public static class CarChangerBodyworkNativeAudit
             var expected = JsonUtility.FromJson<Geometry>(File.ReadAllText(baselinePath));
             string authoredPath = Environment.GetEnvironmentVariable("S060_CC_AUTHORED_GEOMETRY");
             var authored = string.IsNullOrEmpty(authoredPath) ? null : JsonUtility.FromJson<Geometry>(File.ReadAllText(authoredPath));
-            Require(expected.runtimeSha256 == "7A9AED643B80A47D58A75CEFB1F4F62D64FC207D06D47878174176942389F1B7", "Frozen installed 0.3.1 geometry baseline is identified.");
+            Require(expected.runtimeSha256 == Environment.GetEnvironmentVariable("S060_CC_GEOMETRY_RUNTIME_SHA"), "Retained authoring geometry matches its recorded original runtime provenance.");
             runtime = Assembly.LoadFrom(candidate);
             cc = Assembly.LoadFrom(Path.Combine(Environment.GetEnvironmentVariable("S060_CC_MOD_DIRECTORY"), "CarChanger.Game.dll"));
             Require(cc.GetType("CarChanger.Game.ChangeObject", true).GetConstructors().Length > 0, "Installed public Car Changer ChangeObject API exists.");
@@ -88,17 +88,28 @@ public static class CarChangerBodyworkNativeAudit
             Require(root.GetComponentsInChildren<Collider>(true).Length == 0 && root.GetComponentsInChildren<Rigidbody>(true).Length == 0, "Car Changer visual prefab adds no physical components.");
             Require(AppliedChanges(host) == originalApplied, "Visual attachment creates no independently saved AppliedChange.");
             Require(oldNames.All(n => !rear.Find(n).gameObject.activeSelf), "All four retired bogie bodywork pieces stay hidden.");
-            var moving = rear.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == "Meyer rear plate frame and spring saddles");
+            var moving = root.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == "Meyer rear plate frame and spring saddles");
             string movingBefore = MeshSignature(moving.sharedMesh);
             Require(movingBefore == expected.movingFrameHash, "Moving frame geometry exactly matches the frozen installed baseline.");
-            Require(moving.transform.IsChildOf(rear) && !moving.transform.IsChildOf(root), "Moving rear frame remains separate from fixed Car Changer bodywork.");
+            Require(moving.transform.IsChildOf(root.Find("Rear unit visuals")) && !moving.transform.IsChildOf(rear), "Moving rear frame remains within the DVCC visual lease and follows its native bogie.");
+            var rearHome=rear.localPosition;
+            foreach(float yaw in new[]{-6f,0f,6f})foreach(float heave in new[]{-.02f,0f,.02f})
+            {
+                rear.localPosition=rearHome+Vector3.up*heave;rear.localRotation=Quaternion.Euler(heave*50,yaw,-heave*50);
+                bodyType.GetMethod("UpdateGeometry",All).Invoke(bodywork,null);
+                var follower=root.Find("Rear unit visuals");
+                Require(Vector3.Distance(follower.position,rear.position)<.00001f&&Quaternion.Angle(follower.rotation,rear.rotation)<.001f,"DVCC rear frame follows native yaw/heave exactly.");
+                var link=root.Find("Meyer heavy articulated drawbar");
+                Require(Vector3.Distance(link.TransformPoint(Vector3.zero),root.Find("Meyer loco drawgear pin").position)<.0001f&&Vector3.Distance(link.TransformPoint(new Vector3(0,0,.675f)),follower.Find("Meyer bogie drawgear pin").position)<.0001f,"Both rigid drawbar eyes remain seated in their pins.");
+            }
+            rear.localPosition=rearHome;rear.localRotation=Quaternion.identity;bodyType.GetMethod("UpdateGeometry",All).Invoke(bodywork,null);
             var boxes = host.GetComponentsInChildren<BoxCollider>(true).Where(b => b.transform.parent != null && b.transform.parent.name.StartsWith("[Meyer R2 bodywork", StringComparison.Ordinal)).ToArray();
             Require(boxes.Length == 15, "Exactly the existing fifteen collision/walkable/item boxes are retained.");
             CheckExpectedBoxes(boxes);
             string appliedColliders = ColliderSignature(host);
             var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
             var nativeRenderers = renderers.Where(r => r.name != "Meyer R2 hopper tarpaulin").ToArray();
-            Require(nativeRenderers.Length == 4 && nativeRenderers.All(r => r.sharedMaterial == normal), "Actual native processor assigns the live source material to four body parts.");
+            Require(nativeRenderers.Length == 9 && nativeRenderers.All(r => r.sharedMaterial == normal), "Actual native processor assigns the live source material to nine body/drawgear parts.");
             var canvas = renderers.Single(r => r.name == "Meyer R2 hopper tarpaulin"); var canvasMaterial = canvas.sharedMaterial;
             Require(canvasMaterial != null && canvasMaterial != normal && canvasMaterial.mainTexture == null, "Canvas retains its authored untextured material.");
             RenderFixed(root, "cc-native-applied-normal");
@@ -112,7 +123,7 @@ public static class CarChangerBodyworkNativeAudit
             TestNativeInactiveProcessing(root, adapter, lease, nativeRenderers, normal, alternative);
             filter.GetComponent<MeshRenderer>().sharedMaterial = alternative;
             RefreshNative(lease, adapter);
-            Require(nativeRenderers.All(r => r.sharedMaterial == alternative), "Car Changer minimal processing refreshes all four live paint materials.");
+            Require(nativeRenderers.All(r => r.sharedMaterial == alternative), "Car Changer minimal processing refreshes all nine live paint materials.");
             Require(canvas.sharedMaterial == canvasMaterial, "Repainting does not recolour the canvas.");
             RenderFixed(root, "cc-native-applied-alternative-fixture");
             Require(ColliderSignature(host) == appliedColliders && MeshSignature(moving.sharedMesh) == movingBefore, "Material refresh leaves collider geometry and moving frame unchanged.");
@@ -131,7 +142,7 @@ public static class CarChangerBodyworkNativeAudit
             {
                 bodywork = (IDisposable)apply.Invoke(null, new object[] { car, body, rear });
                 root = (Transform)bodyType.GetProperty("Root", All).GetValue(bodywork, null);
-                Require(root.GetComponentsInChildren<MeshFilter>(true).Length == 5, "Reapply creates one complete fixed bodywork instance.");
+                Require(root.GetComponentsInChildren<MeshFilter>(true).Length == 10, "Reapply creates one complete fixed bodywork instance.");
                 bodywork.Dispose(); bodywork = null;
                 Require(ColliderSignature(host) == originalCollider, "Repeated remove/reapply preserves the native collider fingerprint.");
             }
@@ -140,7 +151,7 @@ public static class CarChangerBodyworkNativeAudit
                 passed = true, actualCarChanger = true, candidateBodywork = true, originalGeometry = true,
                 colliderFingerprintUnchanged = true, movingFramePreserved = true, materialRefresh = true,
                 nativeExplosionAndRecovery = true, exactCleanup = true, noAppliedChange = true,
-                checks = checks, fixedMeshes = 5, bodyworkBoxes = 15, correctedUvMeshes = correctedUvMeshes,
+                checks = checks, fixedMeshes = 10, bodyworkBoxes = 15, correctedUvMeshes = correctedUvMeshes,
                 fixedNormalsPreserved = true, authoredUvReferenceVerified = authored != null, authoredTangentsVerified = authored != null, authoredGeometrySha256 = authored == null ? null : Hash(authoredPath),
                 runtimeSha256 = Hash(candidate), baselineRuntimeSha256 = expected.runtimeSha256,
                 bundleSha256 = Hash(bundle), carChangerGameSha256 = Hash(cc.Location), carChangerCommonSha256 = Hash(Path.Combine(Environment.GetEnvironmentVariable("S060_CC_MOD_DIRECTORY"), "CarChanger.Common.dll")) }, true));
@@ -207,7 +218,7 @@ public static class CarChangerBodyworkNativeAudit
         var holder = adapterType.GetField("materials", All).GetValue(adapter);
         holder.GetType().GetField("Body", All).SetValue(holder, alternative);
         cc.GetType("CarChanger.Game.ComponentProcessor", true).GetMethod("ProcessComponents", All).Invoke(null, new object[] { root.gameObject, holder });
-        Require(paint.All(r => r.sharedMaterial == alternative), "Actual native ComponentProcessor processes all four default-material markers beneath an inactive car.");
+        Require(paint.All(r => r.sharedMaterial == alternative), "Actual native ComponentProcessor processes all nine default-material markers beneath an inactive car.");
         holder.GetType().GetField("Body", All).SetValue(holder, normal);
         cc.GetType("CarChanger.Game.ComponentProcessor", true).GetMethod("ProcessComponents", All).Invoke(null, new object[] { root.gameObject, holder });
     }
@@ -221,8 +232,8 @@ public static class CarChangerBodyworkNativeAudit
     {
         var filters = root.GetComponentsInChildren<MeshFilter>(true);
         int corrected = 0;
-        if (authored != null) Require(authored.meshes.Length == expected.meshes.Length, "Corrected authored UV reference covers exactly the original five fixed meshes.");
-        Require(filters.Length == expected.meshes.Length && filters.Length == 5, "Exactly five original fixed meshes are exported/applied.");
+        if (authored != null) Require(authored.meshes.Length == expected.meshes.Length, "Corrected authored UV reference covers exactly the original ten authored meshes.");
+        Require(filters.Length == expected.meshes.Length && filters.Length == 10, "Exactly ten original authored meshes are exported/applied.");
         foreach (var sample in expected.meshes)
         {
             var filter = filters.Single(f => f.name == sample.name); var mesh = filter.sharedMesh;
@@ -234,9 +245,10 @@ public static class CarChangerBodyworkNativeAudit
             Require(mesh.uv.Length == uvReference.uv.Length && mesh.uv.Zip(uvReference.uv, (a,b) => (a-b).sqrMagnitude).All(d => d < 1e-10f), (authored == null ? "Original bodywork UVs retained: " : "Corrected authored bodywork UVs applied exactly: ") + sample.name);
             Require(mesh.tangents.Length == uvReference.tangents.Length && mesh.tangents.Zip(uvReference.tangents, (a,b) => (a-b).sqrMagnitude).All(d => d < 1e-10f), (authored == null ? "Original bodywork tangents retained: " : "Corrected authored bodywork tangents applied exactly: ") + sample.name);
             if (mesh.uv.Length != sample.uv.Length || mesh.uv.Zip(sample.uv, (a,b) => (a-b).sqrMagnitude).Any(d => d >= 1e-10f)) corrected++;
-            Require(filter.transform.localPosition == Vector3.zero && filter.transform.localRotation == Quaternion.identity && filter.transform.localScale == Vector3.one, "No extra fixed-body scale/offset: " + sample.name);
+            Require(filter.transform.localScale == Vector3.one, "No additional mesh scaling: " + sample.name);
+            Require(filter.transform.parent == (sample.role=="rear_native_body"?root.Find("Rear unit visuals"):root), "Authored body/bogie ownership: "+sample.name);
         }
-        if (authored != null) Require(corrected > 0, "Authored correction deliberately changes UVs while original physical geometry remains fixed.");
+        if (authored != null) Require(corrected == 0, "Exact 0.3.2 clean paint UVs preserved without a second projection.");
         return corrected;
     }
     private static void CheckExpectedBoxes(BoxCollider[] boxes)

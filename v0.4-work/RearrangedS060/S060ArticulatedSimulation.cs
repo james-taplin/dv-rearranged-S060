@@ -135,10 +135,17 @@ namespace RearrangedS060
             refs.Add(new PortReferenceConnection(gearRpm.ID + ".A", mainRefs.Single(r => r.portReferenceId == RearId + "." + main.crankRpm.ID).portId));
             refs.Add(new PortReferenceConnection(gearRpm.ID + ".B", gearRatio.ID + ".VALUE"));
             extended.Add(gearRatio);
+            var dryopeRatio = definitions.AddComponent<ConfigurablePortDefinition>(); dryopeRatio.ID = "rs060DryopeRatio";
+            dryopeRatio.port = new PortDefinition(PortType.READONLY_OUT, PortValueType.GENERIC, "VALUE"); dryopeRatio.value = S060SteamCalibration.Dryope.GearRatio;
+            var dryopeRpm = definitions.AddComponent<S060DryopeRpmDefinition>(); dryopeRpm.ID = "rs060DryopeRpm"; dryopeRpm.Bank = Bank;
+            dryopeRpm.aReader = new PortReferenceDefinition(PortValueType.RPM, "A"); dryopeRpm.bReader = new PortReferenceDefinition(PortValueType.GENERIC, "B");
+            dryopeRpm.mulReadOut = new PortDefinition(PortType.OUT, PortValueType.RPM, "OUT");
+            refs.Add(new PortReferenceConnection(dryopeRpm.ID + ".A", mainRefs.Single(r => r.portReferenceId == RearId + "." + main.crankRpm.ID).portId));
+            refs.Add(new PortReferenceConnection(dryopeRpm.ID + ".B", dryopeRatio.ID + ".VALUE")); extended.Add(dryopeRatio);
             foreach (var component in order)
             {
                 if (component.ID == "steamConsumptionCalculator") extended.Add(intake);
-                if (component == main) extended.Add(gearRpm);
+                if (component == main) { extended.Add(gearRpm); extended.Add(dryopeRpm); }
                 extended.Add(component == main ? rear : component);
                 if (component == main) extended.AddRange(new SimComponentDefinition[] { front, torque, exhaust, capacity });
             }
@@ -164,6 +171,9 @@ namespace RearrangedS060
             slot.Dockside.throttleMaxFlow = S060SteamCalibration.Dockside.MaxFlow;
             if (!auxiliary)
             {
+                slot.Dryope = Clone<ReciprocatingSteamEngineDefinition>(native, id);
+                slot.Dryope.numCylinders = 2; slot.Dryope.cylinderBore = S060SteamCalibration.Dryope.Bore; slot.Dryope.pistonStroke = S060SteamCalibration.Dryope.Stroke;
+                slot.Dryope.steamChestVolume = S060SteamCalibration.Dryope.ChestLitres; slot.Dryope.throttleMaxFlow = S060SteamCalibration.Dryope.MaxFlow;
                 slot.Shay = Clone<ReciprocatingSteamEngineDefinition>(native, id);
                 slot.Shay.numCylinders = 3; slot.Shay.cylinderBore = S060SteamCalibration.Shay.Bore; slot.Shay.pistonStroke = S060SteamCalibration.Shay.Stroke;
                 slot.Shay.steamChestVolume = S060SteamCalibration.Shay.ChestLitres; slot.Shay.throttleMaxFlow = S060SteamCalibration.Shay.MaxFlow;
@@ -223,6 +233,12 @@ namespace RearrangedS060
         internal S060EngineBank Bank;
         public override SimComponent InstantiateImplementation()
         { var multiplier = new ConfigurableMultiplier(this); Bank.ShayRpm = multiplier.mulReadOut; return multiplier; }
+    }
+    internal sealed class S060DryopeRpmDefinition : ConfigurableMultiplierDefinition
+    {
+        internal S060EngineBank Bank;
+        public override SimComponent InstantiateImplementation()
+        { var multiplier = new ConfigurableMultiplier(this); Bank.DryopeRpm = multiplier.mulReadOut; return multiplier; }
     }
     internal sealed class S060InitialSum : MultiplePortSum
     {

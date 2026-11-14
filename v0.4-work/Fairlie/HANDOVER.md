@@ -1,4 +1,6 @@
-# Double Fairlie 0.4.0 development — 13 November 2026
+Current 0.4.4 status (13 November 2026): Dryope with corrected crank/rod clearance, 1.2 m drivers and all three repaired 0.3.1 Meyer fixes is staged alongside Fairlie. See [Dryope handover](../Dryope/HANDOVER.md). The older missing-repair warning below describes the preserved 0.4.0 candidate only.
+
+# Double Fairlie 0.4.0 development â€” 13 November 2026
 
 James authorised implementation on the isolated 0.4 line using installed 0.3.1
 as its baseline. Rear boiler, backhead and firebox are decorative/inactive.
@@ -15,7 +17,7 @@ The dependency-only build is C946BC6C (zero warnings/errors); runtime C# sources
 match geometry checkpoint 4e58b64. Earlier native/model evidence below is retained
 with its original DLL hash, not presented as a new run of the dependency build.
 
-## Combined Meyer/Fairlie stage — current, 13 November 2026
+## Combined Meyer/Fairlie stage â€” current, 13 November 2026
 
 James subsequently requested integrating the Meyer Car Changer prototype and
 **staging only**. This is now a single 0.4 runtime and complete staged UMM ZIP:
@@ -73,7 +75,7 @@ launch, gameplay automation, actual-game install, push or publication occurred.
 Rear Fairlie boiler/backhead/firebox remain decorative. James owns live DV
 testing of both arrangements after separately authorised installation.
 
-## Fairlie migration implementation — preceding checkpoint
+## Fairlie migration implementation â€” preceding checkpoint
 
 James authorised migrating Fairlie bodywork, cab fittings, lights and servicing
 on 0.4, retaining driving physics and the decorative rear boiler/firebox, with
@@ -232,7 +234,7 @@ adhesion calculations remain authoritative. Changing away restores both.
 
 ## Validation and provenance
 
-### Visual repair and exterior sweep — 13 November, following James's screenshots
+### Visual repair and exterior sweep â€” 13 November, following James's screenshots
 
 Current candidate SHA256:
 `BDD279D12EAC1B899A5169E7B39369BD0EF8676300715EE536E03DAD5F3F9FD6`.

@@ -1,4 +1,26 @@
+Current: **0.4.4-indev**, merging released 0.3.3. Follow Dryope/MERGE-0.3.3.md. Use Dryope/Prepare.Merge033.ps1 to preserve verified assets; do not re-export unchanged geometry. The workflows below are retained history.
+
 # Building Rearranged S060
+
+Current candidate: **0.4.4 Dryope with corrected crank/rod clearance, 1.2 m drivers and approximately 150 kN at 5 km/h**, preserving Fairlie and
+the latest 0.3.2 fixes with the complete ten-mesh Meyer DVCC assembly. In this existing authoring workspace run
+`Build.Runtime.ps1`, `Dryope/Test.Performance.ps1`, `Dryope/Build.Assets.ps1`, `Dryope/Test.Model.ps1`,
+`Dryope/Test.Integration.ps1`, `Dryope/Test.Merge032.ps1`, then `Dryope/Stage.ps1`.
+Use the configured SDK at `C:/Program Files/dotnet/dotnet.exe`.
+Before the model check, run `Dryope/Prepare.WheelEvidence.py` with the configured
+Python once to extract the installed near/far S060 middle-wheel QA fixtures.
+These local fixtures are never included in the package. The 0.4.3 model aliases
+the native wheels at runtime and includes detailed brakes and suspension.
+The asset step reuses the preserved 0.4.0 package and the native preview fixture from 0.3.2. The old UV2 geometry supplies only the rear-frame datum; the exact merged 0.3.2 builder supplies the ten new meshes and clean UVs;
+those local baseline inputs must be present. It produces original Dryope
+machinery plus the repaired Meyer CC frame and does not rebuild the runtime.
+The stage script requires matching authoring/model/integration hashes and
+creates a fourteen-file single-identity package. Run the existing native UMM
+fixture with Windows PowerShell, version 0.4.4 and the preserved 0.3.1 legacy
+archive, passing `-PackageRoot build/nexus-0.4.4-032-merge-single`. The prior 0.4.4 package is preserved. All scripts are offline; none installs or launches DV.
+See `Dryope/MERGE-0.3.2.md` and `Dryope/HANDOVER.md` for evidence and gameplay checks.
+
+The following 0.4.0 workflow is retained history; it is not the Dryope stage path.
 
 For the current **0.4 combined Meyer/Fairlie Car Changer development candidate**,
 use `Fairlie/Import.MeyerCarChanger.ps1` to preserve the verified corrected UV2

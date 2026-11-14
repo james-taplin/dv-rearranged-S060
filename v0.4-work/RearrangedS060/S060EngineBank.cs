@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace RearrangedS060
 {
-    internal enum S060EngineMode { Simple = 0, Meyer = 1, Dockside = 2, Shay = 3 }
+    internal enum S060EngineMode { Simple = 0, Meyer = 1, Dockside = 2, Shay = 3, Dryope = 4 }
 
     // Two stable native port contracts. Their calibrated implementations are
     // created once with the flow. Cab, boiler, tanks and damage keep their ports.
@@ -27,7 +27,7 @@ namespace RearrangedS060
         internal S060EngineSlot LowPressure => Mode == S060EngineMode.Meyer ? Auxiliary : null;
         private S060EngineSlot ForId(string id) => id == S060EngineMapping.MainId ? Main : id == S060EngineMapping.AuxiliaryId ? Auxiliary : null;
         internal MeyerCycleOwner Compound;
-        internal Port ShayRpm;
+        internal Port ShayRpm, DryopeRpm;
         internal void Select(S060EngineMode mode)
         {
             if (!Enum.IsDefined(typeof(S060EngineMode), mode)) throw new ArgumentOutOfRangeException(nameof(mode));
@@ -38,6 +38,7 @@ namespace RearrangedS060
             var auxiliaryTarget = Auxiliary.Engines[(int)mode];
             S060EngineState.CopyCondition(main, mainTarget, main.crankRotationReadOut.Value);
             if (mainTarget is S060ShayEngine geared) geared.SynchronizePhase();
+            if (mainTarget is S060DryopeEngine dryope) dryope.SynchronizePhase();
             if (auxiliaryTarget != null) S060EngineState.CopyCondition(auxiliary, auxiliaryTarget,
                 Mathf.Repeat(main.crankRotationReadOut.Value + .125f, 1));
             if (mainTarget is MeyerNativeStage hp) hp.RephaseMechanics();
@@ -66,7 +67,7 @@ namespace RearrangedS060
     {
         internal S060EngineBank Bank;
         internal bool IsFront; // legacy name: true means the auxiliary saved slot
-        internal ReciprocatingSteamEngineDefinition Simple, Dockside, Shay;
+        internal ReciprocatingSteamEngineDefinition Simple, Dockside, Shay, Dryope;
         internal MeyerStageDefinition Meyer;
         public override SimComponent InstantiateImplementation()
         {
@@ -93,7 +94,8 @@ namespace RearrangedS060
             Bank = definition.Bank; auxiliary = definition.IsFront;
             Engines = new[] { auxiliary ? null : new ReciprocatingSteamEngine(definition.Simple),
                 definition.Meyer.InstantiateImplementation() as ReciprocatingSteamEngine,
-                new ReciprocatingSteamEngine(definition.Dockside), auxiliary || definition.Shay is null ? null : new S060ShayEngine(definition.Shay) };
+                new ReciprocatingSteamEngine(definition.Dockside), auxiliary || definition.Shay is null ? null : new S060ShayEngine(definition.Shay),
+                auxiliary || definition.Dryope is null ? null : new S060DryopeEngine(definition.Dryope) };
             published = GetAllPorts().Where(p => p != healthStateExtIn).ToArray();
             outputs = Engines.Select(e => e == null ? null : published.Select(p => e.GetAllPorts().Single(
                 q => S060EngineState.Suffix(q.id) == S060EngineState.Suffix(p.id))).ToArray()).ToArray();
@@ -114,6 +116,8 @@ namespace RearrangedS060
             {
                 foreach (var reference in engine.GetAllPortReferences())
                 {
+                    if (engine is S060DryopeEngine && ReferenceEquals(reference, engine.crankRpm))
+                    { reference.SetPortReference(Bank.DryopeRpm ?? throw new InvalidOperationException("Dryope native RPM multiplier missing.")); continue; }
                     if (engine is S060ShayEngine && ReferenceEquals(reference, engine.crankRpm))
                     { reference.SetPortReference(Bank.ShayRpm ?? throw new InvalidOperationException("Shay native RPM multiplier missing.")); continue; }
                     if (auxiliary && engine is MeyerNativeStage && S060EngineState.Suffix(reference.id) == "INTAKE_PRESSURE")
@@ -150,6 +154,7 @@ namespace RearrangedS060
                 published[i].Value = values == null ? 0 : values[i].Value;
             if (selected == null) return;
             numCylinders = selected.numCylinders;
+            if (Bank.Mode == S060EngineMode.Dryope) torqueOut.Value *= S060SteamCalibration.Dryope.GearRatio * S060SteamCalibration.Dryope.Efficiency;
             if (Bank.Mode == S060EngineMode.Shay) torqueOut.Value *= S060ShayEngine.Ratio * S060ShayEngine.Efficiency;
             if (Bank.Mode == S060EngineMode.Meyer)
             {
@@ -166,7 +171,7 @@ namespace RearrangedS060
             if (!auxiliary) { data["mode"] = (int)Bank.Mode; data["frontConditionMode"] = Bank.FrontConditionMode; }
             for (int i = 0; i < Engines.Length; i++)
                 if (Engines[i] != null) data[i.ToString()] = Engines[i] is MeyerNativeStage
-                    ? Engines[i].GetSaveStateData() : Engines[i] is S060ShayEngine shay ? shay.SaveGeared() : S060EngineState.Save(Engines[i]);
+                    ? Engines[i].GetSaveStateData() : Engines[i] is S060ShayEngine shay ? shay.SaveGeared() : Engines[i] is S060DryopeEngine dryope ? dryope.SaveGeared() : S060EngineState.Save(Engines[i]);
             return data;
         }
         public override void SetSaveStateData(JObject data)
@@ -197,10 +202,11 @@ namespace RearrangedS060
                 var saved = data[i.ToString()] as JObject;
                 // Pre-Shay saves contain the same original three slots. Only the
                 // appended dormant circuit may be absent; old circuits stay strict.
-                if (i == 3 && data["3"] == null && (int?)data["mode"] != 3) continue;
+                if (i >= 3 && data[i.ToString()] == null && (int?)data["mode"] != i) continue;
                 if (saved == null) throw new InvalidOperationException("Missing S060 engine circuit state.");
                 if (Engines[i] is MeyerNativeStage) Engines[i].SetSaveStateData(saved);
                 else if (Engines[i] is S060ShayEngine shay) shay.LoadGeared(saved);
+                else if (Engines[i] is S060DryopeEngine dryope) dryope.LoadGeared(saved);
                 else S060EngineState.Load(Engines[i], saved);
             }
         }

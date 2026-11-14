@@ -24,12 +24,23 @@ Re:Arranged fork, which is based on Peter Schinske's original Rearranged S282.
 - **Katycat, Wiz, lassombra and Custom Car Loader contributors** — asset loading.
 - **Loco Mesh Splitter contributors** — native locomotive mesh access.
 - **Wiz / WhistleWiz** — DV Car Changer, used by the 0.4 Meyer bodywork and
-  Fairlie bodywork, cab fittings, native materials/damage, lights and servicing.
+  Fairlie bodywork, cab fittings, native materials/damage, lights and servicing,
+  and the original Dryope machinery presentation in 0.4.1.
 - **Altfuture** — Derail Valley and its original locomotive assets, referenced
   from the installed game.
 
 Retain the copyright and licence notices in LICENSE. This credit file does not
 replace the respective licences or grant rights to third-party game assets.
+
+Dryope machinery meshes are original procedural authoring for this project.
+Native S060 materials, sounds and processed effects are referenced at runtime;
+the Dryope bundle contains no copied game textures, audio or locomotive meshes.
+Since 0.4.3, Dryope also aliases the installed S060 middle-driver meshes in both
+LODs, preserving their native UVs and materials; these meshes are not bundled.
+The Davenport-style S060 adaptation uses provisional gearing/bore calibration
+and enlarged 1.2 m drivers in 0.4.2; it is not an exact historical replica.
+The heavier Dryope rods/cranks reuse this project's original Shay oily-steel
+finish and generated grime texture.
 
 Original source: https://github.com/pjschinske/dv-rearranged-S282
 

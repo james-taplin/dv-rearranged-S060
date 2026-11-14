@@ -32,7 +32,7 @@ namespace RearrangedS060
 #if B99_S060_ARTICULATED
             this is S060Fairlie ? S060Arrangement.Fairlie : this is S060Meyer ? S060Arrangement.Meyer : this is S060Dockside ? S060Arrangement.Dockside :
 #endif
-            this is S060Shay ? S060Arrangement.Shay : this is S060TenCoupled ? S060Arrangement.TenCoupled :
+            this is S060Dryope ? S060Arrangement.Dryope : this is S060Shay ? S060Arrangement.Shay : this is S060TenCoupled ? S060Arrangement.TenCoupled :
             this is S060FourCoupled ? S060Arrangement.FourCoupled :
             this is S060EightCoupled ? S060Arrangement.EightCoupled :
             this is S060SixTwo ? S060Arrangement.SixTwo : S060Arrangement.SixCoupled, requestedScale);
@@ -111,6 +111,10 @@ namespace RearrangedS060
                 state.Apply();
                 if (state is S060FourCoupled || state is S060EightCoupled) state.fittedCouplingRods = S060CouplingRods.Apply(parts);
                 state.Scale.PositionFittings(state.CylinderShift);
+#if B99_S060_ARTICULATED
+                // Release the fixed-gear copy before cylinder fittings on restoration.
+                if(state is S060Dockside || state is S060FourCoupled)state.Scale.RetireFixedValveGear();
+#endif
                 state.AlignAxlesToWheels();
                 S060Oiling.Select(car, state.Selection);
                 S060OilCups.Refresh(car);
@@ -274,6 +278,7 @@ namespace RearrangedS060
             }
 #endif
             if (selection.Arrangement == S060Arrangement.Fairlie) { S060ArticulatedSimulation.Ensure(car); S060Articulated.Preflight(true); }
+            if (selection.Arrangement == S060Arrangement.Dryope) { S060ArticulatedSimulation.Ensure(car); S060DryopeAssets.Resolve(); S060Articulated.Preflight(false); }
             if (selection.Arrangement == S060Arrangement.Shay) { S060ArticulatedSimulation.Ensure(car); S060ShayAssets.Resolve(); S060Articulated.Preflight(false); }
             if (selection.Arrangement == S060Arrangement.SixTwo) S060PonyAssets.Resolve();
             if (Current(car) != null) Restore(car);
@@ -306,6 +311,7 @@ namespace RearrangedS060
                 case S060Arrangement.SixTwo: Convert<S060SixTwo>(car, selection.Scale, restoring); break;
 #if B99_S060_ARTICULATED
                 case S060Arrangement.Fairlie: Convert<S060Fairlie>(car, 1f, restoring); break;
+                case S060Arrangement.Dryope: Convert<S060Dryope>(car, 1f, restoring); break;
                 case S060Arrangement.Shay: Convert<S060Shay>(car, 1f, restoring); break;
                 case S060Arrangement.Meyer: Convert<S060Meyer>(car, 1f, restoring); break;
                 case S060Arrangement.Dockside: Convert<S060Dockside>(car, 1f, restoring); break;

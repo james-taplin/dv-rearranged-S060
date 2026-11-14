@@ -29,6 +29,12 @@ namespace RearrangedS060
             // merging them would be a calibration change, not an extraction.
             internal const float AuthoredStroke = 2 * CrankRadius;
         }
+        // S060-derived engineering tune, not a verified historical cylinder bore.
+        internal static class Dryope
+        {
+            internal const float Bore = .55f, Stroke = .3556f, ChestLitres = 180, MaxFlow = 2.5f;
+            internal const float GearRatio = 2f, Efficiency = .92f;
+        }
         internal static class Shay
         {
             // The 0.80 m wheel / 86:20 / larger-cylinder model is a new authored

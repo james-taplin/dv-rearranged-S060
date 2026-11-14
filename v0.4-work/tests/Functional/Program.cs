@@ -264,6 +264,14 @@ internal static class Program
         Assert(S060WheelSlots.SavedCount(3,new[]{0,0,0,0,0,2})==6,"Dormant sixth-wheel damage survives selecting stock");
         fs.RecordApplied(S060Selection.Stock);Assert((int)fs.Save()["version"]==5,"Leaving Fairlie retains six dormant wheel states without changing stock identity");
 #endif
+#if B99_S060_ARTICULATED
+        var dryope=new S060Selection(S060Arrangement.Dryope,1);
+        Assert((int)S060Arrangement.Dryope==9 && (int)S060Arrangement.Fairlie==8 && Math.Abs(dryope.DriverDiameter-1.2f)<.000001f,"Dryope appends stable fixed-size identity");
+        Invalid(()=>new S060Selection(S060Arrangement.Dryope,.8f),"Dryope rejects generic scaling");
+        var ds=new S060SavedState();ds.RecordApplied(dryope);ds.RecordWheelStates(new[]{1,2,1,2,1,2});var dp=ds.Save();
+        var dr=new S060SavedState();Assert((int)dp["version"]==7&&dr.Load(dp)&&dr.Pending.Value.Equals(dryope)&&dr.WheelStates.SequenceEqual(new[]{1,2,1,2,1,2}),"Dryope preserves all active and dormant wheel damage");
+        ds.RecordApplied(S060Selection.Stock);Assert(dr.Load(ds.Save())&&dr.WheelStates[5]==2,"Leaving Dryope retains dormant Fairlie damage");
+#endif
         Console.WriteLine(checks + " functional behavior checks passed (no Unity/game execution).");
     }
 }

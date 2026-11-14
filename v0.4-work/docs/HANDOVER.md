@@ -1,10 +1,75 @@
-# Current isolated 0.4.0 work
+Latest: [0.4.4-indev merge from released 0.3.3](../Dryope/MERGE-0.3.3.md). James has authorized installation. This supersedes the previous staging-only restriction; gameplay remains James-owned.
 
-13 November 2026: [Double Fairlie implementation and validation](../Fairlie/HANDOVER.md). The 0.3.1 handover below is retained baseline history. The canonical checkout and installed 0.3.1 were not changed by Fairlie development.
+# Current isolated 0.4.4 work
 
-# Rearranged S060 — handover
+Latest: [0.3.2 merge and complete Meyer DVCC bodywork/drawgear](../Dryope/MERGE-0.3.2.md). The open plate gap and upper exhaust return supersede the older bridge/low-return work described below. Installed 0.3.2 is left unchanged; James owns gameplay acceptance.
 
-## 0.3.1 independent powered-group wheelslip — 12 November 2026, INSTALLED
+13 November 2026: [Dryope with native 1.2 m drivers, visible 24:48 gearing, detailed brakes/suspension, thicker steam pipes and repaired 0.3.1 carry-forward](../Dryope/HANDOVER.md).
+0.4.4 corrects crank-web/main-rod and shaft-end clipping with separate lateral
+planes and a crank-pin journal. The complete candidate is staged only. Fairlie is retained. All three recent
+Meyer repairs are now integrated and checked against the current DLL and CC asset.
+Installed 0.3.1 is unchanged; James owns gameplay acceptance.
+
+Earlier 13 November 2026: [Double Fairlie implementation and validation](../Fairlie/HANDOVER.md). The 0.3.1 handover below is retained baseline history. The canonical checkout and installed 0.3.1 were not changed by this development.
+
+## Geared exhaust sound investigation — 13 November 2026
+
+James reports harsh rattling/shrill/thrumming exhaust on Shay and Dryope above
+10 km/h and asks what the native DV/CCL audio paths can provide. Investigation
+and recommendation only: no runtime/audio asset changes, build, installation or
+game launch. Audible cause and acceptance remain unverified; James owns DV tests.
+
+Confirmed from the current authoring/runtime: Shay has three cylinders, 0.80 m
+wheels and 86:20 gearing; current Dryope has two cylinders, 1.20 m wheels and 2:1
+gearing. Under pure rolling, exhaust beats/s at 5/10/20/30 km/h are respectively
+14.26/28.52/57.03/85.55 for Shay and 2.95/5.89/11.79/17.68 for Dryope. These are
+calculations for these revisions, not sampled gameplay. Use actual native
+CHUFF_FREQUENCY for playback, including slip, rather than road speed.
+
+Installed native ChuffClipsSimReader was inspected with ilspycmd. It already owns
+event-triggered low/medium/high pressure pulse banks and pressure-sensitive
+LayeredAudio running loops, with frequency crossfades. Existing stock metadata
+in B:/GitHub repo/ccl_5AT/reference/audio098/native_contract records ordinary
+one-shots fading out by 2 Hz and a highest regular running bed of 16 Hz (stock
+pitch mapping ends at 32 Hz). Shay's frequency therefore makes a highly sped-up
+donor bed a supported suspect. Dryope at 10 km/h is still within the stock loop
+bank range: the same high-frequency explanation is not established for it.
+Active bank, overlap/gain and timbre need listening evidence before blaming a
+specific cause. Latest Player.log reports Toolbox Chuff Fix active; its installed
+settings also enable sound pitch/chuff loops. Inspected Toolbox source adapts
+recognized stock cadence/pitch limits; it does not supply geared recordings.
+
+Native-first recommendation: retain the existing native reader/ports and replace
+only ordinary exhaust banks and running loops for the selected geared arrangement.
+Author six ordered phases per pressure family for Shay, four for Dryope. Use
+shorter, less metallic pulses and several seamless running beds spanning each
+engine's actual beat-rate range; keep pitch changes modest by crossfading nearby
+base rates. Shape pressure layers and overlaps with headroom. A quieter airy
+running texture should retain the true rapid rhythm. Do not fake a slower engine
+by dividing CHUFF_FREQUENCY or lowering playback pitch without correcting cadence.
+Retain native wet/ash feedback, mixer/cab routing and stock restoration. Any
+arrangement-specific override must own instance configuration, streaming/rebind
+and teardown, never mutate the shared S060 donor.
+
+Working local method: B:/GitHub repo/ccl_5AT/runtime/Wardale5ATAudio.cs and
+unity_src/Editor/Proto5ATExhaustAudio098.cs retain a CopyChuffSystem reader and
+replace its normal banks/loops through the existing pack DLL. HANDOFF.md checkpoint
+79 records the bounded implementation and native fixture limits. Reuse that
+integration method, not its 5AT timbre, four-phase count or frequency thresholds.
+No new sound scheduler, DLL or dependency is justified. Installed CCL 3.1.11's
+custom ChuffClipsSimReaderProxy was independently checked: it still omits
+ashesInPipesPortId. CopyChuffSystem has all six ports but no custom bank/loop
+fields. Keep the working copied reader rather than introducing the incomplete
+proxy. CCL audio documentation: https://github.com/derail-valley-modding/custom-car-loader/wiki/Audio
+
+Next bounded step if implementation is requested: prepare offline comparative
+Shay/Dryope listening samples at matched beat rates and light/heavy exhaust,
+then integrate the chosen sound data once. Static continuity/cadence/headroom
+checks establish technical suitability, not acoustic realism or gameplay success.
+
+# Rearranged S060 â€” handover
+
+## 0.3.1 independent powered-group wheelslip â€” 12 November 2026, INSTALLED
 
 James authorised porting independent wheelslip, Dockside first then Meyer,
 using agents, preserving the compound/saves, offline tests and initially staging
@@ -92,7 +157,7 @@ snapshot includes the preceding integrated 0.3.0 source on a separate checkpoint
 branch; active branch/index are preserved. No private references, game DLLs or
 generated packages are selected into the source checkpoint. Not pushed.
 
-## 0.3.0 public listing copy — 12 November 2026
+## 0.3.0 public listing copy â€” 12 November 2026
 
 Replaced docs/nexus/NEXUS_RELEASE_COPY.txt with current plain-text 0.3.0 copy,
 removing BBCode, historical release bodies and internal checkpoint/test-build
@@ -104,7 +169,7 @@ No runtime, model, installed file or ZIP was changed; prior package/install
 receipts retain their original document provenance. No push or publication.
 
 
-## Integrated 0.3.0 — 12 November 2026, INSTALLED
+## Integrated 0.3.0 â€” 12 November 2026, INSTALLED
 
 James authorised integrating Meyer `8293d76`, Shay `db91158` and Dockside
 `1b39170` with the staged physics, offline testing and installation. Canonical
@@ -162,14 +227,14 @@ Install receipt: build/nexus-0.3.0-single/install-receipt-latest.json.
 Nothing was pushed or published; the pre-existing dirty checkout is preserved.
 
 
-## Franklin Dockside 0.8.1 — wider wheelbase and Shay sleeves, 11 November 2026, STAGED ONLY
+## Franklin Dockside 0.8.1 â€” wider wheelbase and Shay sleeves, 11 November 2026, STAGED ONLY
 
 James revised the earlier decision: increase the wheelbase to reduce bogie
 contact, and add the fitted Shay smokebox sleeves. Completed on the appearance
 transfer; this supersedes the contact-limited 0.8.0 entry below. No installation
 or DV launch. [Detailed handover](dockside/FRANKLIN-0.8.1.md).
 
-Engine-frame centres ±1.75 m (3.50 m apart), axle centres -2.35/-1.15/+1.15/+2.35:
+Engine-frame centres Â±1.75 m (3.50 m apart), axle centres -2.35/-1.15/+1.15/+2.35:
 4.70 m driven wheelbase, 1.20 m intra-unit pitch. The fixture reads actual native
 support pivots +.925/-1.40 and rotates the offset frames about those supports.
 Final mechanical gap >=33.4479 mm across sampled native-pivot stresses; targeted
@@ -180,7 +245,7 @@ James rejected the first oversized circular cup: a clearance/envelope pass was
 not evidence of a fitted joint. It is superseded by actual native-profile upper
 lips and lower cuffs following the existing moving manifold. Both-side close-up
 renders were checked. Independent profile distances stay within 0.71 mm through
-sampled ±15-degree native support poses; default Shay geometry is bit-identical.
+sampled Â±15-degree native support poses; default Shay geometry is bit-identical.
 Build: 0 warnings/errors. Corrected exact-DLL checks: sleeves4,602/pipes1,118/
 cleanup145/Shay-effects23 =5,888. Earlier clock/cock checks retain their original
 provenance; no gameplay acceptance. Asset geometry/motion/oil/effect checks and
@@ -194,7 +259,7 @@ curve/appearance/servicing/save-reload tests after separately authorized install
 Final ZIP, fitted-preview, receipts and local source checkpoint are in the stage folder.
 
 
-## Shay visible bogies and front compressor — 11 November 2026, STAGED ONLY
+## Shay visible bogies and front compressor â€” 11 November 2026, STAGED ONLY
 
 James clarified coil springs rather than leaves. The model now has raised paired
 coils, substantial tread shoes and connected brake rigging, deeper chassis detail
@@ -206,7 +271,7 @@ preview 42. Runtime is unchanged from the preceding validated R3 candidate.
 No installation, game launch or publication; James owns DV testing.
 
 
-## Franklin Dockside 0.8.0 appearance pass — 11 November 2026, STAGED ONLY
+## Franklin Dockside 0.8.0 appearance pass â€” 11 November 2026, STAGED ONLY
 
 James authorized implementation, offline build/validation and staging only.
 Later explicitly chose staging with the measured engine-boundary contacts
@@ -233,7 +298,7 @@ James owns gameplay/appearance acceptance. Candidate includes preceding staged
 Meyer/Shay work; it is not a complete release acceptance or publication.
 
 
-## Shay R3 detail/model pass — 11 November 2026, STAGED ONLY
+## Shay R3 detail/model pass â€” 11 November 2026, STAGED ONLY
 
 The fully authored 0.80 m / 86:20 Shay model, substantial steam plumbing,
 hollow sleeve reducers, frame detail and corrected cock emitters are staged.
@@ -244,7 +309,7 @@ James-owned DV testing. Current 1.6 kg/s physics is retained. No install,
 game launch, push or publication. This candidate includes concurrent unreleased
 Meyer/physics work; it is not a complete release package.
 
-## Shay 1.6 kg/s tune — 11 November 2026, STAGED ONLY
+## Shay 1.6 kg/s tune â€” 11 November 2026, STAGED ONLY
 
 James approved the 1.6 kg/s Shay tune, retaining 0.80 m wheels, roughly 150 kN
 starting effort and save compatibility. No install, DV launch or model rebuild.
@@ -286,7 +351,7 @@ The modelling brief, integration note, physics report and README now reflect
 to keep 1.2 kg/s. Installed 0.23.4 remains SHA256
 50D4C3D99678246B1350828B22DF4CAD2327EDCA78CB643B8F2BB365179EF1C7.
 
-## Shay speed-curve clarification — 11 November 2026, feasibility only
+## Shay speed-curve clarification â€” 11 November 2026, feasibility only
 
 James asked whether the sharp10km/h decline is inevitable with.80m wheels and
 approximately150kN start. READ-ONLY production investigation: no tuning/model/
@@ -309,7 +374,7 @@ under load and requires James's boiler/haulage testing; do not enlarge boiler
 or silently change the approved model contract. Gearing need not change for
 these improvements. Keep normal cab control, no automatic cutoff feature added.
 
-## Meyer starting/adhesion pass — 11 November 2026, NOT INSTALLED
+## Meyer starting/adhesion pass â€” 11 November 2026, NOT INSTALLED
 
 James authorised Meyer physics while his separate Shay modelling continues:
 preserve the compound circuit/saves, test offline, do NOT install. This section
@@ -372,7 +437,7 @@ same known consist on1.5% grade, plus hot save/reload and arrangement switching.
 Current installed0.23.4 hash remains50D4C3D99678246B1350828B22DF4CAD2327EDCA78CB643B8F2BB365179EF1C7.
 Do not install until separately authorised. See docs/PHYSICS-0.24.0.md.
 
-## 0.24.0 physics work / final Shay model handoff — 11 November 2026
+## 0.24.0 physics work / final Shay model handoff â€” 11 November 2026
 
 James authorised the physics pass, agents and offline tests, explicitly NO
 installation. The installed runtime remains 0.23.4, SHA256
@@ -443,7 +508,7 @@ matched UMM package. James performs DV testing; installation needs his separate
 instruction. Existing CORE_README/Nexus release copy still describe0.23.4 and
 must be revised before packaging0.24.0; don't bypass those version guards.
 
-## 0.23.5 Meyer visual repair candidate — 11 November 2026, not installed
+## 0.23.5 Meyer visual repair candidate â€” 11 November 2026, not installed
 
 James requested four visual repairs using his screenshots: rear beam z-fighting,
 the tall hopper-side texture seam, remaining fixed loose gear, and insubstantial
@@ -524,7 +589,7 @@ the four defects on both sides, roll both directions through a full wheel cycle,
 inspect on a curve, check eight oil cups, and switch to stock/Dockside to verify
 native restoration. Gameplay acceptance remains pending.
 
-## 0.23.4 Nexus package prepared — 11 November 2026, not published
+## 0.23.4 Nexus package prepared â€” 11 November 2026, not published
 
 James requested packaging the installed 0.23.4 for Nexus. Canonical archive:
 build/nexus-0.23.4-single/RearrangedS060-0.23.4-UMM.zip. SHA256:
@@ -553,7 +618,7 @@ combined-bundle-validation.json. Desktop copy hashes match the tested archive.
 Source/docs checkpoint: codex/nexus-0.23.4-20261111, active branch/index retained.
 Gameplay acceptance remains James's; packaging does not establish it.
 
-## 0.23.4 installed for James's coupling test — 11 November 2026
+## 0.23.4 installed for James's coupling test â€” 11 November 2026
 
 James explicitly authorised installation. Two host process gates confirmed DV
 closed. Installed only the previously validated 0.23.4 DLL and Info.json from
@@ -570,7 +635,7 @@ the isolated v0.3-work copy was not modified. Floor remains unchanged. James's
 rear-hook/air-connection gameplay test is pending. Earlier not-installed notes
 below describe preparation, superseded by this installation record.
 
-## 0.23.4 rear coupling alignment — 11 November 2026, not installed
+## 0.23.4 rear coupling alignment â€” 11 November 2026, not installed
 
 James authorised the rear hook/air connection repair, offline build and Unity
 Editor checks, with no mouse control or installation. Floor is explicitly out
@@ -616,7 +681,7 @@ and angle cock, couple/uncouple, save/reload a coupled Meyer, then switch back t
 stock/Dockside and check native restoration. Local checkpoint branch:
 codex/meyer-rear-coupling-20261111; active branch/index retained.
 
-## Asset-pack warning and Nexus installation FAQ — 11 November 2026
+## Asset-pack warning and Nexus installation FAQ â€” 11 November 2026
 
 James requested clearer guidance after a user reported installed packs being
 unavailable. The existing ResolveFrames lookup reports absent/unloaded prefabs;
@@ -643,7 +708,7 @@ The narrow text-only checkpoint is on codex/asset-pack-warning-faq-20261111,
 based on tracked HEAD; it excludes unrelated existing 0.23.3 work. Build evidence
 applies to the live working tree. The active branch and normal index are retained.
 
-## 0.23.3 Meyer running-gear supports — 9 November 2026
+## 0.23.3 Meyer running-gear supports â€” 9 November 2026
 
 James identified unsupported guides/springs and a loose short crank arm on BOTH
 engine units. Native mesh inspection confirmed two unused native01 return-crank
@@ -685,7 +750,7 @@ No DV session, commit, push or Nexus publication performed. James checks both
 units at several crank positions, on curves, and restoration when returning to
 stock/Dockside. Gameplay acceptance remains with James.
 
-## 0.23.2 Meyer firebox-base enclosure — 9 November 2026
+## 0.23.2 Meyer firebox-base enclosure â€” 9 November 2026
 
 James reported 0.23.1 looks good but native fire particles show through the
 opened firebox-base side gaps. Bounded repair: two fixed closed cheek bars added
@@ -703,7 +768,7 @@ build/radio-0.23.2/runtime-audits-20261109-020503. Runtime SHA256
 97208B76F82F985EE10EAC71DB4976579A4FF2DE2FC0C5122E323C082DE6C819.
 Installed 0.23.2 after host process gates confirmed DV closed; no backup and all 11 installed payload files hash-match. Settings preserved. Managed tests passed (functional 194, engine 351, oil 628, geometry 1,151, transaction 35, compound 25 and existing transition/allocation cases). Native donor 18/17, UMM 57, bundle reopening 38 and isolated installer 18 pass. Receipts: build/nexus-0.23.2-single/install-receipt-latest.json and release-validation.json. ZIP SHA256: 8C779433D61A59B4D71C5A0340AD4E431ABB3BDA1CBEFCBFE85D9735EFEB2318. James owns actual
 lit-fire side-view acceptance; no DV session was launched by the agent.
-## 0.23.1 Meyer front fit and redundant stock gear — 9 November 2026
+## 0.23.1 Meyer front fit and redundant stock gear â€” 9 November 2026
 
 James reported full-size HP cylinders overlapping drivers, a stray forward
 hanger/slide bars, empty original cylinder space and duplicated high steam pipe.
@@ -739,7 +804,7 @@ those exact islands in Meyer only. Native body fixture proves40triangles before,
 zero afterwards, and original Mesh identities restored on exit.
 
 Pipe fitter trims the former S282 front upper course above lower+.33 (aboutY1.82)
-while retaining the chest/transfer flange. One lower admission course X±1.50,
+while retaining the chest/transfer flange. One lower admission course XÂ±1.50,
 Y1.60 ends atZ-.30/Y1.42 and a small swivelling feed to each measured HP stem.
 The LP single-chimney roof return and Dockside routing stay unchanged. New
 S060MeyerFrontEquipment fills the original front cylinder space with a mounted
@@ -783,7 +848,7 @@ build/nexus-0.23.1-single/Meyer-0.23.1-offline-preview.png.
 No DV session, commit, push or Nexus publication was performed. James tests
 actual driving, curves, cocks/drips, arrangement switching and save/reload.
 Older partial candidate evidence is historical and cannot validate a later DLL.
-## 0.23.0 inward-facing Meyer — 8 November 2026
+## 0.23.0 inward-facing Meyer â€” 8 November 2026
 
 James authorised the inward-facing arrangement, offline validation and installation
 with no backup, only with DV closed. Gameplay belongs to James; do not launch DV.
@@ -853,7 +918,7 @@ on a tiny-angle extraction. The first contact fixture timed out; compact actual
 used cylinder vertices and restrict candidates by the measured sweep, retaining
 the existing triangle test. Validate actual LMS split ownership for floor/rails.
 
-## Rebuilt 0.22.4 refill fix installed — 7 November 2026
+## Rebuilt 0.22.4 refill fix installed â€” 7 November 2026
 
 James confirmed DV was closed and authorised the rebuilt 0.22.4 installation
 with no backup. Install.Nexus.ps1 completed its host process gates and verified
@@ -866,7 +931,7 @@ expecting combined limits of 8,800 L water and 3,500 kg coal. Gameplay acceptanc
 is pending; no game was launched. Earlier uninstalled/pre-fix notes below are
 historical. The release remains unpublished by this chat.
 
-## 0.22.4 Meyer refill correction — 6 November 2026, unpublished rebuild
+## 0.22.4 Meyer refill correction â€” 6 November 2026, unpublished rebuild
 
 James reported a 0.22.2 user unable to refill above stock amounts. Confirmed B99
 integration defect: SimulatedCarPitStopParameters caches LocoParameterData.maxValue
@@ -901,7 +966,7 @@ Proof: build/nexus-0.22.4-single/umm-proof-20261106-225004.
 Unchanged model hashes retain the earlier 38-check bundle-reopen evidence.
 The installed pre-fix 0.22.4 is unchanged; this rebuilt release is not installed.
 
-## 0.22.4 installed for James's testing — 6 November 2026
+## 0.22.4 installed for James's testing â€” 6 November 2026
 
 James confirmed DV was closed and authorised installing 0.22.4 with no backup.
 Install.Nexus.ps1 checked the host game process before preparation and again
@@ -914,7 +979,7 @@ James will test cab performance, oil cups and arrangement switching. Gameplay
 acceptance remains pending; no game was launched and no release was published.
 The preparation/earlier installation statements below are historical.
 
-## 0.22.4 release candidate preparation — 6 November 2026
+## 0.22.4 release candidate preparation â€” 6 November 2026
 
 James authorised updating current docs, correcting the Shay wheel description,
 building/testing offline and preparing the single UMM Nexus ZIP. No installation
@@ -952,7 +1017,7 @@ Release copy/changelog: docs/nexus/NEXUS_RELEASE_COPY.txt and CHANGELOG-0.22.4.t
 The independent agent review covered the shared-radius change, save/ID stability,
 current docs, oil/capacity exceptions and package contents/receipt consistency.
 
-## Open 0.22.3 candidate: performance audit fixes — 31 October 2026
+## Open 0.22.3 candidate: performance audit fixes â€” 31 October 2026
 
 James authorised the axle-allocation, pipe-update/error and exhaust-lifecycle
 fixes, with save compatibility and all available checks short of loading DV.
@@ -970,7 +1035,7 @@ authoring helper can compile without importing native TrainCar code; values are
 unchanged. Test.Runtime and future Build.Radio require the new pipe and exhaust
 failure-injection audits. Cab FPS/user-report attribution remains unverified.
 
-## 0.20.2: Shay gear-clock trace — 27 October 2026 (Claude)
+## 0.20.2: Shay gear-clock trace â€” 27 October 2026 (Claude)
 
 James reports the Shay gears, pinions and U-joints do not turn. The 0.20.1
 trace showed the main slot's crank advancing and his clip shows the wheels
@@ -987,7 +1052,7 @@ in the installed diagnostics folder by default). Samples are written at 2 Hz for
 the first three seconds after selection and then only while the regulator is
 open (120 samples / 180 s per window). Diagnostics only.
 
-## 0.20.2: Shay body relief and finishes — 27 October 2026 (Claude)
+## 0.20.2: Shay body relief and finishes â€” 27 October 2026 (Claude)
 
 Claude took the repository over from Codex at fa64f34 (shared board X121).
 James's 0.20.1 game report: the old reverser was cut in half, the front of the
@@ -1007,9 +1072,9 @@ Relief now works on whole native pieces (connected islands, welded across UV
 seams). A piece overlapping the cab doorway/step exclusions is kept whole; the
 outside reverser and the conventional cylinder blocks are removed whole; a
 piece inside a relief, reaching less than 0.25 m beyond it or smaller than
-0.3 m² is removed whole; only larger structural plates (frames, deck, tank
+0.3 mÂ² is removed whole; only larger structural plates (frames, deck, tank
 side, saddle) are trimmed. Closures are added to the per-car copy: a belly
-plate at y=1.285, x ±0.80 from z -2.82 to 3.10, side sills at x ±0.80 from the
+plate at y=1.285, x Â±0.80 from z -2.82 to 3.10, side sills at x Â±0.80 from the
 belly up to the deck underside between the cab front and the front end, and a
 four-face pocket lining the engine notch. With the cylinders gone, trimmed
 plates also lose their foot below the belly as far as z=3.55 (the saddle
@@ -1031,7 +1096,7 @@ The bundle's brass-coloured gear_steel is no longer visible. Pipes keep the
 body material because their tube UVs point at a fixed atlas spot. No asset
 bundle, save, arrangement ID, oil circuit or simulation change.
 
-## 0.20.1: processed-CCL Shay effects hotfix — 27 October 2026
+## 0.20.1: processed-CCL Shay effects hotfix â€” 27 October 2026
 
 James's radio screenshot reports "Native Shay drip templates missing". The
 reproduction log is preserved privately at build/shay-drip-bug/Player-repro.log.
@@ -1086,7 +1151,7 @@ suites pass too. Runtime SHA256 9F21DE0E51DE0F03B149EBD71578B5C60861E9A95514D3B4
 Managed/native release tests retain functional193, engine351, oil627 and the
 other 0.20.0 checks. Exact ZIP native UMM extraction/update/migration passes57.
 
-## 0.20.0: integrated two-truck Shay — 27 October 2026
+## 0.20.0: integrated two-truck Shay â€” 27 October 2026
 
 James authorised completing the four R1 module sessions' transmission checks,
 integrating the Shay into the existing S060 radio, reusing DV wheels, keeping
@@ -1117,7 +1182,7 @@ motion. Bevel flanks are a visual approximation, not certified tooth contact.
 Whole assembly repeats at 43 engine/19 wheel turns. Native cylinder phase and
 that full animation cycle are saved together and validated for agreement.
 
-Selection schema 4 is Shay-only. Schemas 1–3, old arrangement IDs, all five
+Selection schema 4 is Shay-only. Schemas 1â€“3, old arrangement IDs, all five
 possible wheel-state slots and fourteen oil circuit IDs retain meaning. A
 missing appended dormant engine circuit is accepted from pre-Shay saves;
 malformed present state and invalid phase roll the whole engine slot back.
@@ -1179,7 +1244,7 @@ radio operation remain for James's in-game acceptance. See the explicit Shay
 steps at the top of docs/RADIO-ARTICULATED-TESTING.md. Do not describe isolated
 Unity/native fixtures as a completed driving test or claim historical fidelity.
 
-## 0.19.1: native quartering and oil-save migration — 25 October 2026
+## 0.19.1: native quartering and oil-save migration â€” 25 October 2026
 
 James authorized fixing these two upstream-review findings, preserving saves,
 running the full checks and rebuilding the single Nexus ZIP. Vehicle targeting
@@ -1254,7 +1319,7 @@ and six chuffs/cycle, so prefer native three-cylinder steam plus a measured gear
 port graph before any custom solver. Gear ratio2.5 is provisional, not a Lima
 specification. Historical primary references are linked in the feasibility file.
 
-## 0.19.0 built for testing: 0-10-0 Tank — 25 October 2026
+## 0.19.0 built for testing: 0-10-0 Tank â€” 25 October 2026
 
 James requested implementation, build, source push and a Nexus-ready single ZIP
 now, rather than a queued feature. New appended arrangement ID **6**, radio
@@ -1320,7 +1385,7 @@ wheel damage, save/reload and switching through stock/080/Meyer/Dockside before
 uploading. No game was launched or installation changed. Source push is explicitly
 authorized; Nexus upload/publication remains James's action.
 
-## Corrected Nexus release: one directly installable UMM ZIP — 23 October 2026
+## Corrected Nexus release: one directly installable UMM ZIP â€” 23 October 2026
 
 James superseded the deferral and requested the combined release now, with no
 nested ZIPs. The previous ZIP-in-ZIP draft was the wrong delivery format and
@@ -1367,7 +1432,7 @@ Desktop nested ZIP was removed after hash verification. Old canonical build
 evidence remains ignored for traceability. No game installation, push or Nexus
 publication was performed.
 
-## Prepared initial Nexus release draft — 23 October 2026
+## Prepared initial Nexus release draft â€” 23 October 2026
 
 Requested release copy and download prepared as **0.18.0 initial public beta**,
 with both 0.7.0 asset packs. Runtime DLL and both bundles remain byte-for-byte
@@ -1405,7 +1470,7 @@ tuning and reference patterns, not redistributed recordings or artwork. The MIT
 fork lineage is Peter Schinske / pjschinske / SatiricRug -> JimTaplin's S282 B99 /
 Re:Arranged fork -> Rearranged S060. Original licence bytes remain unchanged.
 
-## Current installed transition/effects correction: 0.18.0 / packs 0.7.0 — 23 October 2026
+## Current installed transition/effects correction: 0.18.0 / packs 0.7.0 â€” 23 October 2026
 
 Installed and hash verified at 10:53 UK / 09:53 UTC, game closed and checked again
 immediately before copying. **No backup created**, per James's instruction.
@@ -1422,7 +1487,7 @@ tested poses. Single chimney, existing LP exhaust/simulation routing and packs
 
 Cock investigation distinguished evidence from symptoms. Preserved Player.log,
 120-sample L-021 trace and video frames are under `build/defects-0.17.0`.
-That trace used 7.14% regulator; rear LP chest stayed at 1.000–1.086 bar absolute
+That trace used 7.14% regulator; rear LP chest stayed at 1.000â€“1.086 bar absolute
 and rear cock flow peaked at 0.006739493, below native jets' 0.01 threshold. It
 does not prove failed rear jets. Cylinder water was not recorded, so absent drips
 cannot be diagnosed from it. Native wet-drip tests confirm water plus the cab
@@ -1488,7 +1553,7 @@ rear jets and record actual cylinder water when evaluating drips. Retain both
 arrangements' new trace files plus Player.log after any failure. No game launched,
 no save edited, no push/publication. Reviewed source/docs/tests preserved locally.
 
-## Current installed LP exhaust return: 0.17.0 / packs 0.7.0 — 22 October 2026
+## Current installed LP exhaust return: 0.17.0 / packs 0.7.0 â€” 22 October 2026
 
 Installed and hash verified at 23:38 UK / 22:38 UTC, with the game closed and
 checked again immediately before copying. **No backup created**, as requested.
@@ -1525,7 +1590,7 @@ Complete `Build.Release.ps1` passed with zero runtime warnings/errors:
   body/step/deck clearance for moving sleeves, all exhaust-vs-admission contacts,
   running wheels/rods, supports, materials and disposal passed. Max endpoint gap
   0.0393mm; minimum sleeve overlap 366.2mm. These are repeated comparisons,
-  not that many scenes. Left-view ±15° assembled previews were inspected.
+  not that many scenes. Left-view Â±15Â° assembled previews were inspected.
 - Dockside `build/dockside/authoring-20261022-223705`: existing 423 pipe checks
   passed, no Meyer return created. Both reopened bundles passed existing effects,
   motion, pin/rod, oil-cup geometry and lamp (Meyer) audits.
@@ -1552,7 +1617,7 @@ The new audit does not claim continuous sweeps or oil-cup interaction coverage.
 No game launched, no save edited, no push or publication. Source checkpoint is
 local; canonical packages/build evidence retained, no rollback copies created.
 
-## Current installed effects update: 0.16.0 / packs 0.7.0 — 22 October 2026
+## Current installed effects update: 0.16.0 / packs 0.7.0 â€” 22 October 2026
 
 Installed and hash verified, game closed and checked again before copying.
 **No backup created**, per James's current instruction. Receipt:
@@ -1609,7 +1674,7 @@ sound location/balance, articulated drain placement while moving and streaming,
 and forward/reverse motion through the loop seam. No game was launched by Codex,
 no saves edited and nothing pushed or published.
 
-## Previous installed cleanup: 0.15.0 — 22 October 2026
+## Previous installed cleanup: 0.15.0 â€” 22 October 2026
 
 **Installed and hash verified: S060 0.15.0, Meyer/Dockside 0.6.0**, at 22:44 UK /
 21:44 UTC. Game closed and checked again immediately before copying. **No backup
@@ -1679,7 +1744,7 @@ the 0.14.0 preservation checkpoint; the 241 native tests also cover legacy JSON
 compatibility and unchanged semantic mapping/calibration. Gameplay acceptance
 remains pending.
 
-## Previous installed audit fixes: 0.14.0 — 22 October 2026
+## Previous installed audit fixes: 0.14.0 â€” 22 October 2026
 
 **Installed and hash verified: S060 0.14.0, Meyer/Dockside packs 0.6.0.**
 Installed at 20:54 UK / 19:54 UTC with the game closed, checked before backup and
@@ -1763,7 +1828,7 @@ must be preserved and committed before it can exist in a clone.
 chuffs, hot/cold cab-cock cycling after audio streaming, oil-can/lid interaction,
 Meyer contact on curves/rerail and longer deletion/pooling sessions. Editor/native
 fixtures do not establish audible balance, full-scene physics or long-session
-memory. Use RADIO-ARTICULATED-TESTING.md. All requested runtime audit defects F01–F08
+memory. Use RADIO-ARTICULATED-TESTING.md. All requested runtime audit defects F01â€“F08
 are addressed; broad source archiving, semantic slot-name cleanup and further
 authoring calibration consolidation remain documented follow-up work.
 Verde credit is **discordraconequus**, including the installed CREDITS.md.
@@ -1773,7 +1838,7 @@ Verde credit is **discordraconequus**, including the installed CREDITS.md.
 The original handover began with Claude on 20 October 2026, at commit `cbbdcfe`
 (version 0.3.0). The following entries record earlier states and evidence.
 
-## Previous exhaust correction — 22 October 2026 (superseded by 0.14.0)
+## Previous exhaust correction â€” 22 October 2026 (superseded by 0.14.0)
 
 **Installed and hash verified: S060 0.13.1**, unchanged Meyer/Dockside **0.6.0**
 bundles. Installed 22 October at 10:57 UK, game closed and checked twice.
@@ -1819,7 +1884,7 @@ its Init completed.
 
 `Test.Exhaust.ps1` builds Stage7 and runs the production Harmony hooks with
 installed B99 readers in the isolated hidden Unity editor. Final evidence:
-`build/radio-0.13.1/exhaust-native-20261022-095556` — **584 checks pass**,
+`build/radio-0.13.1/exhaust-native-20261022-095556` â€” **584 checks pass**,
 12 Stock/Meyer/Dockside cycle sequences plus detached interior readers,
 subscription cleanup, equal-index pulse forwarding, separate hot/cold unit gates,
 actual native chimney coroutine starts and native loop cache reset. Exact runtime
@@ -1840,7 +1905,7 @@ James must listen to both arrangements under load, watch the chimney through
 switches/coasting, and repeat streaming/save-reload. The 0.13.0 running-gear,
 oil-can/lamp-control gameplay checks also remain pending.
 
-## Current polish revision — 21 October 2026, late evening
+## Current polish revision â€” 21 October 2026, late evening
 
 **Installed and hash verified: S060 0.13.0 / Meyer and Dockside 0.6.0.**
 Installed 21 October at 23:31 UK with the game closed (checked twice).
@@ -1867,8 +1932,8 @@ full running-gear animation and saved/coupled Meyer reload. See testing guide.
 
 James tested 0.12 hot and cycled the cocks, reporting that it looked good. The
 preserved automatic traces confirm positive cock flow in both units of both
-layouts. Meyer L-024: 25 powered samples, 13.05–13.23 bar abs, peak 88.68 kN
-against at least 128.62 kN grip. Dockside L-095: 53 samples, 13.26–14.08 bar abs,
+layouts. Meyer L-024: 25 powered samples, 13.05â€“13.23 bar abs, peak 88.68 kN
+against at least 128.62 kN grip. Dockside L-095: 53 samples, 13.26â€“14.08 bar abs,
 peak 66.45 kN against at least 128.76 kN grip. Native torque binding is live;
 recorded absence of slip is expected. No adhesion/performance rebalance.
 No rolling-audio or empty-particle-parent flood in the latest log. Evidence:
@@ -1945,7 +2010,7 @@ Native assets in preview fixtures remain ignored/local and must never enter a
 CCL pack. Debug standalone CCL Meyer still uses its authored cylinder fallback;
 the production native S060 radio path uses the actual vanilla castings.
 
-## Current test revision — 21 October 2026, evening
+## Current test revision â€” 21 October 2026, evening
 
 **Installed and hash verified: S060 0.12.0 / Meyer and Dockside 0.5.0.** This addresses James's
 0.11 test. Installation status and hashes are recorded in the candidate receipt.
@@ -1994,7 +2059,7 @@ separate vehicles, release sliders, global width scaling or extra tank capacity.
   playback. Owned reported failure remains subject to a hot game retest.
 - Actual engine-bank hot cocks cycle tests and native ECS kernel tests pass.
   At 16 bar absolute/full regulator/full gear/1 RPM Meyer delivers roughly
-  164–168 kN and Dockside 82–93 kN. A ~50 t car at native dry coefficient .24
+  164â€“168 kN and Dockside 82â€“93 kN. A ~50 t car at native dry coefficient .24
   has ~119 kN adhesion; Dockside not slipping dry is physically consistent.
   No arbitrary grip reduction or forced wheelspin. Native difficulty,
   prevention and braking can suppress slip. Do not claim a proven slip defect
@@ -2020,7 +2085,7 @@ pressure/force/difficulty conditions. Candidate guide is
 `docs/RADIO-ARTICULATED-TESTING.md`. Install only with game closed and verified
 backup; never launch or terminate the game merely to install.
 
-## Current installation and governing release geometry — 21 Oct 2026, 15:53 UK
+## Current installation and governing release geometry â€” 21 Oct 2026, 15:53 UK
 
 **Installed and hash verified: S060 0.11.0, Meyer 0.4.0, Dockside 0.4.0.**
 James confirmed the .10 arrangement works, then reported missing front pipes,
@@ -2097,7 +2162,7 @@ The single-identity Meyer and all-under-body Dockside requirements below remain.
   and csproj (no C# tokens or behavior changed); installed hashes remain below.
 - Meyer export `build/meyer/authoring-20261021-144539`: reopened bundle, **15,480**
   motion assertions and **81** production pipe checks; maximum socket error
-  0.0000076294 m over ±15° unit yaw and rotated/translated body poses.
+  0.0000076294 m over Â±15Â° unit yaw and rotated/translated body poses.
 - Dockside export `build/dockside/authoring-20261021-144641`: reopened bundle,
   **19,018** motion assertions and **81** production pipe checks; maximum socket
   error 0.0000107896 m. Existing Franklin shafts, quartering and phasing retained.
@@ -2139,7 +2204,7 @@ actual custom source bundle changes. Build/package scripts stage only; installat
 still requires the game closed and a verified backup. Do not infer a separate
 powered B car or revive the granular release size controls in later sessions.
 
-## Governing Meyer clarification — radio-owned rear unit, 21 Oct 2026
+## Governing Meyer clarification â€” radio-owned rear unit, 21 Oct 2026
 
 James clarified the physical/logical distinction explicitly: **one TrainCar,
 one S060 identity**, with two powered axles beneath the locomotive and two
@@ -2159,7 +2224,7 @@ The actual defect is the missing rearward articulated section and its geometry,
 support, coupling/bounds and radio add/remove lifecycle. Validate those against
 native bogie/rerail behavior before changing simulation architecture again.
 
-## Previous installation — attached rear unit, 21 Oct 2026, 12:50 UK
+## Previous installation â€” attached rear unit, 21 Oct 2026, 12:50 UK
 
 **Installed and hash verified: S060 0.10.0, Meyer 0.3.0, Dockside 0.3.0.**
 Derail Valley was checked closed both before backup and immediately before
@@ -2178,7 +2243,7 @@ launched; gameplay acceptance remains pending.
 - Dockside bundle unchanged:
   `14E672BD811E7D03658736736E7AB034E2CE434DC4F990BA9C46B7811CBC61E7`.
 
-## Attached rear-unit implementation — 21 Oct 2026
+## Attached rear-unit implementation â€” 21 Oct 2026
 
 Runtime **0.10.0**, Meyer **0.3.0**, unchanged Dockside bundle **0.3.0**.
 Development, packaging and installation are complete as recorded above;
@@ -2261,7 +2326,7 @@ runtime version. It preserves Settings.xml, S282, LocoMeshSplitter and probe;
 only this mod's backed-up assembly-cache files may be removed. Final actual
 installed state is recorded in `build/articulated-0.10.0/install-receipt-latest.json`.
 
-## Superseded interpretation — separate cars, 21 Oct 2026
+## Superseded interpretation â€” separate cars, 21 Oct 2026
 
 James explicitly clarified that his intended **Meyer is two powered vehicles**:
 the S060/A vehicle and a separate powered B vehicle behind it, with small
@@ -2298,7 +2363,7 @@ This correction updates the design record only. No runtime/asset files were
 rebuilt or installed in response to this clarification. The installation and
 backup evidence below remains accurate; its Meyer design decision is superseded.
 
-## Previous installation — visual/cab correction, 21 Oct 2026, 11:12 UK
+## Previous installation â€” visual/cab correction, 21 Oct 2026, 11:12 UK
 
 **Installed and hash verified: S060 0.9.0, Meyer 0.2.0, Franklin Dockside 0.3.0.**
 This entry supersedes the staged-only .9 and installed .8 notes below. James
@@ -2346,7 +2411,7 @@ completed correction with a backup. No game was launched by Codex.
 Reopened exports: `build/meyer/authoring-20261021-100836` and
 `build/dockside/authoring-20261021-100810`. Their `*-running-gear-0/1/2.png`
 renders were inspected; old blocks are absent. Unity motion assertions:
-15,480 Meyer and 19,002 Dockside, including ±12-degree yaw. Maximum endpoint
+15,480 Meyer and 19,002 Dockside, including Â±12-degree yaw. Maximum endpoint
 errors below 0.5 micrometres. These are geometry checks, not physical clearance.
 
 Clean Stage 7 compile, 164 functional checks, 120 actual B99 engine-bank checks,
@@ -2377,7 +2442,7 @@ both cylinder-cock sets, standalone cab/headlights/windows, curves, compact
 0-8-0 fit, retained resources/damage and save/reload. UMM performance is still
 unmeasured. Preserve the next Player.log before another launch overwrites it.
 
-## Latest development — S060 radio 0.9.0 staged, 21 Oct 2026
+## Latest development â€” S060 radio 0.9.0 staged, 21 Oct 2026
 
 James requested Meyer and Franklin Dockside on the native S060 wheel changer,
 retaining ID, resources, damage and saves, and a smaller/fitted 0-8-0. He is
@@ -2494,7 +2559,7 @@ are active. The in-place path uses the same validation before conversion commits
 This change has compiled, but effect playback is not game-verified. Other log
 exceptions belong to AI traffic/DoubleTrack/shutdown; no new cause was inferred.
 
-## Current installation and test handover — 21 Oct 2026
+## Current installation and test handover â€” 21 Oct 2026
 
 James authorized finishing Dockside rods/Franklin motion, crank phasing and fit,
 then installing with a backup. He also confirmed the previous radio worked,
@@ -2596,7 +2661,7 @@ wheel-arrangement choices and not hidden spike modes.
   simple-engine save state remains limited; do not claim Meyer's detailed
   receiver/water-state persistence. No commit, push or publication performed.
 
-## Earlier development — Franklin Dockside first draft, 21 Oct 2026
+## Earlier development â€” Franklin Dockside first draft, 21 Oct 2026
 
 James requested "a 0-4-4-0 small driver franklin simplex meme version/dockside
 tank", then clarified **"articulated duplex, nothin new out back. all under
@@ -2653,7 +2718,7 @@ authoring path and package hashes are in `build/dockside/package-receipt.json`.
 Continue with motion and fit work before treating this static fit draft as a
 finished Franklin locomotive. No commit, push, publication or game launch.
 
-## Current installation — 21 Oct 2026, Codex
+## Current installation â€” 21 Oct 2026, Codex
 
 This section supersedes all earlier installation and unfinished-Meyer notes
 below. James instructed: "keep going on the Meyer, get both sets of cylinder
@@ -2743,7 +2808,7 @@ The Meyer is still a development prototype; no game session was launched.
 
 ## Earlier implementation history
 
-### Previous 0.4.0 installation — 21 Oct 2026, Codex
+### Previous 0.4.0 installation â€” 21 Oct 2026, Codex
 
 James explicitly confirmed the game was closed and authorized installing the
 latest S060 build with a backup. **0.4.0 is now installed**, superseding earlier
@@ -2764,7 +2829,7 @@ native per-car saving, cached UMM targeting and X/gauge-preserving scale fix.
   runtime validation was performed. James is testing radio interaction, UMM
   performance and wheel alignment next; use `docs/FUNCTIONAL-TESTING.md`.
 
-### Earlier development — 21 Oct 2026, Codex
+### Earlier development â€” 21 Oct 2026, Codex
 
 This section supersedes the older "not started" / "0.4 staged" notes below.
 James authorized starting 0-6-2 and Meyer while testing installed 0.4.0.
@@ -2840,7 +2905,7 @@ compound expansion; preserve the unresolved HP back-pressure / receiver mass,
 heat and LP feed requirements. Do not silently substitute L74's simpling
 equivalent or treat aliased mesh names as proof of correct animated fit.
 
-### Historical development update — Codex, 20 Oct 2026
+### Historical development update â€” Codex, 20 Oct 2026
 
 #### 21 Oct follow-up: 0.3.0 UMM slowdown and three probe captures
 
@@ -2879,7 +2944,7 @@ All three reports target L-086 / GUID 0437ecd8-5ce2-4f32-8717-1c8c39af1054:
   registered powered wheels.
 - `...-235639.txt:1501,1610,1878`: 0-8-0, four powered axles, mechanism scale
   0.824038 (rolling diameter approximately 1.17 m).
-Player.log snapshot lines 7425–7516 corroborate conversion > restore >
+Player.log snapshot lines 7425â€“7516 corroborate conversion > restore >
 conversion > restore > resized conversion, without an S060 exception. The
 probe summary lists only three visual wheel positions on the 0-8-0 because
 GeometrySection.DriverExtents picks one renderer per stock wheel name and the
@@ -2889,7 +2954,7 @@ Static captures cannot validate rod synchronisation in motion or rail contact.
 
 Performance evidence: perfprobe.log:57792 records 4.1 FPS at 23:56:03 and
 :57833 records 30.7 FPS at 23:57:04. GUI/frame-rendering scopes dominate the slow
-windows; native physics is around 2–3 ms/frame. DVSeasons' separate whole-game
+windows; native physics is around 2â€“3 ms/frame. DVSeasons' separate whole-game
 sample in Player.log also reaches 2.4 FPS. This confirms the reported slowdown,
 but `timed_scripts=0` means no individual mod callback was profiled.
 
@@ -2955,7 +3020,7 @@ resizing/rail-contact and cylinder-placement questions remain open. Build/metada
 checks do not prove those behaviours. No game launch or install was performed.
 
 A Derail Valley mod that changes the wheel arrangement of the **S060**, the B99
-0-6-0 tank engine, at runtime — the Rearranged S282 idea applied to the shunter.
+0-6-0 tank engine, at runtime â€” the Rearranged S282 idea applied to the shunter.
 Forked from the Rearranged S282 B99 port at `65c8e8a`, MIT, Copyright (c) 2023
 Peter Schinske.
 
@@ -2963,9 +3028,9 @@ Peter Schinske.
   `github.com/james-taplin/dv-rearranged-S060`.
 - Remotes: `origin` (this mod), `s282` (james-taplin/dv-rearranged-S282) and
   `s282-upstream` (pjschinske) for cherry-picking.
-- Build: `powershell -ExecutionPolicy Bypass -File .\Build.Stage1.ps1` →
+- Build: `powershell -ExecutionPolicy Bypass -File .\Build.Stage1.ps1` â†’
   `build\stage1\`, with a hash receipt. It installs nothing.
-- Installed in game: **0.3.0**, DLL SHA-256 `47F12FE2CD489FF3…`. Earlier builds
+- Installed in game: **0.3.0**, DLL SHA-256 `47F12FE2CD489FF3â€¦`. Earlier builds
   are backed up under `Desktop\Derail Valley Mods\RearrangedS060\`.
 - House rule: **never copy into the game's Mods folder without James's explicit
   go-ahead**, and he runs the game, not us.
@@ -2973,7 +3038,7 @@ Peter Schinske.
 ## How it is built
 
 Stage 1 (the default) is the spike build: a mod-manager window
-(Ctrl+F10 → Mods → expand the entry), no comms radio, no persistence, no spawn
+(Ctrl+F10 â†’ Mods â†’ expand the entry), no comms radio, no persistence, no spawn
 hooks. The only Harmony patch is the inherited `Bogie.Axles` filter, which drops
 deactivated axles from the rebuilt list. The inherited S282 geometry (the
 2,736-line `WheelRearranger.cs` and friends) still compiles but is never reached.
@@ -2999,17 +3064,17 @@ reports in its own folder). Game `99-build2702`.
 
 - Drivers: **1.424 m over the tread** (rolling radius 0.712128), 1.527 m mesh
   over flanges. Same wheel size as the S282's.
-- Driver car-local Z: **−1.3978, +0.1498, +1.7006**. Spacing 1.5476 and 1.5508.
-  Rigid wheelbase 3.0985 m. Mass 25,230 kg. Cab is at **−Z**; +Z is the front.
+- Driver car-local Z: **âˆ’1.3978, +0.1498, +1.7006**. Spacing 1.5476 and 1.5508.
+  Rigid wheelbase 3.0985 m. Mass 25,230 kg. Cab is at **âˆ’Z**; +Z is the front.
 - Physics axles split **2 + 1**: `Axle_F` (pivot +0.929) holds drivers 3 and 2 at
-  `distanceFromBogiePivot` ±0.775; `Axle_R` (pivot −1.396) holds driver 1 alone.
-  **`Axle_R` cannot give up its axle** — that is why the 0-4-0 drops driver 2.
-- Only **7 colliders** on the car. The body box (Z −4.200..+4.000, Y 0.420..3.820)
+  `distanceFromBogiePivot` Â±0.775; `Axle_R` (pivot âˆ’1.396) holds driver 1 alone.
+  **`Axle_R` cannot give up its axle** â€” that is why the 0-4-0 drops driver 2.
+- Only **7 colliders** on the car. The body box (Z âˆ’4.200..+4.000, Y 0.420..3.820)
   already contains the drivers, so it does not constrain placement. The coupler
-  boxes at **Z ±3.470..4.470, Y 0.825..1.275** do, as does the valve gear, which
+  boxes at **Z Â±3.470..4.470, Y 0.825..1.275** do, as does the valve gear, which
   reaches **Z +3.460**.
 - Clear low space: **1.31 m behind driver 1**, **1.01 m in front of driver 3**.
-  A full-size wheel centre can sit between Z −2.758 and +2.758.
+  A full-size wheel centre can sit between Z âˆ’2.758 and +2.758.
 - `PoweredWheelsManager` **is** used here (unlike the S282, whose TODO says
   otherwise), and `[sim]/poweredAxles` reads `poweredAxles.NUM` into traction and
   `WheelslipController`. Both must be updated when the driver count changes;
@@ -3026,7 +3091,7 @@ reports in its own folder). Game `99-build2702`.
 ## State: what is proven and what is not
 
 **Proven in game (20 Oct):**
-- 0-4-0 converts, restores and **rides well** — driven light engine at full
+- 0-4-0 converts, restores and **rides well** â€” driven light engine at full
   regulator and full cutoff. This settled the open question:
   the bogie pivots can be left where DV put them, with an axle offset from its
   pivot. Everything since relies on that.
@@ -3046,7 +3111,7 @@ reports in its own folder). Game `99-build2702`.
 - The driver-size slider (0.3.0) has not been tried at all.
 - Whether the fourth driver clashes with the rear coupler trigger box in practice.
 
-**James's verdict on the look:** the 0-8-0 at stock size is cramped — four
+**James's verdict on the look:** the 0-8-0 at stock size is cramped â€” four
 1.527 m wheels at 1.549 m centres leave 22 mm between tyres. He asked for either
 smaller wheels or the cylinders moved forward. 0.3.0 does the first.
 
@@ -3086,23 +3151,23 @@ No new code or installation has been performed during this planning discussion.
 
 1. **Cylinder shift.** Scaling drags the cylinders towards the car centre (~0.5 m
    at 0.80), and moving them back out independently is the obvious fix. The
-   inherited `DriveRetarget.cs` does exactly this for the S282 — shifts the
+   inherited `DriveRetarget.cs` does exactly this for the S282 â€” shifts the
    cylinder-side parts and stretches the rods spanning the gap, without touching
-   the animation — but it is behind `#if B99_ALL_STANDARD` and written against
+   the animation â€” but it is behind `#if B99_ALL_STANDARD` and written against
    the S282's hierarchy, so it needs adapting. **Ask James first whether the
    shrunk-together look actually bothers him**; he may not want this built.
 2. **0-6-2 trailing truck.** 1.31 m of clear space behind driver 1, and the
    splitter can move the rear subframe. It needs the S282's 0.773 m
    `s282_wheels_front` mesh, which means packaging the runtime AssetStudio
    extractor the way the S282 mod does (16 MB, in its mod folder). Do not commit
-   extracted game meshes to the public repo — the upstream author extracts on the
+   extracted game meshes to the public repo â€” the upstream author extracts on the
    user's machine for that reason.
 3. **0-10-0**, once rescaling is judged good: five drivers at ~1.2 m need 5.20 m
    of the 5.74 m band that size gives.
 4. **0-2-2-0 Franklin duplex**, the joke James wants: the fork already carries the
    S282's duplex sim (`Sim/Duplex*.cs`, `Patches/DuplexSimPatches.cs`,
    `Patches/AddTwoCylinders.cs`) and the Franklin cylinder meshes in `models/` and
-   the `s282_drivetrain` bundle — but the csproj currently excludes those sim
+   the `s282_drivetrain` bundle â€” but the csproj currently excludes those sim
    files from the build.
 5. **P4 shell**: comms radio, saved arrangements, spawn pool, diagnostics, tests,
    all portable from the S282 mod.
@@ -3114,5 +3179,5 @@ No new code or installation has been performed during this planning discussion.
 - Every build gets a hash receipt; every install gets a backup of what it replaced
   and a hash check afterwards.
 - The validators (`Validate.Stage1/2.ps1`) need PowerShell 7, which is not
-  installed on this machine. They fail identically in the S282 repo — inherited,
+  installed on this machine. They fail identically in the S282 repo â€” inherited,
   not a regression.

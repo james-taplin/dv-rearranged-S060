@@ -1,7 +1,8 @@
+param([string]$PackageRoot="")
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $version=(Get-Content (Join-Path $repo 'Info.json') -Raw | ConvertFrom-Json).Version
-$real=Join-Path $repo "build\nexus-$version-single"
+$real=if($PackageRoot){[IO.Path]::GetFullPath($PackageRoot)}else{Join-Path $repo "build\nexus-$version-single"}
 $output=Join-Path $repo ('build\nexus-install-fixture-'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 $source=Join-Path $output 'source';$game=Join-Path $output 'fake-game'
 $candidate=Join-Path $source "build\nexus-$version-single"

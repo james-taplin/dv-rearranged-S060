@@ -19,6 +19,7 @@ namespace RearrangedS060
                 case S060Arrangement.TenCoupled: return 5;
                 case S060Arrangement.FourCoupled: return 2;
                 case S060Arrangement.SixCoupled:
+                case S060Arrangement.Dryope:
                 case S060Arrangement.SixTwo: return 3;
                 case S060Arrangement.EightCoupled:
                 case S060Arrangement.Meyer:

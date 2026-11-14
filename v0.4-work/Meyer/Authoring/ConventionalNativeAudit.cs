@@ -39,6 +39,7 @@ public static class ConventionalNativeAudit
             if(Environment.GetEnvironmentVariable("S060_ONLY_SHAY")!="1")foreach (bool ten in new[] { false, true }) Validate(data, bodyData, ten);
             if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("S060_SHAY_AUDIT_BUNDLE"))) ValidateShay(data,bodyData);
             if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("S060_MEYER_AUDIT_BUNDLE"))) if(Environment.GetEnvironmentVariable("S060_ONLY_SHAY")!="1")ValidateMeyerBody(data,bodyData);
+            if(Environment.GetEnvironmentVariable("S060_ONLY_SHAY")!="1")ValidateFixedValveGear(bodyData);
             bool preview=Environment.GetEnvironmentVariable("S060_SHAY_PREVIEW_ONLY")=="1",shayOnly=Environment.GetEnvironmentVariable("S060_ONLY_SHAY")=="1";
             File.WriteAllText(Path.Combine(output, "conventional-validation.json"), JsonUtility.ToJson(new Report { passed = true, checks = checks,
                 actualNativeMeshes = true, candidateGeometry = true, fiveDrivenAxles = !shayOnly, fullSizeCylinders = !preview, tenOilSites = !shayOnly, cleanup = true, crankSweep = !preview, tyreClearance = !shayOnly, previewOnly=preview, runtimeSha256 = Hash(dll),
@@ -87,6 +88,7 @@ public static class ConventionalNativeAudit
         var car=root.AddComponent(game.GetType("TrainCar",true));
         var body=new GameObject("LocoS060_Body").transform; body.SetParent(root.transform,false);
         foreach(var node in data.roots) Tree(body,node,data);
+        var nativeDoor=body.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name=="s060_smokebox_door");var doorMesh=nativeDoor.sharedMesh;
         bool Cylinder(Vector3 v,int side) => SteamNativePreview.NativeCylinder(v,side);
         bool Brake(Vector3 v) => Mathf.Abs(v.x)>=.41f&&Mathf.Abs(v.x)<=1f&&v.y<=.8215f&&((v.z>=2.16f&&v.z<=2.59f)||(v.z>=.6f&&v.z<=1.31f)||(v.z>=-.91f&&v.z<=-.57f));
         // Match the existing native preview/splitter masks: original brakes are
@@ -123,6 +125,7 @@ public static class ConventionalNativeAudit
             Check(powered.Length==count,"Candidate must return every live driven axle.");
             rods=(IDisposable)runtime.GetType("RearrangedS060.S060CouplingRods",true).GetMethod("Apply",All).Invoke(null,new[]{parts});
             float shift=(float)owner.GetType().GetProperty("CylinderShift",All).GetValue(owner,null); Call(scale,"PositionFittings",shift);
+            Check(nativeDoor.sharedMesh==doorMesh&&nativeDoor.gameObject.activeInHierarchy&&nativeDoor.GetComponent<MeshRenderer>().enabled,"Native smokebox door remains present on the fitted conventional layout");
             var wheels=right.Cast<Transform>().Where(t=>t.name.StartsWith("s060_Wheels_0")&&!t.name.Contains("LOD")).OrderBy(t=>t.position.z).ToArray();
             Check(wheels.Length==count,"Each side must have the required wheel count.");
             for(int i=1;i<wheels.Length;i++)
@@ -212,6 +215,7 @@ public static class ConventionalNativeAudit
         var car=root.AddComponent(game.GetType("TrainCar",true));
         var body=new GameObject("LocoS060_Body").transform; body.SetParent(root.transform,false);
         foreach(var node in data.roots) Tree(body,node,data);
+        var nativeDoor=body.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name=="s060_smokebox_door");var doorMesh=nativeDoor.sharedMesh;
         bool Cylinder(Vector3 v,int side) => SteamNativePreview.NativeCylinder(v,side);
         bool Brake(Vector3 v) => Mathf.Abs(v.x)>=.41f&&Mathf.Abs(v.x)<=1f&&v.y<=.8215f&&((v.z>=2.16f&&v.z<=2.59f)||(v.z>=.6f&&v.z<=1.31f)||(v.z>=-.91f&&v.z<=-.57f));
         // Match the existing native preview/splitter masks: original brakes are
@@ -259,6 +263,7 @@ public static class ConventionalNativeAudit
         wheelMaterial.EnableKeyword("_METALLICGLOSSMAP");
         ponyType.GetField("Near",All).SetValue(pony,Mesh(ponyData));ponyType.GetField("Material",All).SetValue(pony,wheelMaterial);ponyType.GetField("Scale",All).SetValue(pony,new Vector3(1,.4f/.3552532f,.4f/.3552532f));
         var returned=(Array)Call(owner,"BuildModels",prefab,pony);
+        Check(nativeDoor.sharedMesh==doorMesh&&nativeDoor.gameObject.activeInHierarchy&&nativeDoor.GetComponent<MeshRenderer>().enabled,"Shay conversion preserves the separate native smokebox door");
         Check(returned.Length==4,"Shay geometry returns four real native PoweredWheel objects");
         var markers=(Transform[])owner.GetType().GetProperty("Markers",All).GetValue(owner,null);
         var model=(GameObject)owner.GetType().GetProperty("Root",All).GetValue(owner,null);
@@ -289,6 +294,18 @@ public static class ConventionalNativeAudit
         Check(!finishes.Any(m=>m==bodyFilter.GetComponent<MeshRenderer>().sharedMaterial),"No Shay part wears the S060 body atlas material");
         Check(!finishes.Any(m=>m.name.Contains("PAINT")||m.name.Contains("painted")||m.name=="gear_steel"||m.name=="shaft_steel"||m.name=="S060_MACHINED"),"Shay painted and machined slots use the run-time gunmetal and steel finishes");
         Check(finishes.Any(m=>m.name=="S060 Shay dirty gunmetal")&&finishes.Any(m=>m.name=="S060 Shay oily steel"),"Both Shay finishes are applied");
+        // Reproduce the reported full-atlas repeat after a paint/material
+        // replacement. The old fixture only examined untouched bundle slots.
+        var finishTargets=markers.SelectMany(t=>t.GetComponents<MeshRenderer>()).Concat(model.GetComponentsInChildren<MeshRenderer>(true)).Distinct()
+            .Where(r=>r.sharedMaterial!=null&&r.sharedMaterial.name=="S060 Shay dirty gunmetal").Take(2).ToArray();
+        var finishHomes=finishTargets.Select(r=>r.sharedMaterial).ToArray();
+        var nativeWheelHomes=markers.Where(t=>t.name.EndsWith("_NATIVE_SET",StringComparison.Ordinal)).SelectMany(t=>t.GetComponents<MeshRenderer>()).ToDictionary(r=>r,r=>r.sharedMaterial);
+        foreach(var r in finishTargets)r.sharedMaterial=material;
+        Call(model.GetComponent(runtime.GetType("RearrangedS060.S060ShayMaterials",true)),"LateUpdate");
+        bool finishRestored=finishTargets.Select((r,i)=>r.sharedMaterial==finishHomes[i]).All(v=>v);
+        File.WriteAllText(Path.Combine(output,"shay-finish-paint-validation.json"),"{\"passed\":"+(finishRestored?"true":"false")+",\"fullAtlasReplacementReproduced\":true,\"gameScene\":false}");
+        Check(finishRestored,"Shay custom finishes recover after a full-body atlas material replaces them");
+        Check(nativeWheelHomes.All(p=>p.Key.sharedMaterial==p.Value),"Finish recovery preserves native wheel UVs and wheel materials");
         if(Environment.GetEnvironmentVariable("S060_SHAY_PREVIEW_ONLY")=="1")
         {
             File.WriteAllText(Path.Combine(output,"shay-fitted-body.json"),JsonUtility.ToJson(new Entry{name="Fitted native Shay body",vertices=bodyFilter.sharedMesh.vertices.Select(v=>root.transform.InverseTransformPoint(bodyFilter.transform.TransformPoint(v))).ToArray(),triangles=bodyFilter.sharedMesh.triangles}));
@@ -300,6 +317,23 @@ public static class ConventionalNativeAudit
             Object.DestroyImmediate(root);bundle.Unload(true);return;
         }
         ValidateShayPipes(root.transform,model.transform,bodyFilter,markers);
+        var exhaustReturn=model.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name=="Shay single-chimney exhaust return");
+        var pumpJoin=new Bounds(new Vector3(1.31f,2.85f,3.45f),Vector3.one*.16f);
+        Check(model.transform.Find("Trucks/BODY_ROOT/SHAY_FRAME_DETAILS").GetComponentsInChildren<MeshFilter>(true)
+            .Where(f=>f.name.EndsWith("LOD0")).Any(f=>new SteamMeshContact.Shell(f,root.transform,pumpJoin)
+                .Intersects(new SteamMeshContact.Shell(exhaustReturn,root.transform,pumpJoin))),"Broader Shay elbow retains the actual compressor exhaust tee");
+        // Native TrainCarPlate prefab: 10 x 320 x 1300 mm at the measured
+        // S060 anchors (+/-1.30, 2.065, 1.871). Include it in this fixture:
+        // it is generated separately and was absent from the body-only check.
+        var fittings=model.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name=="Shay pipe flanges, studs and supports");
+        foreach(int side in new[]{-1,1})
+        {
+            var board=GameObject.CreatePrimitive(PrimitiveType.Cube);board.transform.SetParent(root.transform,false);
+            board.transform.localPosition=new Vector3(side*1.30f,2.065f,1.871f);board.transform.localScale=new Vector3(.01f,.32f,1.30f);
+            try {Check(!new SteamMeshContact.Shell(fittings,root.transform).Intersects(new SteamMeshContact.Shell(board.GetComponent<MeshFilter>(),root.transform)),"Shay collared stays must clear the real information-board dimensions on both sides");}
+            finally {Object.DestroyImmediate(board);}
+        }
+        RenderWide(root,"shay-upper-pipe-detail",new Vector3(5,2.5f,2.2f),new Vector3(1.2f,2.5f,2.2f),.85f);
         var bank=New("S060EngineBank");var slot=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(runtime.GetType("RearrangedS060.S060EngineSlot"));
         var engineType=runtime.GetType("RearrangedS060.S060ShayEngine");var engine=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(engineType);
         var nativeEngine=engineType.BaseType;var engines=Array.CreateInstance(nativeEngine,4);engines.SetValue(engine,3);
@@ -333,11 +367,14 @@ public static class ConventionalNativeAudit
         Render(root,"shay");
         RenderWide(root,"shay-offside",new Vector3(-9,1.0f,.3f),new Vector3(0,1.0f,.3f),2.6f);
         RenderWide(root,"shay-front-low",new Vector3(-5,.7f,8),new Vector3(0,1.0f,2.8f),1.6f);
+        RenderWide(root,"shay-smokebox-door",new Vector3(-2.5f,2.8f,7),new Vector3(0,2.55f,3.75f),1.0f);
         RenderWide(root,"shay-sleeve-detail",new Vector3(4,2.2f,6),new Vector3(.85f,2.1f,3.15f),.6f);
         var detached=markers.Where(t=>t.name=="TRUCK_REAR"||t.name=="TRUCK_FRONT"||t.name=="TRUCK_REAR_PIVOT"||t.name=="TRUCK_FRONT_PIVOT").ToArray();
         Object.DestroyImmediate(motion);
         Check(engineHomes.All(p=>p.Key.sharedMesh==p.Value),"The fully authored R3 engine never replaces its shared engine meshes");
         Call(owner,"RestoreModels");Check(bodyFilter.sharedMesh==originalBody,"Leaving Shay restores the exact native body mesh");
+        Check(nativeDoor.sharedMesh==doorMesh&&nativeDoor.GetComponent<MeshRenderer>().enabled,"Leaving Shay retains the exact original smokebox door mesh");
+        File.WriteAllText(Path.Combine(output,"native-smokebox-door-validation.json"),"{\"passed\":true,\"separateNativeMesh\":true,\"visibleDuringShay\":true,\"exactMeshPreserved\":true,\"fixtureOnly\":true}");
         Check(detached.All(t=>t==null||!t.gameObject.activeSelf),"Leaving Shay retires every detached truck and transmission frame");
         Object.DestroyImmediate(root);bundle.Unload(true);
     }
@@ -500,12 +537,15 @@ public static class ConventionalNativeAudit
         var body=new GameObject("LocoS060_Body").transform;body.SetParent(root.transform,false);
         Draw(body,"s060_body",Mesh(bodyData,v=>!SteamNativePreview.NativeCylinder(v,-1)&&!SteamNativePreview.NativeCylinder(v,1)));
         var stub=new GameObject("rear frame stub").transform;stub.SetParent(root.transform,false);
+        stub.localPosition=new Vector3(0,0,-6.165f);
         foreach(var name in new[]{"[Attached rear platform]","[Meyer rear pannier L]","[Meyer rear pannier R]","[Period rear chassis]"})new GameObject(name).transform.SetParent(stub,false);
         var type=runtime.GetType("RearrangedS060.S060MeyerBodywork",true);
         var owner=type.GetMethod("Build",All,null,new[]{typeof(Transform),typeof(Transform),typeof(Transform)},null).Invoke(null,new object[]{root.transform,body,stub});
         var parts=((Transform)type.GetProperty("Root",All).GetValue(owner,null)).GetComponentsInChildren<MeshFilter>(true);
-        var upperParts=parts.Where(f=>f.name!="Meyer fixed tank-frame bearers").ToArray();
-        Check(parts.Length==5&&upperParts.Length==4&&parts.All(f=>f.sharedMesh!=null&&f.sharedMesh.vertexCount>0),"Meyer builds the original four upper body meshes and the new fixed tank-frame bearers");
+        var upperNames=new[]{"Meyer R2 paintwork","Meyer R2 ironwork","Meyer R2 buffer beam","Meyer R2 hopper tarpaulin"};
+        var upperParts=parts.Where(f=>upperNames.Contains(f.name)).ToArray();
+        Check(parts.Length==8&&upperParts.Length==4&&parts.All(f=>f.sharedMesh!=null&&f.sharedMesh.vertexCount>0),"Meyer builds four upper meshes, fixed bearers, short drawgear, loco fork and heavy link");
+        Check(stub.GetComponentsInChildren<MeshFilter>(true).Count(f=>f.name=="Meyer bogie drawgear pin")==1,"Rear pin and fork belong to the moving unit");
         var oldNames=new[]{"[Attached rear platform]","[Meyer rear pannier L]","[Meyer rear pannier R]","[Period rear chassis]"};
         Check(stub.Cast<Transform>().Where(t=>oldNames.Contains(t.name)).Count()==4&&stub.Cast<Transform>().Where(t=>oldNames.Contains(t.name)).All(t=>!t.gameObject.activeSelf),"Meyer retires the original bogie-borne deck, panniers and bunker box");
         Check(stub.GetComponentsInChildren<MeshFilter>(true).Count(f=>f.name=="Meyer rear plate frame and spring saddles"&&f.gameObject.activeSelf)==1,"New rear underframe belongs to the moving unit");
@@ -552,6 +592,33 @@ public static class ConventionalNativeAudit
         var target=new RenderTexture(1800,900,24); camera.targetTexture=target; camera.Render(); var previous=RenderTexture.active;RenderTexture.active=target;
         var image=new Texture2D(1800,900,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,1800,900),0,0);image.Apply();File.WriteAllBytes(Path.Combine(output,name+"-native-preview.png"),image.EncodeToPNG());
         RenderTexture.active=previous;camera.targetTexture=null;Object.DestroyImmediate(image);Object.DestroyImmediate(target);EditorSceneManager.ClosePreviewScene(scene);
+    }
+
+    private static void ValidateFixedValveGear(Entry bodyData)
+    {
+        var root=new GameObject("Native fixed valve gear retirement fixture");
+        var body=Draw(root.transform,"s060_body",Mesh(bodyData));
+        var filter=body.GetComponent<MeshFilter>();var original=filter.sharedMesh;
+        var uv=original.uv;var normals=original.normals;
+        var type=runtime.GetType("RearrangedS060.S060FixedValveGear",true);
+        IDisposable owner=null;
+        try
+        {
+            owner=(IDisposable)type.GetMethod("Apply",All).Invoke(null,new object[]{root.transform});
+            var copy=filter.sharedMesh;
+            Check(copy!=original&&original.triangles.Length-copy.triangles.Length>600,"Retire both measured curved castings and their detached mountings");
+            Check(copy.uv.SequenceEqual(uv)&&copy.normals.SequenceEqual(normals),"Retiring gear preserves UVs and normals on retained native geometry");
+            var kept=new HashSet<int>(copy.triangles);var v=original.vertices;
+            var removed=original.triangles.Distinct().Where(i=>!kept.Contains(i)).Select(i=>v[i]).ToArray();
+            Check(removed.Any(p=>p.x>.83f)&&removed.Any(p=>p.x<-.83f),"Retire the fixed gear on both sides");
+            Check(removed.All(p=>Mathf.Abs(p.x)>=.83f&&Mathf.Abs(p.x)<=1.20f&&p.y>=.87f&&p.y<=1.64f&&p.z>=.72f&&p.z<=1.34f),"No wheels, moving rods, cylinders or frame faces removed outside the reported gear region");
+            RenderWide(root,"retired-fixed-gear",new Vector3(-5,1.30f,1.02f),new Vector3(0,1.30f,1.02f),.62f);
+            owner.Dispose();owner=null;
+            Check(filter.sharedMesh==original,"Restoring stock restores the exact original fixed gear mesh");
+            owner=(IDisposable)type.GetMethod("Apply",All).Invoke(null,new object[]{root.transform});owner.Dispose();owner=null;
+            Check(filter.sharedMesh==original,"Repeated fixed gear retirement/restoration is reversible");
+        }
+        finally{owner?.Dispose();Object.DestroyImmediate(root);}
     }
 
     private static void Render(GameObject body,string name)

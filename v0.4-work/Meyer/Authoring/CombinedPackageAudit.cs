@@ -66,6 +66,25 @@ public static class CombinedPackageAudit
                 Require(exhaust.Length==60 && exhaust.All(c=>c.name.StartsWith("RS060_Shay_",StringComparison.Ordinal) && c.channels==1 && c.frequency==24000),"Shay includes only its 60 original exhaust recordings.");
             }
             finally {shay.Unload(true);}
+            // 0.4 retains three additional original-only presentation bundles.
+            foreach(var entry in new[]{
+                new[]{"MeyerBodywork","meyer_bodywork","assets/meyerbodyworkprototype/meyer_bodywork.prefab"},
+                new[]{"Fairlie","fairlie_bodywork","assets/fairliebodywork/fairlie_bodywork.prefab"},
+                new[]{"Dryope","dryope_machinery","assets/dryope/dryope.prefab"}})
+            {
+                var path=Path.Combine(root,"assets",entry[0],entry[1]);
+                if(!File.Exists(path))continue; // Older three-bundle release fixtures remain supported.
+                var visual=AssetBundle.LoadFromFile(path);
+                Require(visual!=null,"Extracted DVCC bundle reopens: "+entry[0]);
+                try
+                {
+                    var prefab=visual.LoadAsset<GameObject>(entry[2]);
+                    Require(prefab!=null&&prefab.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.sharedMesh!=null),"Authored visual prefab available: "+entry[0]);
+                    Require(prefab.GetComponentsInChildren<Collider>(true).Length==0&&prefab.GetComponentsInChildren<Rigidbody>(true).Length==0,"Visual-only physics ownership: "+entry[0]);
+                    Require(visual.LoadAllAssets<CustomCarPack>().Length==0&&visual.LoadAllAssets<AudioClip>().Length==0,"No additional donor identities/audio: "+entry[0]);
+                }
+                finally{visual.Unload(true);}
+            }
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             File.WriteAllText(output, JsonUtility.ToJson(new Report { passed = true, checks = checks, reopenedNestedBundles = true,
                 existingRadioDonorsAvailable = true, shayModelsAvailable=true, shayBundleSha256=Hash(shayPath), liveryIds = ids.ToArray(), bundleHashes = hashes.ToArray() }, true));

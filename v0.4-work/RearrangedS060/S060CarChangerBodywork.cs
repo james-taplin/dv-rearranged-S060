@@ -33,7 +33,8 @@ namespace RearrangedS060
         private bool lastExploded, pending, disposed, reported;
         internal Transform Root => change?.Instanced != null ? change.Instanced.transform : null;
 
-        internal static S060CarChangerBodywork Attach(TrainCar car, Transform sourceBody)
+        internal static S060CarChangerBodywork Attach(TrainCar car, Transform sourceBody) => AttachPrefab(car, sourceBody, LoadPrefab(), "Meyer R2 bodywork");
+        internal static S060CarChangerBodywork AttachPrefab(TrainCar car, Transform sourceBody, GameObject prefab, string label)
         {
             if (car == null || sourceBody == null) throw new ArgumentNullException("Meyer Car Changer bodywork requires its native car and body.");
             var filter = sourceBody.GetComponentsInChildren<MeshFilter>(true)
@@ -51,9 +52,9 @@ namespace RearrangedS060
                 owner.materials = new MaterialHolder(car) { Body = renderer.sharedMaterial, BodyExploded = owner.ExplodedMaterial() };
                 // The native constructor can instantiate before a marker fails.
                 // Keep that work inside our own active parent until it succeeds.
-                owner.change = new ChangeObject(container.transform, LoadPrefab(), Array.Empty<GameObject>(), false, owner.materials);
+                owner.change = new ChangeObject(container.transform, prefab, Array.Empty<GameObject>(), false, owner.materials);
                 if (owner.Root == null) throw new InvalidOperationException("Car Changer did not instantiate the Meyer bodywork.");
-                owner.Root.name = "[Meyer R2 bodywork]";
+                owner.Root.name = "[" + label + "]";
                 container.transform.SetParent(car.transform, false);
                 owner.Refresh();
                 if (owner.exteriorPaint != null) owner.exteriorPaint.OnThemeChanged += owner.PaintChanged;
@@ -72,9 +73,9 @@ namespace RearrangedS060
             {
                 var candidate = bundle.LoadAsset<GameObject>(PrefabAddress);
                 if (candidate == null) throw new InvalidOperationException("Meyer bodywork prototype prefab is missing.");
-                if (!candidate.activeSelf || candidate.GetComponentsInChildren<MeshFilter>(true).Length != 5 ||
+                if (!candidate.activeSelf || candidate.GetComponentsInChildren<MeshFilter>(true).Length != 10 ||
                     candidate.GetComponentsInChildren<Collider>(true).Length != 0 || candidate.GetComponentsInChildren<Rigidbody>(true).Length != 0)
-                    throw new InvalidOperationException("Meyer prototype must contain five active render meshes and no physics components.");
+                    throw new InvalidOperationException("Meyer prototype must contain ten active render meshes and no physics components.");
                 foreach (var component in candidate.GetComponentsInChildren<MonoBehaviour>(true))
                     if (!(component is UseDefaultMaterial) && !(component is SwapMaterialOnExplosion))
                         throw new InvalidOperationException("Meyer prototype contains a missing or non-bodywork marker.");
