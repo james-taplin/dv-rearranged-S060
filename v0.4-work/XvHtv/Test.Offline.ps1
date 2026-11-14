@@ -19,6 +19,9 @@ $env:XVHTV_OUTPUT=$out
 $env:XVHTV_RUNTIME=(Resolve-Path -LiteralPath $RuntimePath).Path
 $env:S060_NATIVE_PREVIEW=Join-Path $repo 'build/qa/native-preview.json'
 $env:XVHTV_PLANT=Join-Path $repo 'build/xvhtv/native-plant.json'
+$env:XVHTV_PRESENTATION=Join-Path $repo 'build/xvhtv/native-presentation.json'
+& $config.Python -B (Join-Path $PSScriptRoot 'Prepare.NativePresentation.py') --game $config.GamePath --output $env:XVHTV_PRESENTATION *> (Join-Path $out 'presentation-extraction.txt')
+if($LASTEXITCODE -ne 0){throw 'Native S060 presentation fixture extraction failed'}
 & $config.Python -B (Join-Path $PSScriptRoot 'Prepare.NativePlant.py') --game $config.GamePath --output $env:XVHTV_PLANT *> (Join-Path $out 'plant-extraction.txt')
 if($LASTEXITCODE -ne 0){throw 'Native XV HTV boiler/firebox fixture extraction failed'}
 $p=Start-Process -FilePath $config.Unity -ArgumentList @('-batchmode','-projectPath',('"'+$project+'"'),'-executeMethod','XvHtvNativeAudit.Run','-logFile',('"'+(Join-Path $out 'unity.log')+'"')) -WindowStyle Hidden -PassThru

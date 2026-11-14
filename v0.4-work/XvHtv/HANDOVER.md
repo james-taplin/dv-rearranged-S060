@@ -1,5 +1,80 @@
 # Saxon XV HTV sketch — 0.4.5-indev
 
+## Current: native cab, fixtures and both side tanks repaired
+
+14 November 2026. This corrects sketch commit `356fae6` on
+`codex/fairlie-0.4`, retaining version 0.4.5-indev. The earlier assertion that
+the cab was retained was incomplete: the cut used the front-window plane,
+discarding wall thickness, and the broad forward-renderer filter suppressed
+native fittings. The original offline fixture had no LMS split hierarchy and
+did not check either side tank or the complete cab face. Do not reuse that
+fixture's pass as evidence for those features.
+
+Reviewed the latest S282 3.0.3-indev handover and source (simple-mass source
+`c34b3e9`, `BodyLengthMesh`, `BodyLengthLayout`, `BodyLengthDimensions` and
+`BodyLengthCab`) before this repair. Its current layout keeps the front fixed
+and extends rearward. Adopt its section/island method and coordinated fitting
+ownership, with the XV HTV's cab fixed and extension forward. Do not copy its
+coordinates or resume its unrelated unresolved body-roll investigation.
+
+- Require the actual LMS `s060_split_body` LOD0 hierarchy. Build render-only
+  per-car aliases of its named parts inside the existing DVCC `ChangeObject`
+  lease, retaining native UVs/material sections/normals and handling mirrored
+  OBJ winding. Never clone native controllers or simulation components.
+- Preserve the full native cab wall to z=-1.240 m (measured wall reaches
+  -1.250; windows sit at -1.313). Native bunker, glazing, gutters, doors, hatch,
+  backhead, interior controls and their operating ownership remain native.
+  Only the replaced cab shell enters the DVCC template.
+- Both `s060_tank_l` and `s060_tank_r` provide full-height side tanks and their
+  ladders/handrails. Extend the long bay between z=-1.10 and +2.40 m; leave its
+  ends rigid. Reuse `S060MeyerClearance.Islands` to translate small disconnected
+  caps/plates/fittings at their mapped centres without stretching their shape.
+  Collision and native player/item/camera surfaces include both tank volumes.
+  These are proportioned sketch tanks; capacity remains the calibrated 8,500 L.
+- Reuse the named steam dome twice, front sandbox, stack, boiler bands, bell,
+  whistles/linkage, pump, lubricator, front handle, lamp wiring, smokebox bolts
+  and door, pilot and buffer beams. A specific replacement list retires obsolete
+  body/boiler/gear renderers across LODs; unselected native fittings remain.
+  Original renderer flags and native lamp transforms restore on removal.
+- Native front lamp housings and the actual front glass/effects root move once
+  by the extension, including zero-position LMS pivots. Upper lamps rise with
+  the boiler; lower lamps keep buffer-beam height. Native controls/readers stay
+  on their original owners. The separate lubricator glass follows its housing.
+- Barrel, firebox lower cladding and duplex machinery remain schematic original
+  geometry. Compound calibration, capacities, selection/schema, six powered
+  contacts and documented axle-guidance approximation are unchanged.
+
+Current exact-DLL offline validation and source/evidence hashes are recorded in
+`VALIDATION.json`: **8,943 checks / 774 poses**, zero compiler warnings/errors,
+runtime SHA256 `A2DE9BE4A856DF140AFF7813DDB45BFC022194F7CDC328AA5CF2AAA71C427062`.
+Evidence: `build/xvhtv/offline-20261114-111908/model-validation.json` and its
+three PNG views. Both sides were visually reviewed. The fixture now invokes
+the installed LMS LOD0 and LOD1
+splitters against their existing exported OBJ cache, read-only, then actual
+DVCC. It verifies full cab-front surface area, opposite full-height tanks,
+native ladders/fittings, lamp movement/restoration, renderer restoration,
+material repaint/explosion/recovery, native plant, tank collision and native
+player/item/camera surfaces, and 774 motion poses. The collision test measures
+broad shell faces over 0.1 square metre; whole-part bounds include raised trim
+and handrails which are not the solid tank volume. Earlier fixture failures
+included that trim in the enclosure requirement and included an invisible
+control attachment marker in the render. These were corrected in the fixture;
+production collision was not expanded to make those assertions pass.
+The old unchanged engine/group/oiling evidence is retained with its original
+DLL/source provenance; it is not represented as a fresh run on the new DLL.
+
+Private offline views include both sides, native doors/hatch and separate cab
+parts. Preview shaders/glass and interior texture assignment are simplified;
+they do not replace native game materials. Non-rendering control markers and
+native zero-scale indicators are excluded from this static preview. No native
+art, extracted OBJ/JSON, preview image or runtime binary is committed.
+
+James should check both tanks, cab front, windows/doors/hatch, front lamps and
+stock restoration alongside the existing acceptance sequence after a separately
+authorized install. No installation, push, DV launch or gameplay test was done.
+
+## Original implementation history (superseded where corrected above)
+
 14 November 2026. James authorized the read-only plan, then implementation on
 the existing 0.4x branch with DV Car Changer, offline validation and local
 commits only. Branch: `codex/fairlie-0.4`. No installation, DV launch, push or

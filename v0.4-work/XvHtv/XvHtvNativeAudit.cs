@@ -23,13 +23,13 @@ public static class XvHtvNativeAudit
     static void Set(object o,string field,object value){var f=o.GetType().GetField(field,All)??o.GetType().GetField("<"+field+">k__BackingField",All);if(f!=null)f.SetValue(o,value);else o.GetType().GetProperty(field,All).GetSetMethod(true).Invoke(o,new[]{value});}
     static Transform Child(Transform parent,string path){foreach(string name in path.Split('/')){var c=parent.Find(name);if(c==null){var go=new GameObject(name);go.transform.SetParent(parent,false);c=go.transform;}parent=c;}return parent;}
     static string Hash(string path){using(var f=File.OpenRead(path))using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(f)).Replace("-","");}
-    [Serializable] class Entry{public string name;public Vector3[] vertices;public Vector2[] uv;public int[] triangles;}
+    [Serializable] class Entry{public string name,path;public bool active;public string[] materials;public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;}
     [Serializable] class Data{public Entry[] meshes;}
     [Serializable] class PlantField{public string name;public float value;}
     [Serializable] class PlantComponent{public string kind,identity;public PlantField[] fields;}
     [Serializable] class BufferDatum{public string name;public Vector3 position,minimum,maximum;public Quaternion rotation;}
     [Serializable] class PlantData{public PlantComponent[] components;public BufferDatum[] buffers;}
-    [Serializable] class Report{public bool passed;public int checks,poses;public string runtimeSha256,error;public bool actualDvcc=true,gameplay=false;public string limits="Inactive native car, actual DVCC, exact production mesh/motion; synthetic carrier yaw. No rail dynamics, full game conversion, audible or gameplay acceptance.";}
+    [Serializable] class Report{public bool passed;public int checks,poses;public string runtimeSha256,error,lmsSha256;public bool actualDvcc=true,actualLms=true,gameplay=false;public string limits="Inactive native car, installed LMS LOD0/LOD1 splitter and actual DVCC, exact production mesh/motion; synthetic carrier yaw. No rail dynamics, full game conversion, audible or gameplay acceptance.";}
     public static void Run()
     {
         var output=Environment.GetEnvironmentVariable("XVHTV_OUTPUT");Directory.CreateDirectory(output);var runtime=Environment.GetEnvironmentVariable("XVHTV_RUNTIME");var report=new Report{runtimeSha256=Hash(runtime)};
@@ -53,6 +53,8 @@ public static class XvHtvNativeAudit
             var body=Child(host.transform,"LocoS060_Body");var entry=JsonUtility.FromJson<Data>(File.ReadAllText(Environment.GetEnvironmentVariable("S060_NATIVE_PREVIEW"))).meshes.Single(m=>m.name=="s060_body");
             var mesh=new Mesh{name="exact native S060 shell",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=entry.vertices;mesh.uv=entry.uv;mesh.triangles=entry.triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);
             var sourceObject=Child(body,"s060_body");sourceObject.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;var source=sourceObject.gameObject.AddComponent<MeshRenderer>();source.sharedMaterial=normal;
+            LoadNativeParts(body,normal,logger);
+            report.lmsSha256=Hash(@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\LocoMeshSplitter\LocoMeshSplitter.dll");
             var explosion=host.AddComponent(cc.GetType("CarChanger.Game.Components.CarChangerExplosionManager",true));Set(explosion,"_explodeParent",Child(host.transform,"[car changer explosion stuff]"));
             model=Activator.CreateInstance(mod.GetType("RearrangedS060.S060XvHtvModel",true),true);
             var nativeBuffers=JsonUtility.FromJson<PlantData>(File.ReadAllText(Environment.GetEnvironmentVariable("XVHTV_PLANT"))).buffers;
@@ -66,12 +68,24 @@ public static class XvHtvNativeAudit
             float nativeLength=(float)measure.Invoke(null,new object[]{host.transform});
             Check(Mathf.Abs(nativeLength-9.313495f)<.0001f,"Buffer datum uses exact native buffer faces, rather than shell bounds");
             float shift=14.660f-nativeLength;
+            var fixtureType=mod.GetType("RearrangedS060.S060XvHtvFixtures",true);
+            var lightHomes=new List<(Transform part,Vector3 position)>();
+            var nativeLightHomes=host.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_headlight"||t.name=="s060_headlight_lower_left"||t.name=="s060_headlight_glass_F_HI").ToDictionary(t=>t,t=>host.transform.InverseTransformPoint(t.position));
+            fixtureType.GetMethod("MoveLighting",All).Invoke(null,new object[]{host.transform,body,shift,lightHomes});
+            foreach(var h in nativeLightHomes)
+            {
+                var displacement=host.transform.InverseTransformPoint(h.Key.position)-h.Value;
+                Check(Mathf.Abs(displacement.z-shift)<.0001f,"Actual native front lamp housing/glass translates once, despite zero mesh pivots");
+                Check(Mathf.Abs(displacement.y-(h.Key.name=="s060_headlight_lower_left"?0f:.45f))<.0001f,"Upper lamps follow raised smokebox; lower lamps retain beam height");
+            }
             foreach(Transform buffer in host.transform.Find("[buffers]"))if(buffer.localPosition.z>0)buffer.localPosition+=Vector3.forward*shift;
             // The production measurement intentionally accepts only stock
             // baselines. Calculate the resulting moved faces independently.
             float front=nativeLength*.5f+shift,rear=-nativeLength*.5f;
             Check(Mathf.Abs(front-rear-14.660f)<.0001f,"Target length over buffer faces is 14.660 m");
             var template=(GameObject)Call(model,"Build",body,normal,shift);
+            BodyChecks(template,body);
+            CollisionChecks(mod,car,template,shift);
             Check(template.activeSelf&&!template.activeInHierarchy,"Runtime template stays hidden while its DVCC clone can activate");
             var templateMeshes=template.GetComponentsInChildren<MeshFilter>(true);
             Check(templateMeshes.Length>200,"Original sketch has body, all six wheelsets and moving machinery");
@@ -126,13 +140,32 @@ public static class XvHtvNativeAudit
             var handler=(Component)leaseType.GetField("explosion",All).GetValue(appearance);Call(handler,"Awake");Call(handler,"HandleExplosionModelChange");Check(renderers.All(r=>r.sharedMaterial==damaged),"Actual DVCC explosion applies damaged material");
             Call(handler,"RevertToUnexplodedModel");Check(renderers.All(r=>r.sharedMaterial==repaint),"DVCC recovery retains repaint");
             source.sharedMaterial=normal;Call(appearance,"Refresh");
+            var homes=body.GetComponentsInChildren<Renderer>(true).ToDictionary(r=>r,r=>r.enabled);
+            mod.GetType("RearrangedS060.S060XvHtvFixtures",true).GetMethod("HideReplaced",All).Invoke(null,new object[]{body});
+            foreach(var r in body.GetComponentsInChildren<Renderer>(true))
+                if(r.name.Contains("cab_window")||r.name=="s060_bunker"||r.name=="s060_gutters_front")Check(r.enabled,"Retained native cab window/bunker/gutter stays visible: "+r.name);
             // Render a transparent-free original-model view. Native cab geometry
             // and atlas remain private local QA evidence, never package assets.
             host.SetActive(false);var preview=Object.Instantiate(root.gameObject);preview.name="XV HTV offline preview";preview.SetActive(true);owned.Add(preview);
             foreach(var behaviour in preview.GetComponentsInChildren<MonoBehaviour>(true))behaviour.enabled=false;
+            // Include retained native cab fixtures. Render-only copies avoid
+            // activating TrainCar or cloning any native functional components.
+            foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Concat(host.transform.Find("LocoS060_Headlights").GetComponentsInChildren<MeshFilter>(true)))
+            {
+                var r=f.GetComponent<Renderer>();if(r==null||!r.enabled)continue;
+                if(f.transform.parent.name.Contains("LOD1"))continue;
+                var t=Child(preview.transform,"Retained native parts/"+f.name+" "+f.GetInstanceID());t.gameObject.AddComponent<MeshFilter>().sharedMesh=f.sharedMesh;t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=r.sharedMaterials;
+                var matrix=host.transform.worldToLocalMatrix*f.transform.localToWorldMatrix;
+                // Preserve LMS's reflected OBJ coordinates.
+                t.localPosition=matrix.GetColumn(3);t.localScale=f.transform.lossyScale;t.localRotation=f.transform.rotation;
+            }
             Render(preview,output);
             Call(appearance,"Dispose");appearance=null;Call(model,"Dispose");model=null;
             Check(source.GetComponent<MeshFilter>().sharedMesh==mesh&&mesh.vertexCount==entry.vertices.Length,"Disposal retains native source mesh exactly");
+            foreach(var home in homes)home.Key.enabled=home.Value;
+            Check(homes.All(h=>h.Key.enabled==h.Value),"Native renderer enabled states restore exactly");
+            foreach(var h in lightHomes)h.part.localPosition=h.position;
+            Check(nativeLightHomes.All(h=>(host.transform.InverseTransformPoint(h.Key.position)-h.Value).sqrMagnitude<.0000001f),"Native front lamp/glass poses restore exactly");
             report.passed=true;
         }
         catch(Exception e){report.error=e.ToString();Debug.LogException(e);}
@@ -144,6 +177,101 @@ public static class XvHtvNativeAudit
             report.checks=checks;report.poses=poses;File.WriteAllText(Path.Combine(output,"model-validation.json"),JsonUtility.ToJson(report,true));
         }
         EditorApplication.Exit(report.passed?0:1);
+    }
+    static void CollisionChecks(Assembly mod,Component car,GameObject template,float shift)
+    {
+        var root=car.transform;var collision=Child(root,"[collision]");collision.gameObject.AddComponent<BoxCollider>();
+        var field=car.GetType().GetField("carColliders",All);var colliders=FormatterServices.GetUninitializedObject(field.FieldType);Set(colliders,"collisionRoot",collision);field.SetValue(car,colliders);
+        foreach(string path in new[]{"[walkable]","[items]","[camera dampening]"})Child(root,path).gameObject.AddComponent<BoxCollider>();
+        var type=mod.GetType("RearrangedS060.S060XvHtvSupport",true);var support=type.GetMethod("For",All).Invoke(null,new object[]{car});Set(support,"FrontShift",shift);
+        Call(support,"AddCollision");
+        foreach(string path in new[]{"[collision]","[walkable]","[items]","[camera dampening]"})
+        {
+            var tanks=root.Find(path).GetComponentsInChildren<BoxCollider>(true).Where(c=>c.name.StartsWith("XV HTV side water tank ")).ToArray();
+            Check(tanks.Length==2,"Actual native collision/surface extension has both tanks: "+path);
+            foreach(var box in tanks)
+            {
+                Check(box.size.x>0&&box.size.y>0&&box.size.z>0&&!box.isTrigger,"Tank collision is solid and finite");
+                // Choose by measured physical side, independent of OBJ mirroring.
+                var tank=template.transform.Find("Native S060 fixtures").Cast<Transform>().Single(t=>t.name.StartsWith("s060_tank_")&&Mathf.Sign(t.GetComponent<MeshFilter>().sharedMesh.bounds.center.x)==Mathf.Sign(box.center.x));
+                var b=tank.GetComponent<MeshFilter>().sharedMesh.bounds;var envelope=new Bounds(box.center,box.size);
+                Check(Mathf.Abs(envelope.min.z-b.min.z)<.04f&&Mathf.Abs(envelope.max.z-b.max.z)<.05f,"Collision follows the actual extended tank length");
+                // The named tank also includes handrails/cab trim; its complete
+                // AABB is not the solid water volume. Measure the broad shell
+                // faces directly, without inflating production collision for trim.
+                var mesh=tank.GetComponent<MeshFilter>().sharedMesh;var v=mesh.vertices;var tri=mesh.triangles;var shell=new List<Vector3>();
+                for(int i=0;i<tri.Length;i+=3)
+                {
+                    var a=v[tri[i]];var c=v[tri[i+1]];var d=v[tri[i+2]];var centre=(a+c+d)/3;
+                    var cross=Vector3.Cross(c-a,d-a);
+                    if(centre.y>1.70f&&centre.y<2.80f&&centre.z>1&&centre.z<7&&cross.magnitude>.20f&&Mathf.Abs(cross.normalized.x)>.98f)shell.AddRange(new[]{a,c,d});
+                }
+                var tolerant=envelope;tolerant.Expand(.012f);
+                Check(shell.Count>0&&shell.All(tolerant.Contains),"Collision encloses measured broad native tank shell faces, excluding trim; "+box.name+" box="+envelope+" mesh="+b+" shell="+shell.Count+" outside="+string.Join(";",shell.Where(p=>!tolerant.Contains(p)).Take(8).Select(p=>p.ToString("F5"))));
+            }
+        }
+    }
+    static void BodyChecks(GameObject template,Transform body)
+    {
+        var native=template.transform.Find("Native S060 fixtures");Check(native!=null,"DVCC template contains LMS named donors");
+        foreach(string name in new[]{"s060_tank_l","s060_tank_r"})
+        {
+            var m=native.Find(name).GetComponent<MeshFilter>().sharedMesh;var b=m.bounds;
+            Check(b.size.z>9.3f&&b.size.y>1.1f&&b.min.y<1.67f&&b.max.y>2.8f,"Full-height extended side tank: "+name);
+            Check(b.min.x*b.max.x>0&&Mathf.Min(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))>.70f,"Tank lies alongside boiler, leaving its centre clear: "+name);
+            // The original front ladder sits beyond the stretching bay. Its
+            // upright length stays native while the long central panel extends.
+            var p=m.vertices;var front=p.Where(v=>Mathf.Abs(v.x)>1.23f&&v.y>1.67f&&v.y<2.65f&&v.z>7.7f).ToArray();
+            Check(front.Length>20&&front.Max(v=>v.y)-front.Min(v=>v.y)>.9f,"Native tank-front access ladder retained: "+name);
+        }
+        Check(native.Find("s060_tank_l").GetComponent<MeshFilter>().sharedMesh.bounds.center.x*native.Find("s060_tank_r").GetComponent<MeshFilter>().sharedMesh.bounds.center.x<0,"Both opposite sides have distinct water tanks");
+        foreach(string name in new[]{"s060_stack","s060_air_pump","s060_bell","s060_smokebox_door","s060_pilot","s060_bumper","s060_front_left_handle","s060_whistle_linkage"})
+            Check(native.Find(name)!=null,"Named native fixture retained: "+name);
+        Check(native.Cast<Transform>().Count(t=>t.name.StartsWith("s060_steam_dome "))==2,"Both steam domes use the LMS native donor");
+        var cab=template.transform.Find("Retained S060 cab and bunker").GetComponent<MeshFilter>().sharedMesh;
+        float Area(Mesh m,Matrix4x4 matrix)
+        {
+            var v=m.vertices.Select(matrix.MultiplyPoint3x4).ToArray();var t=m.triangles;float area=0;
+            for(int i=0;i<t.Length;i+=3)
+            {var a=v[t[i]];var b=v[t[i+1]];var c=v[t[i+2]];if(new[]{a,b,c}.All(p=>p.z>=-1.321f&&p.z<=-1.249f&&p.y>=1.211f))area+=Vector3.Cross(b-a,c-a).magnitude*.5f;}
+            return area;
+        }
+        var split=body.GetComponentsInChildren<Transform>(true).Single(t=>t.name=="s060_split_body");var source=split.Find("s060_body").GetComponent<MeshFilter>();
+        float original=Area(source.sharedMesh,body.parent.worldToLocalMatrix*source.transform.localToWorldMatrix),retained=Area(cab,Matrix4x4.identity);
+        Check(original>.3f&&Mathf.Abs(original-retained)<.002f,"Complete measured native cab-front surface survives, including forward wall thickness");
+        Check(cab.bounds.max.z> -1.26f,"Cab includes actual front wall, beyond the window datum");
+    }
+    static void LoadNativeParts(Transform body,Material normal,Type logger)
+    {
+        const string path=@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\LocoMeshSplitter";
+        var assembly=Assembly.LoadFrom(Path.Combine(path,"LocoMeshSplitter.dll"));var main=assembly.GetType("LocoMeshSplitter.Main",true);
+        main.GetField("<ModPath>k__BackingField",All).SetValue(null,path);
+        main.GetField("<Logger>k__BackingField",All).SetValue(null,Activator.CreateInstance(logger,"XV HTV native LMS fixture"));
+        // Use the already-exported native OBJ, read-only. Never invoke its
+        // version/export path from an Editor with a different Application.version.
+        assembly.GetType("LocoMeshSplitter.MeshFinder",true).GetField("isMeshFindingNecessary",All).SetValue(null,(bool?)false);
+        foreach(int lod in new[]{0,1})
+        {
+            var type=assembly.GetType("LocoMeshSplitter.MeshSplitters.S060.S060LOD"+lod+"MeshSplitter",true);
+            var split=(GameObject)type.GetMethod("SplitMesh",All).Invoke(null,null);owned.Add(split);split.transform.SetParent(body,false);split.SetActive(true);
+            foreach(var f in split.GetComponentsInChildren<MeshFilter>(true)){owned.Add(f.sharedMesh);f.GetComponent<Renderer>().sharedMaterial=normal;}
+            if(lod==1)split.SetActive(false);
+        }
+        File.WriteAllLines(Path.Combine(Environment.GetEnvironmentVariable("XVHTV_OUTPUT"),"native-lms-parts.txt"),body.GetComponentsInChildren<MeshFilter>(true).Select(f=>f.name+" "+f.sharedMesh.triangles.Length/3+" triangles"));
+        foreach(var e in JsonUtility.FromJson<Data>(File.ReadAllText(Environment.GetEnvironmentVariable("XVHTV_PRESENTATION"))).meshes)
+        {
+            if(!e.active||e.name.Contains("LOD")||e.name=="s060_body"||e.name=="broken_windows"||e.name=="s060_brake_shoes")continue;
+            bool lights=e.path.StartsWith("LocoS060/LocoS060_Headlights/");
+            var t=lights?Child(body.parent,e.path.Substring("LocoS060/".Length)):Child(body,"Native separate parts/"+e.path);
+            var m=new Mesh{name=e.name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            m.vertices=e.vertices;m.normals=e.normals;m.uv=e.uv;m.triangles=e.triangles;m.RecalculateBounds();owned.Add(m);
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh=m;var r=t.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=normal;
+            if(e.materials.Any(s=>s.Contains("Glass")||s.Contains("Window")))
+            {var glass=new Material(Shader.Find("Standard")){color=new Color(.5f,.7f,.8f,.18f)};owned.Add(glass);glass.SetInt("_SrcBlend",5);glass.SetInt("_DstBlend",10);glass.SetInt("_ZWrite",0);glass.EnableKeyword("_ALPHABLEND_ON");glass.renderQueue=3000;r.sharedMaterial=glass;}
+        }
+        // Native light controls have no MeshFilter. Their ownership/offset is
+        // exercised with inert holders, without cloning a SimReader or light.
+        Child(body.parent,"LocoS060_Headlights/FrontSide/HeadlightHigh");
     }
     static void PlantChecks(Assembly mod,Assembly sim,Assembly game,GameObject host,Component car)
     {
@@ -209,11 +337,16 @@ public static class XvHtvNativeAudit
     static void Render(GameObject root,string output)
     {
         var light=new GameObject("preview light");owned.Add(light);var l=light.AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.4f;light.transform.rotation=Quaternion.Euler(45,-35,0);
+        var fill=new GameObject("preview fill");owned.Add(fill);var f=fill.AddComponent<Light>();f.type=LightType.Directional;f.intensity=.6f;fill.transform.rotation=Quaternion.Euler(35,145,0);
         RenderSettings.ambientLight=new Color(.55f,.55f,.55f);
         var cameraObject=new GameObject("preview camera");owned.Add(cameraObject);var camera=cameraObject.AddComponent<Camera>();camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.85f,.86f,.88f);camera.orthographic=true;camera.orthographicSize=4.6f;
-        var target=new Vector3(0,1.9f,2.7f);camera.transform.position=target+new Vector3(21,8,13);camera.transform.LookAt(target);
-        var rt=new RenderTexture(1600,900,24);owned.Add(rt);camera.targetTexture=rt;camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
-        var image=new Texture2D(1600,900,TextureFormat.RGB24,false);owned.Add(image);image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();File.WriteAllBytes(Path.Combine(output,"xv-htv-sketch.png"),image.EncodeToPNG());RenderTexture.active=old;
+        var rt=new RenderTexture(1600,900,24);owned.Add(rt);camera.targetTexture=rt;
+        var image=new Texture2D(1600,900,TextureFormat.RGB24,false);owned.Add(image);
+        foreach(var view in new[]{("xv-htv-sketch.png",new Vector3(21,8,13)),("xv-htv-left.png",new Vector3(-21,7,10)),("xv-htv-side.png",new Vector3(25,2,0))})
+        {
+            var target=new Vector3(0,1.9f,2.7f);camera.transform.position=target+view.Item2;camera.transform.LookAt(target);camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
+            image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();File.WriteAllBytes(Path.Combine(output,view.Item1),image.EncodeToPNG());RenderTexture.active=old;
+        }
     }
 }
 #endif

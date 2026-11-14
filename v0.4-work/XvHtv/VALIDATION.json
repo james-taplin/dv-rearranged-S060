@@ -2,8 +2,8 @@
   "version": "0.4.5-indev",
   "branch": "codex/fairlie-0.4",
   "baselineCommit": "22e0695",
-  "runtimeSha256": "79087106367D6A9D230333C156C6E26A2776E412CB55D995FFEE880D42B889AB",
-  "modelChecks": 8817,
+  "runtimeSha256": "A2DE9BE4A856DF140AFF7813DDB45BFC022194F7CDC328AA5CF2AAA71C427062",
+  "modelChecks": 8943,
   "modelPoses": 774,
   "nativeGroupChecks": 161,
   "engineSourceChecks": 66591,
@@ -49,8 +49,20 @@
   ],
   "evidence": [
     {
-      "path": "build/xvhtv/offline-20261114-100858/model-validation.json",
-      "sha256": "B2EA2A2AA9FEAE7A3ABDB0603373AF26762A3D6A36E22736B0781321E1AD36E4"
+      "path": "build/xvhtv/offline-20261114-111908/model-validation.json",
+      "sha256": "B7427268598B3E2B00D2D96DB46A46C468CC395FEF7E3E5352716EAC528B6F79"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-111908/xv-htv-sketch.png",
+      "sha256": "4980FF3CFEC6CE08A646C16B00F0796BF9DACC8822DC6F0A8EC08690BC888F6C"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-111908/xv-htv-left.png",
+      "sha256": "F288934990F582F7FF772BF3B6099443EA0EB5C4E6697C5FC14BE04F0DAA27E0"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-111908/xv-htv-side.png",
+      "sha256": "39EEEBEB2F0C88AA475D024988E49CE2AA581591CE1C541C78E1E234873B9E50"
     },
     {
       "path": "build/independent-slip-0.4.5-indev/native-20261114-101310-064/independent-slip-validation.json",
@@ -77,5 +89,65 @@
       "sha256": "0870D3D555D283899C5E3D50392AC53F913472F1F2415AAA4071F2FF87A3BC01"
     }
   ],
-  "limitations": "Native track-following bogies approximate Klien-Lindner guidance. Inactive native-car and synthetic-input fixtures; final rail force calls intercepted. No DV gameplay, continuous historical boiler-output or full in-game coupled-save acceptance."
+  "limitations": "Native track-following bogies approximate Klien-Lindner guidance. Inactive native-car and synthetic-input fixtures; final rail force calls intercepted. No DV gameplay, continuous historical boiler-output or full in-game coupled-save acceptance.",
+  "repairBaselineCommit": "356fae6",
+  "repairBaselineRuntimeSha256": "79087106367D6A9D230333C156C6E26A2776E412CB55D995FFEE880D42B889AB",
+  "retainedEvidenceProvenance": "Native group/oiling/selection results retain their original 0.4.5 DLL and fixtures; engine results remain source-linked. Engine, guidance, plant, motion and independent-drive sources are unchanged from 356fae6. Only model/plant/DVCC, native lighting and tank collision/surface checks were rerun for the repaired DLL.",
+  "actualLms": true,
+  "lmsSha256": "DEF495DD0A7FC42942424F65367B489024A02E59334E5903A3323B58D609DDC8",
+  "baselineModelWithActualLms": "build/xvhtv/offline-20261114-110019/model-validation.json; 8817 old checks passed before repair, lacking cab/tank assertions",
+  "repairSources": [
+    {
+      "path": "RearrangedS060/S060XvHtv.cs",
+      "sha256": "903E16BDEA288F9BEAD386423138427F270EDD50F635BFB0AA0B1B34BE06875C"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvFixtures.cs",
+      "sha256": "4CD2016BBDAECFDF284F764EC47005B247D6212C142F8D1F1BD766EAE775DAAB"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvModel.cs",
+      "sha256": "7FB4115013E8178418031CAFB078D2992B720581C46311B6FC3B6D1D377D8848"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvMotion.cs",
+      "sha256": "6466BF9138B6A2ED9CDEEB4A90CBF135958D6E78435FBB5C95380647457A69DE"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvPlan.cs",
+      "sha256": "638EBBF8A61222163CFC702691F253D187F825C822F0CCA8D740AC1DCF160934"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvPlant.cs",
+      "sha256": "47D3E27FB98ABA1BD3B63AFE81848E1524D64A62DCAD5A732F11B0149251B03B"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvSupport.cs",
+      "sha256": "511074E4FA12AE5FF53F9E61A329CE2E5CD9DD4A0CFBEC71DE12272C49503DFD"
+    }
+  ],
+  "lmsObjInputs": [
+    {
+      "path": "Mods/LocoMeshSplitter/assets/s060_body.obj",
+      "sha256": "21C22863E94B316884ADBC468E3DE99F87DE4BD2A2EBFAD34383D13CF27B17C2"
+    },
+    {
+      "path": "Mods/LocoMeshSplitter/assets/s060_body_LOD1.obj",
+      "sha256": "F56CAFFDBBF88E8C72654DB67EAEA768FC0273CB4C8E12CFE6F627DA3A2E8B95"
+    }
+  ],
+  "fixtureSources": [
+    {
+      "path": "XvHtv/XvHtvNativeAudit.cs",
+      "sha256": "49A747F5FEAAD23581F9191707ED00959C6ADB27AB1106FF7632C5CB2860D217"
+    },
+    {
+      "path": "XvHtv/Test.Offline.ps1",
+      "sha256": "4699915EBCD6017FF087E971E3C01B10ADE1CAF6F7008769684C87A57AABD13D"
+    },
+    {
+      "path": "XvHtv/Prepare.NativePresentation.py",
+      "sha256": "593AA38EEC78AAB6A1DB5FA3A721E047E56A41F72E6610F39797E48DA8D891C1"
+    }
+  ]
 }

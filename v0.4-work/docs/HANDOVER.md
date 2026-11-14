@@ -1,4 +1,4 @@
-Latest: [0.4.5-indev Saxon XV HTV sketch](../XvHtv/HANDOVER.md), local build/offline validation and commit only. No new installation or push is authorized. The installed 0.4.4 and its earlier installation authorization remain historical baseline state; James owns gameplay acceptance.
+Latest: [0.4.5-indev XV HTV native cab, fixtures and both side tanks repaired](../XvHtv/HANDOVER.md). Uses LMS named parts and the actual DVCC visual lease, following inspection of the latest S282 indev section method. Local build/offline validation and commit only. Installed 0.4.4 is unchanged; James owns gameplay acceptance.
 
 # Current isolated 0.4.4 work
 

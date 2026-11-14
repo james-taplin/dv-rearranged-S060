@@ -90,11 +90,9 @@ namespace RearrangedS060
             var parts=new List<Transform>{visual.transform,visual.chain,visual.hoses};
             var bufferRoot=car.transform.Find("[buffers]");
             if(bufferRoot!=null)parts.AddRange(bufferRoot.Cast<Transform>().Where(t=>car.transform.InverseTransformPoint(t.position).z>0));
-            // Native light/glare groups can be separate from the render model.
-            foreach(var t in car.GetComponentsInChildren<Transform>(true))
-                if((t.name.IndexOf("headlight",StringComparison.OrdinalIgnoreCase)>=0||t.name.IndexOf("headlights",StringComparison.OrdinalIgnoreCase)>=0)&&car.transform.InverseTransformPoint(t.position).z>2f)parts.Add(t);
             foreach(var t in parts.Distinct().Where(t=>t!=null&&!parts.Any(p=>p!=t&&t.IsChildOf(p))).ToArray())
             {moved.Add((t,t.localPosition));t.position+=car.transform.TransformVector(Vector3.forward*FrontShift);}
+            S060XvHtvFixtures.MoveLighting(car.transform,body,FrontShift,moved);
             var chain=visual.chain.GetComponent<ChainCouplerInteraction>();
             if(chain!=null){chains.Add((chain,chain.originalLocalPosition));chain.originalLocalPosition=chain.transform.localPosition;}
             foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="s060_buffer_stems"))
@@ -112,8 +110,10 @@ namespace RearrangedS060
             void Box(Transform parent,string name,Vector3 centre,Vector3 size,int layer)
             {var box=new GameObject(name);box.layer=layer;box.transform.SetParent(parent,false);var c=box.AddComponent<BoxCollider>();c.center=centre;c.size=size;c.sharedMaterial=native.sharedMaterial;}
             float end=4.092069f+FrontShift;
-            Box(go.transform,"XV HTV water tank",new Vector3(0,1.88f,(end-1.15f-.8f)/2),new Vector3(2.32f,.40f,end-.35f),go.layer);
-            Box(go.transform,"XV HTV boiler",new Vector3(0,2.85f,(end-2.05f)/2),new Vector3(1.45f,1.45f,end+.55f),go.layer);
+            void Tanks(Transform parent,int layer)
+            {foreach(int side in new[]{-1,1})Box(parent,"XV HTV side water tank "+side,new Vector3(side*1.014f,2.24f,(-1.31f+2.9158f+FrontShift)/2),new Vector3(.542f,1.18f,4.2258f+FrontShift),layer);}
+            Tanks(go.transform,go.layer);
+            Box(go.transform,"XV HTV boiler",new Vector3(0,2.85f,(end-1.30f)/2),new Vector3(1.54f,1.54f,end+1.30f),go.layer);
             Box(go.transform,"XV HTV front beam",new Vector3(0,1.10f,end-.105f),new Vector3(2.50f,.35f,.20f),go.layer);
             foreach(string path in new[]{"[walkable]","[items]","[camera dampening]"})
             {
@@ -121,6 +121,7 @@ namespace RearrangedS060
                 var existing=surface.GetComponentsInChildren<Collider>(true).FirstOrDefault();if(existing==null)continue;
                 var extension=new GameObject("[XV HTV "+path+" extension]");added.Add(extension);extension.transform.SetParent(surface,false);extension.transform.SetPositionAndRotation(car.transform.position,car.transform.rotation);
                 Box(extension.transform,"Extended running plate",new Vector3(0,1.63f,(end-.01f+S060XvHtvPlan.CabFront)/2),new Vector3(2.50f,.06f,end-.01f-S060XvHtvPlan.CabFront),existing.gameObject.layer);
+                Tanks(extension.transform,existing.gameObject.layer);
             }
         }
         private void Relocate(Bogie b,Vector3 position,Quaternion rotation,Vector3? anchor)

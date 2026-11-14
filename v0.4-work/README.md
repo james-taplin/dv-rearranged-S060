@@ -1,7 +1,8 @@
 # Isolated 0.4.5-indev development
 
-Saxon XV HTV sketch with DVCC presentation, separate rear-HP/front-LP compound
-drive and documented native-bogie axle-guidance approximation. See
+Saxon XV HTV sketch using LMS named parts through DVCC, a restored stock cab
+and fixtures, both side tanks, separate rear-HP/front-LP compound drive and a
+documented native-bogie axle-guidance approximation. See
 [XV HTV handover](XvHtv/HANDOVER.md). Local commit/offline build only; James owns
 DV testing. Existing Dryope, Fairlie and 0.3.3 integration are retained.
 

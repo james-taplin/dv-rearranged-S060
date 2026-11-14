@@ -41,12 +41,7 @@ namespace RearrangedS060
             var source=Parts.Body.GetComponentsInChildren<MeshRenderer>(true).First(r=>r.name=="s060_body");
             model=new S060XvHtvModel();var template=model.Build(Parts.Body,source.sharedMaterial,support.FrontShift);
             appearance=S060CarChangerBodywork.AttachPrefab(Parts.Car,Parts.Body,template,"XV HTV sketch DVCC");
-            foreach(var r in Parts.Body.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                if(r.name.IndexOf("buffer",StringComparison.OrdinalIgnoreCase)>=0||r.name.IndexOf("headlight",StringComparison.OrdinalIgnoreCase)>=0)continue;
-                float z=Parts.Car.transform.InverseTransformPoint(r.bounds.center).z;
-                if(r==source||z>S060XvHtvPlan.CabFront+.05f){renderers.Add((r,r.enabled));r.enabled=false;}
-            }
+            renderers.AddRange(S060XvHtvFixtures.HideReplaced(Parts.Body));
             Frames=new[]{appearance.Root.Find("Rear HP fixed engine"),appearance.Root.Find("Front LP fixed engine")};
             var powered=new List<PoweredWheel>();
             for(int group=0;group<2;group++)

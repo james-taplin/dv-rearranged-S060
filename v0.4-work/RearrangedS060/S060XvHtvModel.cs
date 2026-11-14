@@ -26,21 +26,16 @@ namespace RearrangedS060
             Template=Group(prototypeRoot.transform,"XV HTV DVCC template").gameObject;Template.SetActive(false);
             var root=Template.transform;
             // Native cab, doors, backhead and bunker stay at their original datum.
-            var source=body.GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s060_body");
+            var source=S060XvHtvFixtures.NamedParts(body)["s060_body"];
             SamplePaint(source,body.parent);
             Cab(source,body.parent,root);
+            S060XvHtvFixtures.Build(body,root,frontShift,Meshes);
             float end=4.092069f+frontShift;
             var fixedBody=Group(root,"Fixed body");
             Box(fixedBody,"Continuous running plate",new Vector3(-1.25f,1.60f,S060XvHtvPlan.CabFront),new Vector3(1.25f,1.66f,end-.01f));
-            Box(fixedBody,"Water tank below boiler",new Vector3(-1.16f,1.68f,-.80f),new Vector3(1.16f,2.06f,end-1.15f));
+            Box(fixedBody,"Firebox lower cladding",new Vector3(-.74f,1.60f,-1.32f),new Vector3(.74f,2.85f,-.45f));
             Tube(fixedBody,"Boiler barrel two shells",new Vector3(0,S060XvHtvPlan.BoilerY,-1.30f),new Vector3(0,S060XvHtvPlan.BoilerY,end-1.75f),.725f);
-            Tube(fixedBody,"Smokebox",new Vector3(0,S060XvHtvPlan.BoilerY,end-1.75f),new Vector3(0,S060XvHtvPlan.BoilerY,end-.85f),.770f);
-            Tube(fixedBody,"Smokebox door",new Vector3(0,S060XvHtvPlan.BoilerY,end-.86f),new Vector3(0,S060XvHtvPlan.BoilerY,end-.79f),.71f);
-            foreach(float z in new[]{1.3f,4.0f})Tube(fixedBody,"Steam dome",new Vector3(0,3.48f,z),new Vector3(0,4.05f,z),.40f);
-            Box(fixedBody,"Sand box",new Vector3(-.32f,3.49f,end-3.03f),new Vector3(.32f,3.97f,end-2.39f));
-            Tube(fixedBody,"Chimney",new Vector3(0,3.45f,end-1.37f),new Vector3(0,4.22f,end-1.37f),.23f);
-            Box(fixedBody,"Front buffer beam",new Vector3(-1.25f,.92f,end-.20f),new Vector3(1.25f,1.27f,end-.01f));
-            Box(fixedBody,"Rear buffer beam",new Vector3(-1.25f,.92f,-4.05f),new Vector3(1.25f,1.27f,-3.85f));
+            Tube(fixedBody,"Smokebox",new Vector3(0,S060XvHtvPlan.BoilerY,end-1.75f),new Vector3(0,S060XvHtvPlan.BoilerY,end-.17f),.770f);
             foreach(int side in new[]{-1,1})
             {
                 Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.63f,-3.4f),new Vector3(side*.56f+.014f,1.34f,end-.75f));
@@ -180,11 +175,13 @@ namespace RearrangedS060
                 for(int i=0;i<tri.Length;i+=3)
                 {
                     var polygon=new List<(Vector3 p,Vector2 uv)>();
-                    for(int k=0;k<3;k++){int j=tri[i+k];polygon.Add((p[j],uv.Length==p.Length?uv[j]:Vector2.zero));}
+                    for(int k=0;k<3;k++){int j=tri[i+(matrix.determinant<0?(k==0?0:3-k):k)];polygon.Add((p[j],uv.Length==p.Length?uv[j]:Vector2.zero));}
                     var clipped=new List<(Vector3 p,Vector2 uv)>();var last=polygon[2];
                     foreach(var next in polygon)
                     {
-                        float a=S060XvHtvPlan.CabFront-last.p.z,b=S060XvHtvPlan.CabFront-next.p.z;
+                        // Measured native cab wall reaches z=-1.250, beyond
+                        // the window plane (-1.313). Retain the entire wall.
+                        float a=-1.24f-last.p.z,b=-1.24f-next.p.z;
                         if((a>=0)!=(b>=0)){float t=a/(a-b);clipped.Add((Vector3.Lerp(last.p,next.p,t),Vector2.Lerp(last.uv,next.uv,t)));}
                         if(b>=0)clipped.Add(next);last=next;
                     }
@@ -195,7 +192,7 @@ namespace RearrangedS060
                     {
                         var previous=clipped[clipped.Count-1];
                         foreach(var next in clipped)
-                        {float a=previous.p.y-1.58f,b=next.p.y-1.58f;
+                        {float a=previous.p.y-1.21f,b=next.p.y-1.21f;
                             if((a>=0)!=(b>=0)){float t=a/(a-b);upper.Add((Vector3.Lerp(previous.p,next.p,t),Vector2.Lerp(previous.uv,next.uv,t)));}
                             if(b>=0)upper.Add(next);previous=next;}
                     }
