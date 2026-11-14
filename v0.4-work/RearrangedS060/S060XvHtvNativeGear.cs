@@ -28,7 +28,7 @@ namespace RearrangedS060
             owned.Add(mesh);var t=S060XvHtvModel.Group(parent,name);t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=source.GetComponent<Renderer>().sharedMaterials;
         }
-        internal void Wheel(Transform parent,int side,bool main)
+        internal void Wheel(Transform parent,int side,bool main,Transform fixedCrank=null)
         {
             var source=Source(main?"s060_Wheels_01":"s060_Wheels_02");var mesh=source.sharedMesh;
             var ids=S060MeyerClearance.Islands(mesh.vertices,Enumerable.Range(0,mesh.subMeshCount).Select(mesh.GetTriangles).ToArray(),out var bounds);
@@ -43,15 +43,26 @@ namespace RearrangedS060
                 {
                     // Keep journal diameter; extend its axial shank through the
                     // outboard coupling/main-rod bearing planes.
-                    float delta=main?.18f:.16f,sx=(b.size.x+delta)/b.size.x;
+                    float delta=fixedCrank!=null?0:main?.18f:.16f,sx=(b.size.x+delta)/b.size.x;
                     m=Matrix4x4.TRS(new Vector3(b.min.x*(1-sx),NativeThrow-S060XvHtvPlan.Crank,0),Quaternion.identity,new Vector3(sx,1,1));
                 }
                 else if(b.min.x>1.06f)m=Matrix4x4.Translate(Vector3.right*.18f)*Matrix4x4.Scale(new Vector3(1,crank,crank));
                 else if(b.min.x>.82f&&b.min.y<-.25f)m=Matrix4x4.Scale(new Vector3(1,crank,crank));
+                if(fixedCrank!=null&&b.size.y<1f)
+                {
+                    // Place the crank web outside the wheel's steering sweep,
+                    // keeping its journal across the existing 1.08 m rod plane.
+                    if(b.min.x<.1f)m=Matrix4x4.Scale(new Vector3(1.04f/b.max.x,radial,radial));
+                    else m=Matrix4x4.Translate(Vector3.right*.16f)*m;
+                }
                 maps[i]=mirror*phase*m;
             }
-            Draw(parent,"Native S060 driver",Map(mesh,j=>maps[ids[j]],"XV HTV fitted "+mesh.name),source);
-            var pin=S060XvHtvModel.Group(parent,"Native crank pin");pin.localPosition=new Vector3(side*(main?S060XvHtvPlan.RodX:S060XvHtvPlan.CouplingX),0,S060XvHtvPlan.Crank);
+            // The native forging is already split into wheel, crank web,
+            // journals and shaft islands. Only the wheel rides the hollow axle.
+            bool WheelIsland(int j)=>bounds[ids[j]].size.y>1f;
+            Draw(parent,"Native S060 driver",Map(mesh,j=>maps[ids[j]],"XV HTV fitted "+mesh.name,include:fixedCrank==null?null:(Func<int,bool>)WheelIsland),source);
+            if(fixedCrank!=null)Draw(fixedCrank,"Native fixed crank and shaft",Map(mesh,j=>maps[ids[j]],"XV HTV native fixed drive",include:j=>!WheelIsland(j)),source);
+            var pin=S060XvHtvModel.Group(fixedCrank??parent,"Native crank pin");pin.localPosition=new Vector3(side*(main?S060XvHtvPlan.RodX:S060XvHtvPlan.CouplingX),0,S060XvHtvPlan.Crank);
             if(main)
             {
                 // Centre of the measured native return-crank end journal.
@@ -106,11 +117,11 @@ namespace RearrangedS060
         }
         // Preserve referenced native vertices, material slots, UVs, hard normals
         // and reflected winding. Original/shared meshes are never edited.
-        private static Mesh Map(Mesh source,Func<int,Matrix4x4> matrix,string name,Func<Vector3,Vector3> finish=null)
+        private static Mesh Map(Mesh source,Func<int,Matrix4x4> matrix,string name,Func<Vector3,Vector3> finish=null,Func<int,bool> include=null)
         {
             if(!source.isReadable)throw new InvalidOperationException("Readable native gear required: "+source.name);
             var v=source.vertices;var n=source.normals;var uv=source.uv;
-            var indices=source.triangles.Distinct().OrderBy(i=>i).ToArray();var lookup=new Dictionary<int,int>();
+            var indices=source.triangles.Where(j=>include==null||include(j)).Distinct().OrderBy(i=>i).ToArray();var lookup=new Dictionary<int,int>();
             var positions=new Vector3[indices.Length];var normals=new Vector3[indices.Length];var coords=new Vector2[indices.Length];
             for(int i=0;i<indices.Length;i++)
             {
@@ -120,7 +131,9 @@ namespace RearrangedS060
             var result=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32,vertices=positions,normals=normals,uv=coords,subMeshCount=source.subMeshCount};
             for(int sub=0;sub<source.subMeshCount;sub++)
             {
-                var input=source.GetTriangles(sub);var output=input.Select(j=>lookup[j]).ToArray();
+                var all=source.GetTriangles(sub);var selected=new List<int>();
+                for(int i=0;i<all.Length;i+=3)if(include==null||include(all[i])){selected.Add(all[i]);selected.Add(all[i+1]);selected.Add(all[i+2]);}
+                var input=selected.ToArray();var output=input.Select(j=>lookup[j]).ToArray();
                 for(int i=0;i<input.Length;i+=3)if(matrix(input[i]).determinant<0){int swap=output[i+1];output[i+1]=output[i+2];output[i+2]=swap;}
                 result.SetTriangles(output,sub);
             }

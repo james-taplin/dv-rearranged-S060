@@ -1,6 +1,75 @@
 # Saxon XV HTV sketch — 0.4.5-indev
 
-## Current: front equipment, 2.5x bunker and step-free side panels
+## Current: track-driven hollow axles and fixed end cranks
+
+14 November 2026. James authorized track-driven axle steering with separate
+fixed drive cranks and hollow wheel-carrying axles, retaining native guidance.
+This extends `a8c1f72` on `codex/fairlie-0.4`, still 0.4.5-indev. Offline validation
+and local commit only; no install, push or DV launch.
+
+- Inspected the installed `Bogie`, `PointSetTraveller`, `EquiPointSet`, rail
+  connections and origin implementation. Native guidance remains bogie-level.
+  `S060XvHtvGuidance` samples the native kinked point set at each movable axle's
+  own longitudinal plane, including reverse track orientation and connected
+  sections whose point ordering reverses. It uses a private reusable traveller;
+  it never advances a native traveller, switches a junction or applies forces.
+  Origin offsets are combined before conversion to float coordinates. Sampling
+  is bounded to four plane-intersection passes, an 8 m correction distance and
+  16 connected sections; unavailable routes return neutral presentation.
+- End wheelsets 1 and 6 now steer from their own sampled tangent, rather than
+  their carrier bogie's yaw. Existing presentation limits remain +/-2 degrees
+  yaw and +/-37 mm lateral play. Axles 3/4 sample lateral position with +/-26 mm
+  play and remain parallel to the frame; middle driving axles 2/5 stay fixed.
+  There are no new physical bogies, joints, contact owners or force paths.
+- Reuse the native `s060_Wheels_02` disconnected islands: wheel forging on the
+  swivelling carrier; crank web, journals, centre cap and inner shaft on a
+  separately rotating fixed-axis drive. Each source triangle belongs to exactly
+  one alias. Crank webs move 160 mm outward for steering clearance; journals
+  still cross the existing 1.08 m coupling-rod plane. Main-rod plane remains
+  1.20 m. Rods attach to fixed outer cranks and retain native profiles/UVs.
+  Hollow tubes have a 130 mm bore radius and 150 mm outside radius, a schematic
+  allowance checked against the native inner shaft over the bounded motion.
+  These dimensions are sketch fits, not archival bearing measurements.
+- Native guidance/adhesion, HP/LP phase, compound calibration, quartering, wheel
+  radius, stroke, bunker, stores and mass are unchanged. This is a more faithful
+  moving mechanism, still without hollow-shaft/Cardan force or flange-contact
+  simulation. On the synthetic 170 m arc, end tangent yaw is about +/-1.871
+  degrees. The native two-carrier chord asks for about 45.9 mm end displacement,
+  clamped to 37 mm; inner displacement also clamps to 26 mm. Do not claim exact
+  six-wheelset rail alignment or historical minimum-radius acceptance from it.
+
+Baseline evidence is the preceding exact `a8c1f72` candidate, 14,190 checks /
+774 poses at `build/xvhtv/offline-20261114-134941`. The revised candidate passes
+**19,106 checks / 790 poses**, zero compiler warnings/errors; SHA256
+`8B948E5C06892C0E60CDC60ABB82C999F5C2274909C45C3B93C797114FF8779D`.
+Candidate: `build/xvhtv/steering-revision/runtime/RearrangedS060.dll`.
+Evidence: `build/xvhtv/offline-20261114-173615`, including `track-guidance.csv`,
+both end steering cutaways and whole-loco renders, visually reviewed. Cutaways
+hide the body for inspection and use poses sampled from the native 170 m fixture.
+The 16 native point-set poses cover straight, both curve directions, a tighter
+90 m curve, an S curve, reversed point ordering, a translated/rotated origin,
+and connected reversed sections. The 774 full-cycle poses retain frame/window,
+wheel/stroke, source preservation, paint/explosion/restore and existing LMS/DVCC
+checks, adding fixed-crank invariance, hollow-bore clearance and coupling eyes.
+
+Fixture corrections: native WorldMover exposes an origin property, not a field;
+the managed OriginShift backing value is temporarily used/restored offline.
+Reflection must explicitly supply the traveller constructor's optional bool.
+The main axle's 1.20 m main-rod marker is not its 1.08 m coupling-rod plane.
+Corrected those fixture assumptions rather than changing production to match.
+The production authoring correction moved fixed crank webs outside the steering
+wheel envelope; the final exact DLL was then validated as above.
+
+An immutable `a8c1f72` source snapshot plus current `S060XvHtv*.cs` excludes all
+concurrent Fairlie/exhaust work. Source/build receipts are under
+`build/xvhtv/steering-revision`; native assets/binaries remain private and ignored.
+Earlier engine/group/oiling/selection evidence retains its own provenance.
+James owns game acceptance after a separate install request: observe both end
+axles in left/right curves and reverse, turnout transitions, origin shifts,
+derail/rerail and stock restoration. Offline checks do not establish gameplay
+rail dynamics or safe curve speed.
+
+## Previous: front equipment, 2.5x bunker and step-free side panels
 
 14 November 2026. James requested compressor/ancillary equipment in the front
 gap, a bunker 2.5 times its previous length with corresponding coal geometry
@@ -294,17 +363,21 @@ historical 70 km/h is a reference operating limit, not an artificial speed clamp
 ## Axle-guidance approximation
 
 Visible engine frames/cylinder blocks are rigidly fixed to one body. Two native
-track-following bogies carry the six physical contacts and guide the car. They
-are an implementation approximation, not simulated Klien–Lindner hollow axles.
-Visual end axles can yaw up to two degrees and shift at most 37 mm; inner axles
-can shift 26 mm, with middle driving axles fixed laterally. Rods follow their
-actual visual pins. No hollow-shaft restoring-force or flange-contact solver,
+track-following bogies guide the car, with six driven-axle counts distributed
+between the existing traction groups. This physical guidance remains an
+approximation of the Klien–Lindner mechanism.
+Visual end axles sample their own rail tangent/position, yaw up to two degrees
+and shift at most 37 mm; inner axles can shift 26 mm, with middle driving axles
+fixed laterally. End wheels/hollow tubes steer separately from fixed drive
+shafts and crank webs; rods follow those fixed crank pins. No hollow-shaft
+restoring-force or flange-contact solver,
 wear, tyre-induced rephasing or historical maintenance simulation was added.
 
 The period reference gives 26 mm inner play, while the supplied secondary text
 says 28 mm. This sketch follows the period reference. Its historical 170 m
 minimum curve does not establish safe passage through DV's tighter curves.
-Synthetic yaw checks establish bounded presentation only. Native braking and
+Native point-set curve fixtures and synthetic motion checks establish bounded
+presentation only. Native braking and
 wheel-slide indications remain car-wide, as in the existing powered-group system.
 
 ## Build and evidence

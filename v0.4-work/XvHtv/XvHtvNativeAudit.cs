@@ -18,6 +18,7 @@ public static class XvHtvNativeAudit
     const BindingFlags All=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
     static int checks,poses;
     static readonly List<Object> owned=new List<Object>();
+    static readonly Vector2[][] curvePoses={new Vector2[3],new Vector2[3]};
     static void Check(bool value,string message){if(!value)throw new Exception(message);checks++;}
     static object Call(object o,string method,params object[] args)=>o.GetType().GetMethods(All).Single(m=>m.Name==method&&m.GetParameters().Length==args.Length).Invoke(o,args);
     static void Set(object o,string field,object value){var f=o.GetType().GetField(field,All)??o.GetType().GetField("<"+field+">k__BackingField",All);if(f!=null)f.SetValue(o,value);else o.GetType().GetProperty(field,All).GetSetMethod(true).Invoke(o,new[]{value});}
@@ -29,7 +30,7 @@ public static class XvHtvNativeAudit
     [Serializable] class PlantComponent{public string kind,identity;public PlantField[] fields;}
     [Serializable] class BufferDatum{public string name;public Vector3 position,minimum,maximum;public Quaternion rotation;public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;}
     [Serializable] class PlantData{public PlantComponent[] components;public BufferDatum[] buffers;}
-    [Serializable] class Report{public bool passed;public int checks,poses;public string runtimeSha256,error,lmsSha256;public bool actualDvcc=true,actualLms=true,gameplay=false;public string limits="Inactive native car, installed LMS LOD0/LOD1 splitter and actual DVCC, exact production mesh/motion; synthetic carrier yaw. No rail dynamics, full game conversion, audible or gameplay acceptance.";}
+    [Serializable] class Report{public bool passed;public int checks,poses;public string runtimeSha256,error,lmsSha256;public bool actualDvcc=true,actualLms=true,gameplay=false;public string limits="Inactive native car, installed LMS LOD0/LOD1 splitter and actual DVCC, exact production mesh/motion; native point-set sampling on synthetic straight, curve, reverse and connected-section fixtures. No rail dynamics, full game conversion, audible or gameplay acceptance.";}
     public static void Run()
     {
         var output=Environment.GetEnvironmentVariable("XVHTV_OUTPUT");Directory.CreateDirectory(output);var runtime=Environment.GetEnvironmentVariable("XVHTV_RUNTIME");var report=new Report{runtimeSha256=Hash(runtime)};
@@ -126,6 +127,7 @@ public static class XvHtvNativeAudit
             Check(root!=null&&root.IsChildOf(host.transform),"Actual ChangeObject owns the instanced XV HTV");
             var renderers=root.GetComponentsInChildren<Renderer>(true);Check(renderers.Length==templateMeshes.Length,"DVCC instantiates every authored renderer");
             var frames=new[]{root.Find("Rear HP fixed engine"),root.Find("Front LP fixed engine")};
+            GuidanceChecks(mod,game,host,frames,output);
             for(int group=0;group<2;group++)
             {
                 var frame=frames[group];var home=frame.localToWorldMatrix;var motion=frame.gameObject.AddComponent(mod.GetType("RearrangedS060.S060XvHtvMotion",true));
@@ -133,12 +135,28 @@ public static class XvHtvNativeAudit
                 var wheelZ=Enumerable.Range(0,3).Select(i=>frame.Find("Moving/Axle "+i).localPosition.z).ToArray();
                 int outer=group==0?0:2;
                 var window=frame.Find("Fixed").GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("Klien Lindner outside frame ")).Select(f=>f.sharedMesh.bounds).ToArray();
-                var journals=new[]{-1,1}.Select(side=>frame.Find("Moving/Axle "+outer+"/Wheel "+side+"/Native S060 driver")).Select(t=>new{part=t,points=t.GetComponent<MeshFilter>().sharedMesh.vertices.Where(v=>Mathf.Abs(v.x)>.96f).ToArray()}).ToArray();
+                var fixedDrive=frame.Find("Moving/Fixed drive "+outer);var driveHome=fixedDrive.localToWorldMatrix;
+                var journals=new[]{-1,1}.Select(side=>fixedDrive.Find("Crank "+side+"/Native fixed crank and shaft")).Select(t=>new{part=t,points=t.GetComponent<MeshFilter>().sharedMesh.vertices.Where(v=>Mathf.Abs(v.x)>.96f).ToArray()}).ToArray();
+                Check(frame.Find("Moving/Axle "+outer+"/Hollow axle tube")!=null,"End wheels have a separate hollow axle tube");
+                foreach(int side in new[]{-1,1})
+                {
+                    var wheel=frame.Find("Moving/Axle "+outer+"/Wheel "+side+"/Native S060 driver").GetComponent<MeshFilter>().sharedMesh;
+                    var crank=fixedDrive.Find("Crank "+side+"/Native fixed crank and shaft").GetComponent<MeshFilter>().sharedMesh;
+                    var donor=body.GetComponentsInChildren<MeshFilter>(true).First(f=>f.sharedMesh.name=="s060_Wheels_02").sharedMesh;
+                    Check(wheel.triangles.Length+crank.triangles.Length==donor.triangles.Length,"Native wheel and fixed crank partition covers the donor exactly once");
+                    Check(wheel.vertices.All(p=>Mathf.Abs(p.x)<.84f)&&crank.vertices.Any(p=>Mathf.Abs(p.x)>1.08f),"Native end crank web/journal are separated from swivelling wheel forging");
+                    Check(crank.vertices.Where(p=>new Vector2(p.y,p.z).magnitude>.15f).All(p=>Mathf.Abs(p.x)>.98f),"Fixed crank webs lie outboard of the steering wheel envelope");
+                }
                 Check(Mathf.Abs(wheelZ[2]-wheelZ[0]-3.30f)<.0001f,"Three coupled axles have authored 1.65 m spacing");
                 foreach(float yaw in new[]{-2f,0f,2f})for(int phase=0;phase<=128;phase++)
                 {
-                    float turns=phase/128f;Call(motion,"ApplyPose",turns,yaw,.15f);poses++;
+                    float turns=phase/128f;Call(motion,"ApplyPose",turns,Enumerable.Repeat(new Vector2(.15f,yaw),3).ToArray());poses++;
                     Check(frame.localToWorldMatrix==home,"Duplex frame stays rigid under synthetic carrier yaw");
+                    Check(fixedDrive.localToWorldMatrix==driveHome,"End drive shaft bearings stay fixed while hollow wheelset steers");
+                    bool hollowClear=true;
+                    foreach(float x in new[]{-.70f,.70f})for(int angle=0;angle<32;angle++)
+                    {float a=angle*Mathf.PI/16;var p=frame.Find("Moving/Axle "+outer).InverseTransformPoint(fixedDrive.TransformPoint(new Vector3(x,.09891f*.7f/.70662403f*Mathf.Cos(a),.09891f*.7f/.70662403f*Mathf.Sin(a))));if(new Vector2(p.y,p.z).magnitude>=.13f)hollowClear=false;}
+                    Check(hollowClear,"Native inner shaft clears the hollow bore throughout bounded steering and sideplay");
                     bool clear=true;
                     foreach(var sample in journals)foreach(var point in sample.points)
                     {var p=frame.InverseTransformPoint(sample.part.TransformPoint(point));if(window.Any(b=>b.Contains(p)))clear=false;}
@@ -151,6 +169,14 @@ public static class XvHtvNativeAudit
                     foreach(int side in new[]{-1,1})
                     {
                         var moving=frame.Find("Moving");var rod=moving.Find("Main rod "+side);var cross=moving.Find("Crosshead "+side);
+                        for(int link=0;link<2;link++)
+                        {
+                            // The middle journal carries two rod planes: its
+                            // main-rod marker is at 1.20 m, coupling at 1.08 m.
+                            Vector3 Pin(int a)=>(a==outer?fixedDrive.Find("Crank "+side):moving.Find("Axle "+a+"/Wheel "+side)).TransformPoint(new Vector3(side*1.08f,0,.315f));
+                            var coupling=moving.Find("Coupling rod "+side+" "+link+"/Native coupling rod");
+                            Check((coupling.TransformPoint(Vector3.back*.5f)-Pin(link)).sqrMagnitude<.00000001f&&(coupling.TransformPoint(Vector3.forward*.5f)-Pin(link+1)).sqrMagnitude<.00000001f,"Coupling rod eyes follow fixed outer crank pins, independently of wheelset steering");
+                        }
                         Check(Mathf.Abs(rod.localScale.z-2.70f)<.00001f,"Main rod retains its actual fixed pin length");
                         Check(Mathf.Abs(cross.localPosition.y-.70f)<.00001f,"Native-stroke crosshead remains on cylinder axis");
                         Check(group==0?cross.localPosition.z+.10f<1.80f:cross.localPosition.z-.10f>3.30f,"Moving crosshead clears cylinder cover");
@@ -160,11 +186,11 @@ public static class XvHtvNativeAudit
                         Check((eyeA-nativePin).sqrMagnitude<.00000001f&&(eyeB-cross.localPosition).sqrMagnitude<.00000001f,"Both native rod eyes follow the calibrated crank and crosshead without changing length");
                     }
                 }
-                Call(motion,"ApplyPose",0f,0f,0f);float p0=frame.Find("Moving/Crosshead 1").localPosition.z;
-                Call(motion,"ApplyPose",.5f,0f,0f);float p1=frame.Find("Moving/Crosshead 1").localPosition.z;
+                Call(motion,"ApplyPose",0f,new Vector2[3]);float p0=frame.Find("Moving/Crosshead 1").localPosition.z;
+                Call(motion,"ApplyPose",.5f,new Vector2[3]);float p1=frame.Find("Moving/Crosshead 1").localPosition.z;
                 Check(Mathf.Abs(Mathf.Abs(p1-p0)-.630f)<.00001f,"Actual animated piston stroke is 630 mm");
                 var tyre=frame.Find("Moving/Axle 1/Wheel 1/Native S060 driver").GetComponent<MeshFilter>().sharedMesh;
-                Call(motion,"ApplyPose",.25f,0f,0f);
+                Call(motion,"ApplyPose",.25f,new Vector2[3]);
                 var pin=frame.InverseTransformPoint(frame.Find("Moving/Axle 1/Wheel 1").TransformPoint(new Vector3(1.08f,0,.315f)));
                 Check(Mathf.Abs(pin.y-(.7f-.315f))<.00001f,"Positive native crank RPM rotates the front pin downward for forward rolling");
                 float tread=tyre.vertices.Where(v=>v.x>.7375f&&v.x<.8025f).Max(v=>new Vector2(v.y,v.z).magnitude);
@@ -225,6 +251,97 @@ public static class XvHtvNativeAudit
         }
         EditorApplication.Exit(report.passed?0:1);
     }
+    static void GuidanceChecks(Assembly mod,Assembly game,GameObject host,Transform[] frames,string output)
+    {
+        var bogieType=game.GetType("Bogie",true);var trackType=bogieType.GetField("track",All).FieldType;
+        var travellerType=bogieType.GetField("traveller",All).FieldType;var setType=travellerType.GetField("pointSet").FieldType;
+        var pointType=setType.GetField("points").FieldType.GetElementType();var positionType=pointType.GetField("position").FieldType;
+        var branchType=trackType.GetField("inBranch").FieldType;
+        // WorldMover forwards a read-only property to this native backing
+        // value. Change only the inactive fixture's managed origin, not Burst.
+        var worldMove=Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(game.Location),"DV.OriginShiftInfo.dll")).GetType("DV.OriginShift.OriginShift",true).GetField("_currentMove",All);
+        var oldMove=(Vector3)worldMove.GetValue(null);var homePosition=host.transform.position;var homeRotation=host.transform.rotation;
+        var fixture=new GameObject("inactive native guidance fixtures");fixture.SetActive(false);fixture.transform.SetParent(host.transform,false);
+        var rows=new List<string>{"case,group,axle,rawLateralM,rawYawDeg,displayLateralM,displayYawDeg"};
+        Tuple<Component,object,Array> Track(Vector3[] positions,Vector3[] tangents,bool reverse)
+        {
+            var t=Child(fixture.transform,"track "+fixture.transform.childCount).gameObject.AddComponent(trackType);
+            var points=Array.CreateInstance(pointType,positions.Length);
+            for(int i=0;i<positions.Length;i++)
+            {
+                int j=reverse?positions.Length-1-i:i;var position=Activator.CreateInstance(positionType,new object[]{positions[j]});
+                points.SetValue(Activator.CreateInstance(pointType,new object[]{position,tangents[j]*(reverse?-1:1),host.transform.up,i}),i);
+            }
+            var set=Activator.CreateInstance(setType);Set(set,"points",points);Call(set,"RecalculateSpans");Set(t,"pointSet",set);
+            return Tuple.Create(t,set,points);
+        }
+        object Branch(Component track,bool first){var b=FormatterServices.GetUninitializedObject(branchType);Set(b,"track",track);Set(b,"first",first);return b;}
+        Component Carrier(Tuple<Component,object,Array> track,int index,int direction)
+        {
+            var b=Child(fixture.transform,"carrier "+fixture.transform.childCount).gameObject.AddComponent(bogieType);
+            var traveller=Activator.CreateInstance(travellerType,new object[]{track.Item2,false});var point=track.Item3.GetValue(index);
+            Call(traveller,"MoveToSpan",(double)pointType.GetField("span").GetValue(point));Set(b,"track",track.Item1);Set(b,"traveller",traveller);Set(b,"trackDirection",direction);
+            // Deliberately different from the rail tangent: steering must use
+            // the actual axle's rail sample rather than this carrier rotation.
+            b.transform.position=(Vector3)ConvertPosition(pointType.GetField("position").GetValue(point),positionType)+(Vector3)worldMove.GetValue(null);
+            b.transform.rotation=host.transform.rotation*Quaternion.Euler(0,17,0);return b;
+        }
+        try
+        {
+            foreach(string label in new[]{"straight","left170","right170","left90","sCurve","reverse170","originShift170","connectedReversedSection"})
+            {
+                bool reversed=label=="reverse170",connected=label=="connectedReversedSection";
+                float radius=label=="straight"||connected?0:label=="left90"?90:label=="right170"?-170:170;
+                bool sCurve=label=="sCurve";
+                var move=label=="originShift170"?new Vector3(-12000,70,13000):Vector3.zero;worldMove.SetValue(null,move);
+                host.transform.SetPositionAndRotation(label=="originShift170"?new Vector3(43,2,-17):Vector3.zero,label=="originShift170"?Quaternion.Euler(0,41,0):Quaternion.identity);
+                Vector2 Curve(float z)
+                {
+                    float q=z-2.55f;if(sCurve)return new Vector2(.018f*Mathf.Sin(q/2),Mathf.Atan(.009f*Mathf.Cos(q/2))*Mathf.Rad2Deg);
+                    if(radius==0)return Vector2.zero;
+                    double r=Math.Abs(radius),root=Math.Sqrt(r*r-q*q);return new Vector2((float)((Math.Sqrt(r*r-3.9*3.9)-root)*Math.Sign(radius)),(float)(Math.Atan(q/root)*Math.Sign(radius)*180/Math.PI));
+                }
+                var positions=new Vector3[321];var tangents=new Vector3[321];
+                for(int i=0;i<positions.Length;i++)
+                {float z=-21.35f+i*.15f;var c=Curve(z);positions[i]=host.transform.TransformPoint(new Vector3(c.x,0,z))-move;tangents[i]=host.transform.TransformDirection(Quaternion.Euler(0,c.y,0)*Vector3.forward);}
+                var full=Track(positions,tangents,reversed);
+                for(int group=0;group<2;group++)
+                {
+                    int sourceIndex=group==0?133:185;var source=full;int index=reversed?320-sourceIndex:sourceIndex,direction=reversed?-1:1;
+                    if(connected)
+                    {
+                        int split=sourceIndex+(group==0?-5:5);var a=Track(positions.Take(split+1).ToArray(),tangents.Take(split+1).ToArray(),false);
+                        var b=Track(positions.Skip(split).ToArray(),tangents.Skip(split).ToArray(),true);
+                        Set(a.Item1,"outBranch",Branch(b.Item1,false));Set(b.Item1,"outBranch",Branch(a.Item1,false));
+                        source=sourceIndex<=split?a:b;index=sourceIndex<=split?sourceIndex:320-sourceIndex;direction=sourceIndex<=split?1:-1;
+                    }
+                    var carrier=Carrier(source,index,direction);var traveller=bogieType.GetField("traveller",All).GetValue(carrier);double span=(double)travellerType.GetProperty("Span").GetValue(traveller);
+                    var frame=frames[group];var frameHome=frame.localToWorldMatrix;var motion=frame.gameObject.AddComponent(mod.GetType("RearrangedS060.S060XvHtvMotion",true));
+                    var sampler=Activator.CreateInstance(mod.GetType("RearrangedS060.S060XvHtvGuidance",true));Call(motion,"Bind",frame,host.transform,carrier,null,group);
+                    Call(motion,"ApplyTrackPose",.125f);poses++;
+                    for(int axle=0;axle<3;axle++)
+                    {
+                        float z=(group==0?-1.35f:6.45f)+(axle-1)*1.65f;var args=new object[]{carrier,frame,z,null};
+                        Check((bool)sampler.GetType().GetMethod("Sample",All).Invoke(sampler,args),"Native point-set axle sample succeeds: "+label);var raw=(Vector2)args[3];var expected=Curve(z);
+                        Check(Mathf.Abs(raw.x-expected.x)<.0015f&&Mathf.Abs(Mathf.DeltaAngle(raw.y,expected.y))<.003f,"Axle sample matches independent analytic rail position and tangent: "+label);
+                        var displayed=frame.Find("Moving/Axle "+axle);bool outer=group==0&&axle==0||group==1&&axle==2;float play=axle==1?0:outer?.037f:.026f;
+                        Check(Mathf.Abs(displayed.localPosition.x-Mathf.Clamp(expected.x,-play,play))<.0015f,"Track-driven lateral displacement respects axle play: "+label);
+                        Check(Mathf.Abs(Mathf.DeltaAngle(displayed.localEulerAngles.y,outer?Mathf.Clamp(expected.y,-2,2):0))<.003f,"Only hollow end wheelsets steer to their own rail tangent: "+label);
+                        if(label=="left170")curvePoses[group][axle]=raw;
+                        rows.Add(label+","+group+","+axle+","+raw.x+","+raw.y+","+displayed.localPosition.x+","+Mathf.DeltaAngle(0,displayed.localEulerAngles.y));
+                    }
+                    Check(frame.localToWorldMatrix==frameHome,"Track sampling leaves engine frame rigid");
+                    Check((double)travellerType.GetProperty("Span").GetValue(traveller)==span&&ReferenceEquals(bogieType.GetField("track",All).GetValue(carrier),source.Item1),"Sampling never advances native traveller or changes track ownership");
+                    Set(carrier,"track",null);Call(motion,"ApplyTrackPose",.125f);
+                    Check(Enumerable.Range(0,3).All(a=>Mathf.Abs(frame.Find("Moving/Axle "+a).localPosition.x)<.00001f&&Quaternion.Angle(frame.Find("Moving/Axle "+a).localRotation,Quaternion.identity)<.001f),"Unavailable track returns presentation to neutral");
+                    Call(motion,"ApplyPose",0f,new Vector2[3]);Object.DestroyImmediate(motion);
+                }
+            }
+            File.WriteAllLines(Path.Combine(output,"track-guidance.csv"),rows);
+        }
+        finally{worldMove.SetValue(null,oldMove);host.transform.SetPositionAndRotation(homePosition,homeRotation);Object.DestroyImmediate(fixture);}
+    }
+    static object ConvertPosition(object position,Type type)=>type.GetMethods(All).Single(m=>(m.Name=="op_Explicit"||m.Name=="op_Implicit")&&m.ReturnType==typeof(Vector3)&&m.GetParameters().Length==1&&m.GetParameters()[0].ParameterType==type).Invoke(null,new[]{position});
     static void CollisionChecks(Assembly mod,Component car,GameObject template,float shift)
     {
         var root=car.transform;var collision=Child(root,"[collision]");collision.gameObject.AddComponent<BoxCollider>();
@@ -431,10 +548,17 @@ public static class XvHtvNativeAudit
         var cameraObject=new GameObject("preview camera");owned.Add(cameraObject);var camera=cameraObject.AddComponent<Camera>();camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.85f,.86f,.88f);camera.orthographic=true;camera.orthographicSize=4.6f;
         var rt=new RenderTexture(1600,900,24);owned.Add(rt);camera.targetTexture=rt;
         var image=new Texture2D(1600,900,TextureFormat.RGB24,false);owned.Add(image);
-        foreach(var view in new[]{("xv-htv-sketch.png",new Vector3(21,8,13)),("xv-htv-left.png",new Vector3(-21,7,10)),("xv-htv-side.png",new Vector3(25,2,0)),("xv-htv-lp-close.png",new Vector3(8,2,2)),("xv-htv-hp-close.png",new Vector3(8,2,-2)),("xv-htv-front-equipment.png",new Vector3(2,.4f,5)),("xv-htv-bunker-close.png",new Vector3(7,4,-7))})
+        foreach(var view in new[]{("xv-htv-sketch.png",new Vector3(21,8,13)),("xv-htv-left.png",new Vector3(-21,7,10)),("xv-htv-side.png",new Vector3(25,2,0)),("xv-htv-lp-close.png",new Vector3(8,2,2)),("xv-htv-hp-close.png",new Vector3(8,2,-2)),("xv-htv-front-equipment.png",new Vector3(2,.4f,5)),("xv-htv-bunker-close.png",new Vector3(7,4,-7)),("xv-htv-front-steering.png",new Vector3(2,6,1)),("xv-htv-rear-steering.png",new Vector3(2,6,-1))})
         {
-            bool lp=view.Item1.Contains("lp-close"),hp=view.Item1.Contains("hp-close"),equipment=view.Item1.Contains("front-equipment"),bunkerClose=view.Item1.Contains("bunker-close");camera.orthographicSize=lp||hp||equipment?1.1f:bunkerClose?2.5f:4.9f;
-            var target=lp?new Vector3(.9f,.85f,4.1f):hp?new Vector3(.9f,.85f,1.25f):equipment?new Vector3(0,1.87f,8.44f):bunkerClose?new Vector3(0,2.4f,-4.45f):new Vector3(0,1.9f,2.15f);camera.transform.position=target+view.Item2;camera.transform.LookAt(target);camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
+            bool lp=view.Item1.Contains("lp-close"),hp=view.Item1.Contains("hp-close"),equipment=view.Item1.Contains("front-equipment"),bunkerClose=view.Item1.Contains("bunker-close"),steering=view.Item1.Contains("steering");camera.orthographicSize=steering?1.6f:lp||hp||equipment?1.1f:bunkerClose?2.5f:4.9f;
+            if(steering)
+            {
+                for(int group=0;group<2;group++)
+                {var frame=root.transform.Find(group==0?"Rear HP fixed engine":"Front LP fixed engine");var motion=frame.GetComponents<MonoBehaviour>().Single(b=>b.GetType().Name=="S060XvHtvMotion");Call(motion,"Bind",frame,root.transform,null,null,group);Call(motion,"ApplyPose",.125f,curvePoses[group]);}
+                var selected=root.transform.Find(view.Item1.Contains("front")?"Front LP fixed engine":"Rear HP fixed engine");
+                foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))renderer.enabled=renderer.transform.IsChildOf(selected);
+            }
+            var target=steering?new Vector3(0,.7f,view.Item1.Contains("front")?8.10f:-3.00f):lp?new Vector3(.9f,.85f,4.1f):hp?new Vector3(.9f,.85f,1.25f):equipment?new Vector3(0,1.87f,8.44f):bunkerClose?new Vector3(0,2.4f,-4.45f):new Vector3(0,1.9f,2.15f);camera.transform.position=target+view.Item2;camera.transform.LookAt(target);camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
             if(lp)Trace(camera,root,output);
             image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();File.WriteAllBytes(Path.Combine(output,view.Item1),image.EncodeToPNG());RenderTexture.active=old;
         }

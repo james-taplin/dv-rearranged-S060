@@ -108,10 +108,17 @@ namespace RearrangedS060
             for(int axle=0;axle<3;axle++)
             {
                 var steering=Group(moving,"Axle "+axle);steering.localPosition=new Vector3(0,.70f,S060XvHtvPlan.AxleZ(group,axle));
+                bool outer=(group==0&&axle==0)||(group==1&&axle==2);Transform drive=null;
+                if(outer)
+                {
+                    drive=Group(moving,"Fixed drive "+axle);drive.localPosition=steering.localPosition;
+                    // Hollow wheel-carrying tube around the native inner shaft.
+                    Ring(steering,"Hollow axle tube",0,1.40f,.130f,.150f);
+                }
                 foreach(int side in new[]{-1,1})
                 {
                     var wheel=Group(steering,"Wheel "+side);
-                    gear.Wheel(wheel,side,axle==1);
+                    gear.Wheel(wheel,side,axle==1,drive==null?null:Group(drive,"Crank "+side));
                 }
             }
         }
