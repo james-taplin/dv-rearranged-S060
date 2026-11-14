@@ -109,6 +109,7 @@ public static class XvHtvNativeAudit
             }
             Check(Mathf.Abs(refill.transform.lossyScale.z-2.5f)<.0001f,"Finite supply/refill area follows enlarged coal geometry");
             var template=(GameObject)Call(model,"Build",body,normal,shift);
+            RunningGearClearanceChecks(template.transform);
             BodyChecks(template,body);
             CollisionChecks(mod,car,template,shift);
             Check(template.activeSelf&&!template.activeInHierarchy,"Runtime template stays hidden while its DVCC clone can activate");
@@ -342,6 +343,27 @@ public static class XvHtvNativeAudit
         finally{worldMove.SetValue(null,oldMove);host.transform.SetPositionAndRotation(homePosition,homeRotation);Object.DestroyImmediate(fixture);}
     }
     static object ConvertPosition(object position,Type type)=>type.GetMethods(All).Single(m=>(m.Name=="op_Explicit"||m.Name=="op_Implicit")&&m.ReturnType==typeof(Vector3)&&m.GetParameters().Length==1&&m.GetParameters()[0].ParameterType==type).Invoke(null,new[]{position});
+    static void RunningGearClearanceChecks(Transform template)
+    {
+        foreach(string name in new[]{"Rear HP fixed engine","Front LP fixed engine"})
+        {
+            var frame=template.Find(name);var meshes=frame.GetComponentsInChildren<MeshFilter>(true);var wheels=meshes.Where(f=>f.name=="Native S060 driver").ToArray();
+            // Exact fitted native geometry over a complete wheel revolution.
+            // Steering is yaw-only, so it cannot increase this vertical sweep.
+            float radius=wheels.Max(f=>f.sharedMesh.vertices.Max(p=>new Vector2(p.y,p.z).magnitude));float top=.70f+radius;
+            foreach(var spring in meshes.Where(f=>f.name.StartsWith("Leaf spring ")))
+                Check(spring.sharedMesh.bounds.min.y>top+.015f&&spring.sharedMesh.bounds.max.y<1.60f,"Spring block clears the complete native flange sweep and stays below the deck");
+            foreach(var stay in meshes.Where(f=>f.name=="Oil shelf stay"))
+                Check(stay.sharedMesh.bounds.min.y>top+.015f,"Servicing stay clears the complete native flange sweep");
+            // Use the separated end-wheel forging, excluding the fixed inner
+            // shaft that intentionally passes through its bearing boxes.
+            var end=wheels.Where(f=>f.transform.parent.parent.Find("Hollow axle tube")!=null).ToArray();
+            float inner=end.Min(f=>f.sharedMesh.vertices.Min(p=>Mathf.Abs(p.x)));
+            float inward=inner*Mathf.Cos(2*Mathf.Deg2Rad)-radius*Mathf.Sin(2*Mathf.Deg2Rad)-.037f;
+            foreach(var box in meshes.Where(f=>f.name.StartsWith("Axlebox ")))
+            {var b=box.sharedMesh.bounds;Check(Mathf.Max(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))+.010f<inward,"Bearing block clears the conservative wheel sweep at full steering and sideplay");}
+        }
+    }
     static void CollisionChecks(Assembly mod,Component car,GameObject template,float shift)
     {
         var root=car.transform;var collision=Child(root,"[collision]");collision.gameObject.AddComponent<BoxCollider>();

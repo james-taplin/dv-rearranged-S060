@@ -91,12 +91,12 @@ namespace RearrangedS060
                 for(int axle=0;axle<3;axle++)
                 {
                     float z=S060XvHtvPlan.AxleZ(group,axle);
-                    Box(fixedParts,"Axlebox "+side+" "+axle,new Vector3(side*.56f-.09f,.56f,z-.13f),new Vector3(side*.56f+.09f,.84f,z+.13f));
-                    Box(fixedParts,"Leaf spring "+side+" "+axle,new Vector3(side*.56f-.065f,1.01f,z-.39f),new Vector3(side*.56f+.065f,1.09f,z+.39f));
+                    Box(fixedParts,"Axlebox "+side+" "+axle,new Vector3(side*.52f-.09f,.56f,z-.13f),new Vector3(side*.52f+.09f,.84f,z+.13f));
+                    Box(fixedParts,"Leaf spring "+side+" "+axle,new Vector3(side*.56f-.065f,1.50f,z-.39f),new Vector3(side*.56f+.065f,1.58f,z+.39f));
                     if(axle!=1)Box(fixedParts,"Brake shoe "+side+" "+axle,new Vector3(side*.79f-.05f,.48f,z-.81f),new Vector3(side*.79f+.05f,.86f,z-.735f));
                     float seatX=side*1.36f;
                     Box(fixedParts,"Oil shelf "+side+" "+axle,new Vector3(seatX-.09f,1.68f,z-.08f),new Vector3(seatX+.09f,1.72f,z+.08f));
-                    Tube(fixedParts,"Oil shelf stay",new Vector3(side*.56f,1.28f,z),new Vector3(seatX,1.68f,z),.022f,8);
+                    Tube(fixedParts,"Oil shelf stay",new Vector3(side*.56f,1.53f,z),new Vector3(seatX,1.68f,z),.022f,8);
                     var seat=Group(fixedParts,"Oil seat "+side+" "+axle);seat.localPosition=new Vector3(seatX,1.72f,z);
                 }
                 int outer=group==0?0:2;float oz=S060XvHtvPlan.AxleZ(group,outer);

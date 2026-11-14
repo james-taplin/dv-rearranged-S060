@@ -1,6 +1,48 @@
 # Saxon XV HTV sketch — 0.4.5-indev
 
-## Current: track-driven hollow axles and fixed end cranks
+## Current: wheel clearance repaired and animation updated
+
+14 November 2026. James identified broad blocks clipping the wheels in the
+offline steering cutaway. They are the schematic leaf-spring blocks. The lower
+servicing stays also crossed the upper tyre area, and the bearing blocks needed
+more inward clearance for the steering wheelsets. This extends `8064b53` on
+`codex/fairlie-0.4`; no install, push or DV launch.
+
+- Spring blocks move from y=1.01..1.09 to 1.50..1.58 m, above the complete native
+  flange sweep and below the 1.60 m deck underside. Servicing-stay inner ends
+  rise from 1.28 to 1.53 m; the shelves and their oil-seat identities stay fixed.
+- Axlebox centres move inward 40 mm, from +/-0.56 to +/-0.52 m. Their dimensions
+  are retained. This clears a conservative end-wheel envelope with full 37 mm
+  sideplay, 2-degree yaw and a complete wheel revolution.
+- These are render fittings. Native guidance, fixed cranks, rods, hollow axles,
+  phase, contacts, steam/compound calibration, stores and mass are unchanged.
+  No historical suspension drawing or spring-force simulation is claimed.
+
+The added regression fails the original exact `8064b53` DLL at the spring block
+(`build/xvhtv/offline-20261114-202848`). The repaired exact DLL passes **19,142
+checks / 790 poses**, with zero compiler warnings/errors. The 36 new checks
+derive the full-revolution envelope from the actual fitted native wheel meshes:
+spring/stay vertices stay at least 15 mm above it, springs remain below the deck,
+and axleboxes have at least 10 mm conservative inward clearance at full steering.
+Earlier tests did not assert those hardware clearances.
+
+Candidate: `build/xvhtv/spring-clearance/runtime/RearrangedS060.dll`; SHA256
+`6F7BFCD355AE8C82A364EDF96B1BB9E91C2524C69997F2E8B144DEADF54AE1A0`.
+Fresh evidence: `build/xvhtv/offline-20261114-203111`. Both end cutaways were
+reviewed. The immutable `8064b53` source snapshot plus only current XV HTV sources
+and its build receipt are under `build/xvhtv/spring-clearance`; concurrent
+Fairlie/exhaust edits remain excluded.
+
+The requested 12-second front/rear animation is under
+`build/xvhtv/steering-animation/output-clearance`: a fixed S curve with native
+point-set sampling and 170 m minimum radius, actual steering scale, three crank
+revolutions slowed for inspection. Amber shows fixed-axis cranks/shafts, cyan
+the steering hollow tubes and silver the rods. Native source geometry is retained;
+the body is hidden and materials recoloured only in the private render fixture.
+Native assets, videos, frames and private render helpers are ignored build output.
+This is offline mechanism presentation; James retains gameplay acceptance.
+
+## Previous: track-driven hollow axles and fixed end cranks
 
 14 November 2026. James authorized track-driven axle steering with separate
 fixed drive cranks and hollow wheel-carrying axles, retaining native guidance.
