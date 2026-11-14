@@ -2,8 +2,8 @@
   "version": "0.4.5-indev",
   "branch": "codex/fairlie-0.4",
   "baselineCommit": "22e0695",
-  "runtimeSha256": "4132BD69D13F504BDD709DD4B3E043E43E84084771B54D75EB7D98E8369C8166",
-  "modelChecks": 12956,
+  "runtimeSha256": "C8E7F54BBDC8D7FF62D008598E348626DFB2A1BB11894D8F2634D1F0E18D245F",
+  "modelChecks": 14190,
   "modelPoses": 774,
   "nativeGroupChecks": 161,
   "engineSourceChecks": 66591,
@@ -49,36 +49,44 @@
   ],
   "evidence": [
     {
-      "path": "build/xvhtv/offline-20261114-121534/model-validation.json",
-      "sha256": "C75BFE3E6B71ACA74E576E58E5BDEBD8426182F7E060255BDC58633F759FE892"
+      "path": "build/xvhtv/offline-20261114-134941/model-validation.json",
+      "sha256": "CE5928DC05796B28D3105138F5B8F5C808F9B2D6AB7DEABCB7D511286FDE7596"
     },
     {
-      "path": "build/xvhtv/offline-20261114-121534/gear-pick.txt",
+      "path": "build/xvhtv/offline-20261114-134941/gear-pick.txt",
       "sha256": "665148265F7439F98A62006686B047EB39ADA8931C4F859E3DA29E77051AC8F5"
     },
     {
-      "path": "build/xvhtv/offline-20261114-121534/xv-htv-sketch.png",
-      "sha256": "015BBE0053176582734830C1D242F5F7CD8CCA9FEFA5DC381B50AB09D3BCE5D3"
+      "path": "build/xvhtv/offline-20261114-134941/xv-htv-sketch.png",
+      "sha256": "A54D9CEDAEE3D8D3A4FAACB130D3E5E25D39E7DBF90319B7FB59118F53CC71C0"
     },
     {
-      "path": "build/xvhtv/offline-20261114-121534/xv-htv-left.png",
-      "sha256": "25E5ED3AC772AFA79D085C53F2A1BAC81133C936FD870747033383AE9C852613"
+      "path": "build/xvhtv/offline-20261114-134941/xv-htv-left.png",
+      "sha256": "60D53B70EB01C3AA62E475FFD5B0CD96AE074D6E0BE6A3828CAF51D04F5A22C8"
     },
     {
-      "path": "build/xvhtv/offline-20261114-121534/xv-htv-side.png",
-      "sha256": "06A3AD7B5FBE6CCCFF66E3BE039EB47E36BDAC1ED3D7CEFDF0853DAC92D71662"
+      "path": "build/xvhtv/offline-20261114-134941/xv-htv-side.png",
+      "sha256": "2C2D6213F5D977C4AA2119431A9637A4D84C54F218C66B08BF1DABB327B493FC"
     },
     {
-      "path": "build/xvhtv/offline-20261114-121534/xv-htv-lp-close.png",
-      "sha256": "9B79F758A95697C89707031812B4502FB4F7F431E7E9E3ACE702472CC74AFAEB"
+      "path": "build/xvhtv/offline-20261114-134941/xv-htv-lp-close.png",
+      "sha256": "EC702C663FB0CC690194C662EEDC8B39C576A7CADCC3064EF37E893482B58194"
     },
     {
-      "path": "build/xvhtv/offline-20261114-121534/xv-htv-hp-close.png",
-      "sha256": "A94CA9443F25150C52F752D51DA5332E65FCB4E81DF777D413F9C53F5732BD45"
+      "path": "build/xvhtv/offline-20261114-134941/xv-htv-hp-close.png",
+      "sha256": "3DD13E8B1DC3635BF635B0F920FC5C76BBC4D82DDC75A82E0CC56F0A56475311"
     },
     {
-      "path": "build/xvhtv/native-gear/build-receipt.json",
-      "sha256": "09D6CD2C6C0B90A2D770BFFC6034038A343564D91B71BCA86556523707E72B3A"
+      "path": "build/xvhtv/offline-20261114-134941/xv-htv-front-equipment.png",
+      "sha256": "FB4C6EE7BEE406901AC7C8080416557FFD927B39F09FE0FF472F470D26F4C84E"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-134941/xv-htv-bunker-close.png",
+      "sha256": "8F42059DF2665070C16FE24659FF67CBBFE925A77D63500A0BEE7FA682B420D8"
+    },
+    {
+      "path": "build/xvhtv/bunker-revision/build-receipt.json",
+      "sha256": "7745B9A602E75FE245BE2D9D5FF45F856B0933F5C5B6EC1BDEE3D129DB7043A8"
     },
     {
       "path": "build/independent-slip-0.4.5-indev/native-20261114-101310-064/independent-slip-validation.json",
@@ -108,22 +116,26 @@
   "limitations": "Native track-following bogies approximate Klien-Lindner guidance. Inactive native-car and synthetic-input fixtures; final rail force calls intercepted. No DV gameplay, continuous historical boiler-output or full in-game coupled-save acceptance.",
   "repairBaselineCommit": "356fae6",
   "repairBaselineRuntimeSha256": "79087106367D6A9D230333C156C6E26A2776E412CB55D995FFEE880D42B889AB",
-  "retainedEvidenceProvenance": "Compound/boiler/traction calibration and capacities are unchanged from a6dfc4f. Earlier group/engine/oiling/selection evidence retains its original DLL/source provenance. Presentation motion now anchors the eccentric link to the native return crank. Current candidate model/plant/LMS/DVCC, rod alignment, measured journal throw/tread, buffer fitting and tank/cab surfaces were rerun.",
+  "retainedEvidenceProvenance": "Steam/compound solver, boiler settings and driver kinematics are unchanged. Bunker capacity, dry/reference mass, reference longitudinal centre and rear body/fitting geometry are revised. Current exact-DLL native plant/resource mass, coal hierarchy/refill transforms and restore, measured geometry, UV cleanup, collision/surfaces, both-end buffer fitting and LMS/DVCC checks were rerun. Earlier engine/group/oiling/selection evidence retains its original DLL/source provenance.",
   "actualLms": true,
   "lmsSha256": "DEF495DD0A7FC42942424F65367B489024A02E59334E5903A3323B58D609DDC8",
   "baselineModelWithActualLms": "build/xvhtv/offline-20261114-110019/model-validation.json; 8817 old checks passed before repair, lacking cab/tank assertions",
   "repairSources": [
     {
       "path": "RearrangedS060/S060XvHtv.cs",
-      "sha256": "903E16BDEA288F9BEAD386423138427F270EDD50F635BFB0AA0B1B34BE06875C"
+      "sha256": "D6E603D9EC1339C7880D9D25EFDE31EF27A5985630139402516E454B8AE04C7C"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvBunker.cs",
+      "sha256": "248E76192B8EC49CF404D380A85ADE389020B4847B55DB655E6E250B330DF58E"
     },
     {
       "path": "RearrangedS060/S060XvHtvFixtures.cs",
-      "sha256": "4CD2016BBDAECFDF284F764EC47005B247D6212C142F8D1F1BD766EAE775DAAB"
+      "sha256": "633DC273998A9C521715212FA37760DD194AB86A9588EC06A2793812CE8DDBFC"
     },
     {
       "path": "RearrangedS060/S060XvHtvModel.cs",
-      "sha256": "97FB6CE4EE9263ED1EBC92B03F7F954029544E07F2FB9686D5C4DB5C05C6B9CF"
+      "sha256": "70759E249E5D54B13B917C748ACE299BCB4EB0DBF8390BC2D0CE2C46FD0A3599"
     },
     {
       "path": "RearrangedS060/S060XvHtvMotion.cs",
@@ -135,7 +147,7 @@
     },
     {
       "path": "RearrangedS060/S060XvHtvPlan.cs",
-      "sha256": "638EBBF8A61222163CFC702691F253D187F825C822F0CCA8D740AC1DCF160934"
+      "sha256": "1D9C70A28461107648334DD78646B2C5526C4083F6D349869EDFD8E2D4561AF4"
     },
     {
       "path": "RearrangedS060/S060XvHtvPlant.cs",
@@ -143,7 +155,11 @@
     },
     {
       "path": "RearrangedS060/S060XvHtvSupport.cs",
-      "sha256": "CA94393364F02C267252D38D82755D760D2890B038054A048B0B900E088D3DD4"
+      "sha256": "F60E11E3479865CD1F906186C9BCC7D316FCF50CF55CDEE0617D9F8440E779FF"
+    },
+    {
+      "path": "RearrangedS060/S060XvHtvSurface.cs",
+      "sha256": "97BA474FA0C17FCA467E7B5DA2D85DEB3095CE592A8D8012459A580FB58EEA2D"
     }
   ],
   "lmsObjInputs": [
@@ -159,7 +175,7 @@
   "fixtureSources": [
     {
       "path": "XvHtv/XvHtvNativeAudit.cs",
-      "sha256": "13C2D286E63DBA7E457DEAFAB2FDA846502399B56CCC4E6EDDECE2DE7134E803"
+      "sha256": "5AEF7051FF9FD4E0F99B76BA21A1CB71E885E9341C01F24462AFB95EF375BAAD"
     },
     {
       "path": "XvHtv/Test.Offline.ps1",
@@ -167,7 +183,7 @@
     },
     {
       "path": "XvHtv/Prepare.NativePresentation.py",
-      "sha256": "79A59B854E43C0EA613232380B0695A1F70AC0E2D67F6B9A9C4602A5492BBE2D"
+      "sha256": "6EFC6F80D303C6C636EF08EE3E10BA7B4798C6F04541F58C95557B0E37EC7D1A"
     },
     {
       "path": "XvHtv/Prepare.NativePlant.py",
@@ -176,5 +192,19 @@
   ],
   "previousCabRepairRuntimeSha256": "A2DE9BE4A856DF140AFF7813DDB45BFC022194F7CDC328AA5CF2AAA71C427062",
   "nativeGearBaseCommit": "a6dfc4f",
-  "candidatePath": "build/xvhtv/native-gear/runtime/RearrangedS060.dll"
+  "candidatePath": "build/xvhtv/bunker-revision/runtime/RearrangedS060.dll",
+  "priorNativeGearRuntimeSha256": "4132BD69D13F504BDD709DD4B3E043E43E84084771B54D75EB7D98E8369C8166",
+  "bunkerRevisionBaseCommit": "9a5aa61",
+  "revisionStats": {
+    "bunkerLengthFactor": 2.5,
+    "coalCapacityKg": 5500,
+    "rearExtensionM": 1.067628,
+    "lengthOverBuffersM": 15.727628,
+    "addedPlateSteelEstimateKg": 454.076,
+    "dryMassEstimateKg": 75054.076,
+    "referenceFullMassKg": 95954.076,
+    "referenceCentreZ": 2.278501,
+    "verticalCentreApproxM": 1.65
+  },
+  "baselineCurrentChecks": "build/xvhtv/offline-20261114-132329/model-validation.json: 12956 checks on the original native-gear DLL before this revision"
 }

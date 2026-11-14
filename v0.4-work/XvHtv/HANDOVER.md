@@ -1,6 +1,77 @@
 # Saxon XV HTV sketch — 0.4.5-indev
 
-## Current: stock S060 running gear and corrected buffer preview
+## Current: front equipment, 2.5x bunker and step-free side panels
+
+14 November 2026. James requested compressor/ancillary equipment in the front
+gap, a bunker 2.5 times its previous length with corresponding coal geometry
+and stats, and removal of the side steps and their baked dark marks. This
+extends `9a5aa61` on `codex/fairlie-0.4`, still 0.4.5-indev. Build, bounded offline
+validation and local commit only; no installation, push or DV launch.
+
+- The named native air-pump casting is relocated into the gap beneath the
+  smokebox. It lies horizontally at 0.70 scale so it fits above the deck, with
+  an air receiver, feet/cradles, delivery, drain and steam-feed pipework. These
+  are render fittings; native compressor/brake simulation remains authoritative.
+  There is no duplicate compressor simulation or additional dependency.
+- The bunker shell stretches rearward about z=-3.499817 m. Its measured hopper
+  rear was -4.211569 m; the extension is 1.067628 m and the shell length is 2.5x.
+  Small handles retain their shape. The cab datum and 11.1 m wheelbase stay fixed.
+  Rear beam, buffers/stems, lamps, coupler/chain/hoses, bounds, collision and
+  native logic length follow the extension. Both ends must be detached and clear
+  of other vehicles. Length over buffer faces is now about 15.728 m, reflecting
+  James's custom bunker rather than the historical 14.660 m.
+- `S060XvHtvBunker` uses the existing Fairlie native `MoveTransformsOnChange`
+  method through an actual DVCC `ChangeObject`. The finite coal indicator's
+  complete level-mesh hierarchy and native supply/refill root stretch together.
+  Native controllers/materials are retained, including later external loads;
+  clearing restores original transforms. No coal simulation or resource owner
+  is cloned. Capacity increases from this sketch's 2,200 kg to **5,500 kg**.
+  Live changes preserve actual kilograms; native restores use filled fraction
+  at the selected capacity, as before. The firebed remains its separate resource.
+- Added bunker plate steel is estimated at **454 kg**: added length times
+  floor/shoulder width 3.75 m plus two 2.64 m side walls, 6 mm plate and
+  7,850 kg/m3. End plates translate and are not counted again. Dry mass is about
+  **75.054 t**, reference full mass **95.954 t** (8.5 t tank water, 5.5 t coal and
+  the declared 6.9 t boiler/firebed inventory). Actual mass follows native stores.
+  The existing reference body centre shifts aft to about z=2.279 m; vertical
+  centre remains the existing 1.65 m approximation. These are explicit sketch
+  estimates, not new archival weight measurements. Steam/compound calibration,
+  wheel radius, stroke, contacts, oiling and guidance approximation are unchanged.
+- Measured disconnected tank/bunker footpegs and their bolts are omitted from
+  the runtime aliases. Broad side faces use a clean painted patch of the same
+  native atlas (UV U .815-.855, V .35-.38), removing the baked step marks without
+  editing shared textures or adding a texture dependency. These panels have
+  simpler weathering. Native number plates, cab entry stairs, tank-front ladders
+  and required oil-seat shelves remain. Native paint/explosion handling applies.
+
+The baseline with the original running-gear DLL passed 12,956 checks before
+authoring. The revised exact DLL passes **14,190 checks / 774 poses**, zero build
+warnings/errors; SHA256
+`C8E7F54BBDC8D7FF62D008598E348626DFB2A1BB11894D8F2634D1F0E18D245F`.
+Candidate: `build/xvhtv/bunker-revision/runtime/RearrangedS060.dll`.
+Final evidence: `build/xvhtv/offline-20261114-134941`, including whole-loco,
+front-equipment and bunker/coal close-ups reviewed on both sides. The fixture
+uses native coal albedo for its full-load illustration. It verifies every coal
+level's transformed vertices and restoration, refill scaling, native capacity
+and actual mass aggregation, rear buffer geometry, extended bunker surfaces,
+removed peg projection and repaired UVs, plus retained cab/gear/DVCC checks.
+The first length assertion used the inset lower side panel; it was corrected
+to measure the actual hopper shell, excluding grab-rail overhangs. Production
+geometry was not changed to satisfy that fixture correction.
+
+Concurrent Fairlie/exhaust edits were excluded by building an immutable private
+snapshot of committed `9a5aa61` plus only the revised `S060XvHtv*.cs` files.
+The snapshot and source/build receipts are under `build/xvhtv/bunker-revision`;
+no native assets or compiled binaries are committed. Earlier engine/group
+evidence retains its own original source/DLL provenance in `VALIDATION.json`.
+
+James owns gameplay acceptance after a separately authorized install: check
+rear coupling/hoses/lamps, clearance on curves, native coal depletion and refill
+to 5.5 t, shovel access and level changes, paint, hot/coupled save reload, and
+stock restoration. Selection schema remains 8; removal retains the existing
+native capacity-clamp behavior. Offline fixtures do not prove those game states.
+
+## Previous: stock S060 running gear and corrected buffer preview
 
 14 November 2026. James requested stock wheels, cylinders, rods and cranks after
 reviewing the cab/tank repair, then highlighted an apparently broken fitting in

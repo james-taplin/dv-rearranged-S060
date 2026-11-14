@@ -18,7 +18,7 @@ namespace RearrangedS060
         private readonly List<(ChainCouplerInteraction chain,Vector3 position)> chains=new List<(ChainCouplerInteraction,Vector3)>();
         private readonly List<(MeshFilter f,Mesh original,Mesh copy)> fittings=new List<(MeshFilter,Mesh,Mesh)>();
         private readonly List<GameObject> added=new List<GameObject>();
-        private TrainCar car;private Bounds bounds;private Vector3 frontAnchor,centreOfMass;
+        private TrainCar car;private Bounds bounds;private Vector3 frontAnchor,rearAnchor,centreOfMass;
         private float interCoupler,logicLength,dryMass;
         private S060XvHtvPlant plant;
         internal bool Active {get;private set;}
@@ -37,13 +37,16 @@ namespace RearrangedS060
             var body=car.transform.Find("LocoS060_Body");
             var filter=body.GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s060_body");
             if(!filter.sharedMesh.isReadable)throw new InvalidOperationException("Native split S060 body is not readable.");
-            FrontShift=S060XvHtvPlan.LengthOverBuffers-MeasureBufferLength(car.transform);
+            FrontShift=S060XvHtvPlan.BaseLengthOverBuffers-MeasureBufferLength(car.transform);
             if(FrontShift<4f||FrontShift>8f)throw new InvalidOperationException("Native S060 body no longer matches the measured XV HTV datum.");
             if(!restoring)
                 foreach(var hit in UnityEngine.Physics.OverlapBox(car.transform.TransformPoint(new Vector3(0,1.7f,6.1f)),new Vector3(1.65f,1.7f,4.0f),car.transform.rotation))
                 {var other=hit.GetComponentInParent<TrainCar>();if(other!=null&&other!=car)throw new InvalidOperationException("Move clear of the vehicle ahead before extending to XV HTV.");}
             bounds=car.Bounds;interCoupler=car._interCouplerDistance;logicLength=car.logicCar?.length??car.InterCouplerDistance;
-            frontAnchor=car.FrontCouplerAnchor.localPosition;dryMass=car.massController.CarMass;centreOfMass=car.rb.centerOfMass;
+            frontAnchor=car.FrontCouplerAnchor.localPosition;rearAnchor=car.RearCouplerAnchor.localPosition;dryMass=car.massController.CarMass;centreOfMass=car.rb.centerOfMass;
+            if(!restoring)
+                foreach(var hit in UnityEngine.Physics.OverlapBox(car.transform.TransformPoint(new Vector3(0,1.7f,rearAnchor.z-S060XvHtvPlan.RearExtension/2)),new Vector3(1.65f,1.7f,S060XvHtvPlan.RearExtension/2+.15f),car.transform.rotation))
+                {var other=hit.GetComponentInParent<TrainCar>();if(other!=null&&other!=car)throw new InvalidOperationException("Move clear of the vehicle behind before extending the bunker.");}
             foreach(var b in car.Bogies)homes.Add(new Home{bogie=b,start=b.startingLocalPosition,rotation=b.startingLocalRotation,anchor=b.initialConnectedAnchor});
             Active=true;
             try
@@ -51,14 +54,17 @@ namespace RearrangedS060
                 Relocate(car.RearBogie,new Vector3(0,car.RearBogie.startingLocalPosition.y,S060XvHtvPlan.RearCentre),car.RearBogie.startingLocalRotation,null);
                 Relocate(car.FrontBogie,new Vector3(0,car.FrontBogie.startingLocalPosition.y,S060XvHtvPlan.FrontCentre),car.FrontBogie.startingLocalRotation,null);
                 car.FrontCouplerAnchor.localPosition=frontAnchor+Vector3.forward*FrontShift;
+                car.RearCouplerAnchor.localPosition=rearAnchor-Vector3.forward*S060XvHtvPlan.RearExtension;
                 MoveFrontFittings(body);
+                MoveRearFittings(body);
                 plant=S060XvHtvPlant.Apply(car);
                 AccessTools.PropertySetter(typeof(TrainMassController),"CarMass").Invoke(car.massController,new object[]{S060XvHtvPlan.EmptyMass});
                 // Proportioned loaded-body centre; native suspension remains.
-                car.rb.centerOfMass=new Vector3(0,1.65f,S060XvHtvPlan.CylinderCentre);
+                car.rb.centerOfMass=new Vector3(0,1.65f,S060XvHtvPlan.ReferenceCentreZ);
                 car.massController.UpdateTrainCarMass();
                 AddCollision();
                 var b=bounds;b.Encapsulate(new Vector3(-1.65f,0,car.FrontCouplerAnchor.localPosition.z));b.Encapsulate(new Vector3(1.65f,4.25f,car.FrontCouplerAnchor.localPosition.z));car._bounds=b;
+                b.Encapsulate(new Vector3(-1.65f,0,car.RearCouplerAnchor.localPosition.z));b.Encapsulate(new Vector3(1.65f,4.25f,car.RearCouplerAnchor.localPosition.z));car._bounds=b;
                 car._interCouplerDistance=Vector3.Distance(car.FrontCouplerAnchor.localPosition,car.RearCouplerAnchor.localPosition);
                 S060LogicLength.Set(car.logicCar,car._interCouplerDistance);car.UpdateMassRatioWhenBogiesInitialized();
             }
@@ -104,9 +110,25 @@ namespace RearrangedS060
             {
                 if(!f.sharedMesh.isReadable)throw new InvalidOperationException("Readable native buffer stems required.");
                 var original=f.sharedMesh;var copy=Instantiate(original);var verts=copy.vertices;var toCar=car.worldToLocalMatrix*f.transform.localToWorldMatrix;
-                for(int i=0;i<verts.Length;i++)if(toCar.MultiplyPoint3x4(verts[i]).z>0)verts[i]+=f.transform.InverseTransformVector(car.TransformVector(Vector3.forward*shift));
+                for(int i=0;i<verts.Length;i++)verts[i]+=f.transform.InverseTransformVector(car.TransformVector(Vector3.forward*(toCar.MultiplyPoint3x4(verts[i]).z>0?shift:-S060XvHtvPlan.RearExtension)));
                 copy.vertices=verts;copy.RecalculateBounds();fittings.Add((f,original,copy));f.sharedMesh=copy;
             }
+        }
+        private void MoveRearFittings(Transform body)
+        {
+            var visual=car.rearCoupler?.visualCoupler;
+            if(visual?.chain==null||visual.hoses==null)throw new InvalidOperationException("Native rear coupling fittings are not ready.");
+            var parts=new List<Transform>{visual.transform,visual.chain,visual.hoses};
+            var buffers=car.transform.Find("[buffers]");if(buffers!=null)parts.AddRange(buffers.Cast<Transform>().Where(t=>car.transform.InverseTransformPoint(t.position).z<0));
+            MoveRearLighting(car.transform,body,parts);
+            foreach(var t in parts.Distinct().Where(t=>t!=null&&!parts.Any(p=>p!=t&&t.IsChildOf(p))).ToArray())
+            {moved.Add((t,t.localPosition));t.position-=car.transform.TransformVector(Vector3.forward*S060XvHtvPlan.RearExtension);}
+            var chain=visual.chain.GetComponent<ChainCouplerInteraction>();if(chain!=null){chains.Add((chain,chain.originalLocalPosition));chain.originalLocalPosition=chain.transform.localPosition;}
+        }
+        internal static void MoveRearLighting(Transform car,Transform body,List<Transform> parts)
+        {
+            var rear=car.Find("LocoS060_Headlights/RearSide");if(rear!=null)parts.Add(rear);
+            parts.AddRange(body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_upper"||t.name=="s060_taillight_lower_left"||t.name=="s060_taillight_lower_right"));
         }
         private void AddCollision()
         {
@@ -118,6 +140,14 @@ namespace RearrangedS060
             void Tanks(Transform parent,int layer)
             {foreach(int side in new[]{-1,1})Box(parent,"XV HTV side water tank "+side,new Vector3(side*1.014f,2.24f,(-1.31f+2.9158f+FrontShift)/2),new Vector3(.542f,1.18f,4.2258f+FrontShift),layer);}
             Tanks(go.transform,go.layer);
+            void Bunker(Transform parent,int layer)
+            {
+                float rear=S060XvHtvPlan.BunkerZ(S060XvHtvPlan.NativeBunkerRear),length=S060XvHtvPlan.BunkerFront-rear,z=(rear+S060XvHtvPlan.BunkerFront)/2;
+                Box(parent,"Extended bunker lower",new Vector3(0,1.855f,z),new Vector3(2.60f,1.29f,length),layer);
+                Box(parent,"Extended bunker upper",new Vector3(0,3.175f,z),new Vector3(1.45f,1.35f,length),layer);
+            }
+            Bunker(go.transform,go.layer);
+            Box(go.transform,"Front ancillary equipment",new Vector3(0,1.875f,end-1.05f),new Vector3(1.22f,.43f,1.25f),go.layer);
             Box(go.transform,"XV HTV boiler",new Vector3(0,2.85f,(end-1.30f)/2),new Vector3(1.54f,1.54f,end+1.30f),go.layer);
             Box(go.transform,"XV HTV front beam",new Vector3(0,1.10f,end-.105f),new Vector3(2.50f,.35f,.20f),go.layer);
             foreach(string path in new[]{"[walkable]","[items]","[camera dampening]"})
@@ -127,6 +157,8 @@ namespace RearrangedS060
                 var extension=new GameObject("[XV HTV "+path+" extension]");added.Add(extension);extension.transform.SetParent(surface,false);extension.transform.SetPositionAndRotation(car.transform.position,car.transform.rotation);
                 Box(extension.transform,"Extended running plate",new Vector3(0,1.63f,(end-.01f+S060XvHtvPlan.CabFront)/2),new Vector3(2.50f,.06f,end-.01f-S060XvHtvPlan.CabFront),existing.gameObject.layer);
                 Tanks(extension.transform,existing.gameObject.layer);
+                Bunker(extension.transform,existing.gameObject.layer);
+                Box(extension.transform,"Front ancillary equipment",new Vector3(0,1.875f,end-1.05f),new Vector3(1.22f,.43f,1.25f),existing.gameObject.layer);
             }
         }
         private void Relocate(Bogie b,Vector3 position,Quaternion rotation,Vector3? anchor)
@@ -150,7 +182,7 @@ namespace RearrangedS060
             foreach(var p in chains)if(p.chain!=null)p.chain.originalLocalPosition=p.position;chains.Clear();
             foreach(var p in fittings){if(p.f!=null)p.f.sharedMesh=p.original;if(p.copy!=null)S060FairlieCarChanger.DestroyOwned(p.copy);}fittings.Clear();
             foreach(var go in added)if(go!=null){go.SetActive(false);S060FairlieCarChanger.DestroyOwned(go);}added.Clear();
-            Attempt(()=>{car.FrontCouplerAnchor.localPosition=frontAnchor;car._bounds=bounds;car._interCouplerDistance=interCoupler;S060LogicLength.Set(car.logicCar,logicLength);
+            Attempt(()=>{car.FrontCouplerAnchor.localPosition=frontAnchor;car.RearCouplerAnchor.localPosition=rearAnchor;car._bounds=bounds;car._interCouplerDistance=interCoupler;S060LogicLength.Set(car.logicCar,logicLength);
                 AccessTools.PropertySetter(typeof(TrainMassController),"CarMass").Invoke(car.massController,new object[]{dryMass});car.rb.centerOfMass=centreOfMass;car.massController.UpdateTrainCarMass();car.UpdateMassRatioWhenBogiesInitialized();});
             Active=errors.Count!=0;if(Active)throw new AggregateException("XV HTV support restore incomplete",errors);
         }

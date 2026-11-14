@@ -1,7 +1,8 @@
 # Isolated 0.4.5-indev development
 
 Saxon XV HTV sketch using LMS named parts through DVCC, a restored stock cab
-and fixtures, both side tanks, fitted stock S060 running gear, separate
+and fixtures, both side tanks, fitted stock S060 running gear, front air equipment,
+a 2.5x bunker with 5.5 t coal capacity, cleaned side-panel UVs, separate
 rear-HP/front-LP compound drive and a
 documented native-bogie axle-guidance approximation. See
 [XV HTV handover](XvHtv/HANDOVER.md). Local commit/offline build only; James owns

@@ -49,6 +49,10 @@ for obj in env.objects:
   vertices=[dict(zip('xyz',map(float,v))) for v in h.m_Vertices],normals=[dict(zip('xyz',map(float,v))) for v in h.m_Normals],
   uv=[dict(zip('xy',map(float,v))) for v in h.m_UV0],triangles=[i for sub in h.get_triangles() for tri in sub for i in tri]))
 out=Path(a.output);out.parent.mkdir(parents=True,exist_ok=True)
+for obj in env.objects:
+ if obj.type.name=='Material' and obj.peek_name()=='Coal':
+  for key,value in obj.read().m_SavedProperties.m_TexEnvs:
+   if key=='_MainTex' and value.m_Texture.path_id:value.m_Texture.read().image.save(out.with_name('native-coal-albedo.png'))
 with source.open('rb') as f:digest=hashlib.file_digest(f,'sha256').hexdigest().upper()
 out.write_text(json.dumps(dict(source=str(source),sha256=digest,meshes=entries),separators=(',',':')))
 for e in entries:

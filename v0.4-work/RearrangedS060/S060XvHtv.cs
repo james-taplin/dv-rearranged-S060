@@ -19,6 +19,7 @@ namespace RearrangedS060
         private S060CarChangerBodywork appearance;
         private S060IndependentDrive independent;
         private S060MeyerCapacity capacity;
+        private S060XvHtvBunker bunker;
         private S060NativeQuartering quartering;
         private S060StockCocks stockCocks;
         private BrakesOverheatingController brakeHeat;
@@ -60,6 +61,7 @@ namespace RearrangedS060
             }
             Physics.Apply(S060XvHtvPlan.Radius,powered.ToArray(),6,1f);
             capacity=S060MeyerCapacity.ApplyFor(simulation.Flow,IsRestoring,Parts.Car.gameObject,S060XvHtvPlan.Water,S060XvHtvPlan.Coal);
+            bunker=S060XvHtvBunker.Attach(Parts.Car);
             simulation.Select(S060EngineMode.XvHtv);
             var groups=new S060IndependentDrive.Definition[2];
             for(int group=0;group<2;group++)
@@ -99,6 +101,7 @@ namespace RearrangedS060
             if(model!=null&&Attempt(model.Dispose))model=null;
             foreach(var go in physical.ToArray())if(Attempt(()=>{if(go!=null){go.SetActive(false);S060FairlieCarChanger.DestroyOwned(go);}}))physical.Remove(go);
             if(capacity!=null&&Attempt(capacity.Dispose))capacity=null;
+            if(bunker!=null&&Attempt(()=>{bunker.Dispose();S060FairlieCarChanger.DestroyOwned(bunker);}))bunker=null;
             if(simulation!=null)Attempt(()=>simulation.Select(S060EngineMode.Simple));Attempt(Physics.Restore);
             foreach(var h in hidden.ToArray())if(Attempt(()=>{if(h.go!=null)h.go.SetActive(h.active);}))hidden.Remove(h);
             foreach(var h in renderers.ToArray())if(Attempt(()=>{if(h.r!=null)h.r.enabled=h.enabled;}))renderers.Remove(h);

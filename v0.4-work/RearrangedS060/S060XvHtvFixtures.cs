@@ -12,7 +12,7 @@ namespace RearrangedS060
     {
         private static readonly HashSet<string> replaced=new HashSet<string>(StringComparer.Ordinal)
         {
-            "s060_body","s060_tank_l","s060_tank_r","s060_tank_floor",
+            "s060_body","s060_bunker","s060_tank_l","s060_tank_r","s060_tank_floor",
             "s060_tank_mount","s060_tank_mount_upper_mount","s060_tank_mount_lower_mount",
             "s060_steam_dome","s060_sand_dome_f","s060_sand_dome_r","s060_sand_pipes_f","s060_sand_pipes_r",
             "s060_stack","s060_bell","s060_bell_clapper","s060_whistle_l","s060_whistle_r","s060_whistle_bracket","s060_whistle_linkage",
@@ -57,16 +57,19 @@ namespace RearrangedS060
         {
             var parts=NamedParts(body);var car=body.parent;var parent=S060XvHtvModel.Group(root,"Native S060 fixtures");
             MeshFilter Part(string name)=>parts.TryGetValue(name,out var f)?f:throw new InvalidOperationException("Missing native LMS fitting: "+name);
-            void Copy(string name,Func<Vector3,Vector3> map,string alias=null)=>Alias(Part(name),car,parent,map,owned,alias??name,name=="s060_tank_l"||name=="s060_tank_r");
+            void Copy(string name,Func<Vector3,Vector3> map,string alias=null)=>Alias(Part(name),car,parent,map,owned,alias??name,name=="s060_tank_l"||name=="s060_tank_r",name=="s060_bunker");
             Vector3 Front(Vector3 p)=>p+new Vector3(0,.45f,shift);
             Vector3 Tank(Vector3 p)=>new Vector3(p.x,p.y,TankZ(p.z,shift));
             foreach(string name in new[]{"s060_tank_l","s060_tank_r"})Copy(name,Tank);
-            foreach(string name in new[]{"s060_air_pump","s060_front_left_handle","s060_smokebox_bolts","s060_stack","s060_bell"})Copy(name,Front);
+            Copy("s060_bunker",p=>new Vector3(p.x,p.y,S060XvHtvPlan.BunkerZ(p.z)));
+            foreach(string name in new[]{"s060_front_left_handle","s060_smokebox_bolts","s060_stack","s060_bell"})Copy(name,Front);
+            var pump=Part("s060_air_pump");var pumpCentre=ReferencedBounds(pump,car).center;var pumpRotation=Quaternion.Euler(90,0,0);
+            Alias(pump,car,parent,p=>new Vector3(-.38f,1.875f,4.092069f+shift-1f)+pumpRotation*((p-pumpCentre)*.70f),owned,"Front horizontal air compressor",false,false,n=>pumpRotation*n);
             foreach(string name in new[]{"s060_lubricator","s060_air_pipes_1"})Copy(name,p=>p+Vector3.forward*shift);
             foreach(string name in new[]{"s060_whistle_l","s060_whistle_r","s060_whistle_bracket","s060_whistle_linkage"})Copy(name,p=>p+Vector3.up*.45f);
             foreach(string name in new[]{"s060_dynamo_to_headlight","s060_dynamo_to_headlight_ctrl"})Copy(name,p=>new Vector3(p.x,p.y+.45f,TankZ(p.z,shift)));
             foreach(string name in new[]{"s060_boiler_band_1","s060_boiler_band_2"})Copy(name,p=>new Vector3(p.x,p.y+.45f,TankZ(p.z,shift)));
-            foreach(string name in new[]{"s060_bumper","s060_pilot"})Copy(name,p=>p+Vector3.forward*(p.z>0?shift:0));
+            foreach(string name in new[]{"s060_bumper","s060_pilot"})Copy(name,p=>p+Vector3.forward*(p.z>0?shift:-S060XvHtvPlan.RearExtension));
             var dome=Part("s060_steam_dome");float centre=ReferencedBounds(dome,car).center.z;
             foreach(float z in new[]{1.3f,4f})Copy("s060_steam_dome",p=>p+new Vector3(0,.45f,z-centre),"s060_steam_dome "+z);
             float sand=ReferencedBounds(Part("s060_sand_dome_f"),car).center.z;
@@ -84,29 +87,36 @@ namespace RearrangedS060
             var indices=mesh.triangles;var bounds=new Bounds(matrix.MultiplyPoint3x4(vertices[indices[0]]),Vector3.zero);
             foreach(int i in indices)bounds.Encapsulate(matrix.MultiplyPoint3x4(vertices[i]));return bounds;
         }
-        private static void Alias(MeshFilter source,Transform car,Transform parent,Func<Vector3,Vector3> map,List<Mesh> owned,string name,bool tank=false)
+        private static void Alias(MeshFilter source,Transform car,Transform parent,Func<Vector3,Vector3> map,List<Mesh> owned,string name,bool tank=false,bool bunker=false,Func<Vector3,Vector3> normalMap=null)
         {
             var original=source.sharedMesh;if(original==null||!original.isReadable)throw new InvalidOperationException("Readable native LMS fitting required: "+source.name);
             var matrix=car.worldToLocalMatrix*source.transform.localToWorldMatrix;var normal=matrix.inverse.transpose;
             var v=original.vertices;var n=original.normals;var uv=original.uv;
             var local=v.Select(matrix.MultiplyPoint3x4).ToArray();
             int[] islands=null;Bounds[] bounds=null;
-            if(tank)islands=S060MeyerClearance.Islands(local,Enumerable.Range(0,original.subMeshCount).Select(original.GetTriangles).ToArray(),out bounds);
+            if(tank||bunker)islands=S060MeyerClearance.Islands(local,Enumerable.Range(0,original.subMeshCount).Select(original.GetTriangles).ToArray(),out bounds);
             var positions=new List<Vector3>();var normals=new List<Vector3>();var tex=new List<Vector2>();var sections=new List<int[]>();
             // LMS retains unused source vertices. Copy referenced triangles only,
             // retaining material slots, hard normals, UV seams and handedness.
             for(int sub=0;sub<original.subMeshCount;sub++)
             {
                 var input=original.GetTriangles(sub);var output=new List<int>();
-                for(int i=0;i<input.Length;i+=3)for(int k=0;k<3;k++)
+                for(int i=0;i<input.Length;i+=3)
                 {
+                    if((tank||bunker)&&S060XvHtvSurface.Step(bounds[islands[input[i]]],bunker))continue;
+                    bool skin=(tank||bunker)&&S060XvHtvSurface.SideSkin(local[input[i]],local[input[i+(matrix.determinant<0?2:1)]],local[input[i+(matrix.determinant<0?1:2)]]);
+                    for(int k=0;k<3;k++)
+                    {
                     int j=input[i+(matrix.determinant<0?(k==0?0:3-k):k)];output.Add(positions.Count);
                     var point=local[j];
                     // Reuse the existing welded-island classifier. Filler caps,
                     // plates and short fittings translate at their mapped centre.
-                    var box=tank?bounds[islands[j]]:default(Bounds);
-                    positions.Add(tank&&box.size.z<1f?point+map(box.center)-box.center:map(point));
-                    normals.Add(n.Length==v.Length?normal.MultiplyVector(n[j]).normalized:Vector3.up);tex.Add(uv.Length==v.Length?uv[j]:Vector2.zero);
+                    var box=tank||bunker?bounds[islands[j]]:default(Bounds);bool rigid=tank&&box.size.z<1f||bunker&&box.size.z<.30f;
+                    positions.Add(rigid?point+map(box.center)-box.center:map(point));
+                    var direction=n.Length==v.Length?normal.MultiplyVector(n[j]).normalized:Vector3.up;
+                    if(bunker&&!rigid)direction=new Vector3(direction.x,direction.y,direction.z/S060XvHtvPlan.BunkerFactor).normalized;
+                    normals.Add(normalMap==null?direction:normalMap(direction));tex.Add(skin?S060XvHtvSurface.CleanPaint(point,bunker):uv.Length==v.Length?uv[j]:Vector2.zero);
+                    }
                 }
                 sections.Add(output.ToArray());
             }

@@ -36,6 +36,17 @@ namespace RearrangedS060
             Box(fixedBody,"Firebox lower cladding",new Vector3(-.74f,1.60f,-1.32f),new Vector3(.74f,2.85f,-.45f));
             Tube(fixedBody,"Boiler barrel two shells",new Vector3(0,S060XvHtvPlan.BoilerY,-1.30f),new Vector3(0,S060XvHtvPlan.BoilerY,end-1.75f),.725f);
             Tube(fixedBody,"Smokebox",new Vector3(0,S060XvHtvPlan.BoilerY,end-1.75f),new Vector3(0,S060XvHtvPlan.BoilerY,end-.17f),.770f);
+            Tube(fixedBody,"Front air receiver",new Vector3(.38f,1.87f,end-1.60f),new Vector3(.38f,1.87f,end-.50f),.16f);
+            foreach(float z in new[]{end-1.40f,end-.70f})
+            {
+                Box(fixedBody,"Compressor mounting foot",new Vector3(-.61f,1.66f,z-.045f),new Vector3(-.15f,1.72f,z+.045f));
+                Box(fixedBody,"Air receiver cradle",new Vector3(.18f,1.66f,z-.035f),new Vector3(.58f,1.73f,z+.035f));
+            }
+            Tube(fixedBody,"Compressor delivery header",new Vector3(-.18f,1.96f,end-.62f),new Vector3(.38f,1.96f,end-.62f),.025f,12);
+            Tube(fixedBody,"Brake air delivery",new Vector3(.38f,1.87f,end-1.55f),new Vector3(.63f,1.50f,end-2.2f),.022f,12);
+            Tube(fixedBody,"Receiver drain",new Vector3(.38f,1.72f,end-.80f),new Vector3(.38f,1.64f,end-.80f),.018f,12);
+            Tube(fixedBody,"Compressor steam feed",new Vector3(-.38f,2.12f,end-.68f),new Vector3(-.38f,1.98f,end-.68f),.023f,12);
+            Box(fixedBody,"Extended bunker floor",new Vector3(-1.30f,1.20f,S060XvHtvPlan.NativeBunkerRear-S060XvHtvPlan.RearExtension),new Vector3(1.30f,1.24f,S060XvHtvPlan.BunkerFront));
             foreach(int side in new[]{-1,1})
             {
                 Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.63f,-3.4f),new Vector3(side*.56f+.014f,1.34f,end-.75f));

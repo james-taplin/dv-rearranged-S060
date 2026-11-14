@@ -33,7 +33,7 @@ public static class XvHtvNativeAudit
     public static void Run()
     {
         var output=Environment.GetEnvironmentVariable("XVHTV_OUTPUT");Directory.CreateDirectory(output);var runtime=Environment.GetEnvironmentVariable("XVHTV_RUNTIME");var report=new Report{runtimeSha256=Hash(runtime)};
-        object model=null,appearance=null;GameObject host=null;
+        object model=null,appearance=null,bunker=null;GameObject host=null;
         try
         {
             string managed=@"B:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed";
@@ -54,6 +54,7 @@ public static class XvHtvNativeAudit
             var mesh=new Mesh{name="exact native S060 shell",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=entry.vertices;mesh.uv=entry.uv;mesh.triangles=entry.triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);
             var sourceObject=Child(body,"s060_body");sourceObject.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;var source=sourceObject.gameObject.AddComponent<MeshRenderer>();source.sharedMaterial=normal;
             LoadNativeParts(body,normal,logger);
+            Set(car,"loadedExternalInteractables",original);
             var nativeGearHomes=body.Find("Native gear donors").GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f.sharedMesh,f=>f.sharedMesh.vertices);
             report.lmsSha256=Hash(@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\LocoMeshSplitter\LocoMeshSplitter.dll");
             var explosion=host.AddComponent(cc.GetType("CarChanger.Game.Components.CarChangerExplosionManager",true));Set(explosion,"_explodeParent",Child(host.transform,"[car changer explosion stuff]"));
@@ -70,13 +71,15 @@ public static class XvHtvNativeAudit
             float nativeLength=(float)measure.Invoke(null,new object[]{host.transform});
             Check(Mathf.Abs(nativeLength-9.313495f)<.0001f,"Buffer datum uses exact native buffer faces, rather than shell bounds");
             float shift=14.660f-nativeLength;
+            var plan=mod.GetType("RearrangedS060.S060XvHtvPlan",true);
+            float rearExtension=(float)plan.GetField("RearExtension",All).GetRawConstantValue();
             var fittedStems=new List<(MeshFilter f,Mesh original,Mesh copy)>();
             support.GetMethod("FitBufferStems",All).Invoke(null,new object[]{body,host.transform,shift,fittedStems});
             foreach(var fit in fittedStems)
             {
                 owned.Add(fit.copy);var stemVertices=fit.original.vertices;var moved=fit.copy.vertices;var matrix=host.transform.worldToLocalMatrix*fit.f.transform.localToWorldMatrix;
                 for(int i=0;i<stemVertices.Length;i++)
-                {var p=matrix.MultiplyPoint3x4(stemVertices[i]);var expected=p+Vector3.forward*(p.z>0?shift:0);Check((matrix.MultiplyPoint3x4(moved[i])-expected).sqrMagnitude<.0000001f,"Actual buffer fitter moves front stems to the extended beam and retains rear stems");}
+                {var p=matrix.MultiplyPoint3x4(stemVertices[i]);var expected=p+Vector3.forward*(p.z>0?shift:-rearExtension);Check((matrix.MultiplyPoint3x4(moved[i])-expected).sqrMagnitude<.0000001f,"Actual buffer fitter moves both ends to their extended beams");}
             }
             var fixtureType=mod.GetType("RearrangedS060.S060XvHtvFixtures",true);
             var lightHomes=new List<(Transform part,Vector3 position)>();
@@ -88,11 +91,22 @@ public static class XvHtvNativeAudit
                 Check(Mathf.Abs(displacement.z-shift)<.0001f,"Actual native front lamp housing/glass translates once, despite zero mesh pivots");
                 Check(Mathf.Abs(displacement.y-(h.Key.name=="s060_headlight_lower_left"?0f:.45f))<.0001f,"Upper lamps follow raised smokebox; lower lamps retain beam height");
             }
-            foreach(Transform buffer in host.transform.Find("[buffers]"))if(buffer.localPosition.z>0)buffer.localPosition+=Vector3.forward*shift;
+            foreach(Transform buffer in host.transform.Find("[buffers]"))buffer.localPosition+=Vector3.forward*(buffer.localPosition.z>0?shift:-rearExtension);
+            var rearLights=new List<Transform>();support.GetMethod("MoveRearLighting",All).Invoke(null,new object[]{host.transform,body,rearLights});
+            var rearHomes=rearLights.ToDictionary(t=>t,t=>t.localPosition);foreach(var t in rearLights)t.position-=Vector3.forward*rearExtension;
             // The production measurement intentionally accepts only stock
             // baselines. Calculate the resulting moved faces independently.
-            float front=nativeLength*.5f+shift,rear=-nativeLength*.5f;
-            Check(Mathf.Abs(front-rear-14.660f)<.0001f,"Target length over buffer faces is 14.660 m");
+            float front=nativeLength*.5f+shift,rear=-nativeLength*.5f-rearExtension;
+            Check(Mathf.Abs(front-rear-(14.660f+rearExtension))<.0001f,"Both-end extension follows the longer bunker while retaining the front datum");
+            var pile=original.transform.Find("Indicators/I_CoalStorage");var coalHomes=pile.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh.vertices.Select(f.transform.TransformPoint).ToArray());
+            var supply=Child(original.transform,"Interactables/Coal/CoalRefillTarget");var refill=supply.gameObject.AddComponent<BoxCollider>();refill.center=new Vector3(0,2.5f,-3.85f);refill.size=new Vector3(1.4f,1.5f,.65f);
+            bunker=mod.GetType("RearrangedS060.S060XvHtvBunker",true).GetMethod("Attach",All).Invoke(null,new object[]{car});
+            foreach(var h in coalHomes)
+            {
+                var moved=h.Key.sharedMesh.vertices.Select(h.Key.transform.TransformPoint).ToArray();
+                for(int i=0;i<moved.Length;i++)Check(Mathf.Abs(moved[i].z-(-3.499817f+(h.Value[i].z+3.499817f)*2.5f))<.0001f&&Mathf.Abs(moved[i].y-h.Value[i].y)<.0001f,"Every native coal level mesh stretches longitudinally about the cab datum");
+            }
+            Check(Mathf.Abs(refill.transform.lossyScale.z-2.5f)<.0001f,"Finite supply/refill area follows enlarged coal geometry");
             var template=(GameObject)Call(model,"Build",body,normal,shift);
             BodyChecks(template,body);
             CollisionChecks(mod,car,template,shift);
@@ -170,14 +184,14 @@ public static class XvHtvNativeAudit
             var homes=body.GetComponentsInChildren<Renderer>(true).ToDictionary(r=>r,r=>r.enabled);
             mod.GetType("RearrangedS060.S060XvHtvFixtures",true).GetMethod("HideReplaced",All).Invoke(null,new object[]{body});
             foreach(var r in body.GetComponentsInChildren<Renderer>(true))
-                if(r.name.Contains("cab_window")||r.name=="s060_bunker"||r.name=="s060_gutters_front")Check(r.enabled,"Retained native cab window/bunker/gutter stays visible: "+r.name);
+                if(r.name.Contains("cab_window")||r.name=="s060_gutters_front")Check(r.enabled,"Retained native cab window/gutter stays visible: "+r.name);
             // Render a transparent-free original-model view. Native cab geometry
             // and atlas remain private local QA evidence, never package assets.
             host.SetActive(false);var preview=Object.Instantiate(root.gameObject);preview.name="XV HTV offline preview";preview.SetActive(true);owned.Add(preview);
             foreach(var behaviour in preview.GetComponentsInChildren<MonoBehaviour>(true))behaviour.enabled=false;
             // Include retained native cab fixtures. Render-only copies avoid
             // activating TrainCar or cloning any native functional components.
-            foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Concat(host.transform.Find("LocoS060_Headlights").GetComponentsInChildren<MeshFilter>(true)).Concat(host.transform.Find("[buffers]").GetComponentsInChildren<MeshFilter>(true)))
+            foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Concat(host.transform.Find("LocoS060_Headlights").GetComponentsInChildren<MeshFilter>(true)).Concat(host.transform.Find("[buffers]").GetComponentsInChildren<MeshFilter>(true)).Concat(pile.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.transform.IsChildOf(pile.Find("LocoS060_coal1")))))
             {
                 var r=f.GetComponent<Renderer>();if(r==null||!r.enabled||f.transform.parent.name=="Native gear donors")continue;
                 if(f.transform.parent.name.Contains("LOD1"))continue;
@@ -195,6 +209,9 @@ public static class XvHtvNativeAudit
             foreach(var h in lightHomes)h.part.localPosition=h.position;
             Check(nativeLightHomes.All(h=>(host.transform.InverseTransformPoint(h.Key.position)-h.Value).sqrMagnitude<.0000001f),"Native front lamp/glass poses restore exactly");
             foreach(var fit in fittedStems){fit.f.sharedMesh=fit.original;Check(fit.f.sharedMesh==fit.original,"Native buffer-stem mesh restores exactly");}
+            foreach(var h in rearHomes)h.Key.localPosition=h.Value;
+            Call(bunker,"Dispose");bunker=null;
+            foreach(var h in coalHomes)Check(h.Key.sharedMesh.vertices.Select(h.Key.transform.TransformPoint).SequenceEqual(h.Value),"All original coal-level transforms restore exactly");
             report.passed=true;
         }
         catch(Exception e){report.error=e.ToString();Debug.LogException(e);}
@@ -202,6 +219,7 @@ public static class XvHtvNativeAudit
         {
             if(appearance!=null)try{Call(appearance,"Dispose");}catch(Exception e){report.error+="\n"+e;report.passed=false;}
             if(model!=null)try{Call(model,"Dispose");}catch(Exception e){report.error+="\n"+e;report.passed=false;}
+            if(bunker!=null)try{Call(bunker,"Dispose");}catch(Exception e){report.error+="\n"+e;report.passed=false;}
             if(host!=null)Object.DestroyImmediate(host);foreach(var item in owned)if(item!=null)Object.DestroyImmediate(item);
             report.checks=checks;report.poses=poses;File.WriteAllText(Path.Combine(output,"model-validation.json"),JsonUtility.ToJson(report,true));
         }
@@ -216,6 +234,7 @@ public static class XvHtvNativeAudit
         Call(support,"AddCollision");
         foreach(string path in new[]{"[collision]","[walkable]","[items]","[camera dampening]"})
         {
+            Check(root.Find(path).GetComponentsInChildren<BoxCollider>(true).Count(c=>c.name.StartsWith("Extended bunker "))==2,"Extended bunker has lower/upper collision surfaces: "+path);
             var tanks=root.Find(path).GetComponentsInChildren<BoxCollider>(true).Where(c=>c.name.StartsWith("XV HTV side water tank ")).ToArray();
             Check(tanks.Length==2,"Actual native collision/surface extension has both tanks: "+path);
             foreach(var box in tanks)
@@ -254,8 +273,26 @@ public static class XvHtvNativeAudit
             Check(front.Length>20&&front.Max(v=>v.y)-front.Min(v=>v.y)>.9f,"Native tank-front access ladder retained: "+name);
         }
         Check(native.Find("s060_tank_l").GetComponent<MeshFilter>().sharedMesh.bounds.center.x*native.Find("s060_tank_r").GetComponent<MeshFilter>().sharedMesh.bounds.center.x<0,"Both opposite sides have distinct water tanks");
-        foreach(string name in new[]{"s060_stack","s060_air_pump","s060_bell","s060_smokebox_door","s060_pilot","s060_bumper","s060_front_left_handle","s060_whistle_linkage"})
+        foreach(string name in new[]{"s060_stack","Front horizontal air compressor","s060_bell","s060_smokebox_door","s060_pilot","s060_bumper","s060_front_left_handle","s060_whistle_linkage"})
             Check(native.Find(name)!=null,"Named native fixture retained: "+name);
+        foreach(string name in new[]{"s060_tank_l","s060_tank_r","s060_bunker"})
+        {
+            var m=native.Find(name).GetComponent<MeshFilter>().sharedMesh;
+            Check(m.vertices.All(p=>Mathf.Abs(p.x)<1.38f),"Projecting body/bunker footpegs and their fasteners are removed: "+name);
+            var v=m.vertices;var uv=m.uv;var t=m.triangles;int clean=0;
+            for(int i=0;i<t.Length;i+=3)
+            {var a=v[t[i]];var b=v[t[i+1]];var c=v[t[i+2]];var cross=Vector3.Cross(b-a,c-a);if(cross.magnitude>.30f&&Mathf.Abs(cross.normalized.x)>.98f&&Mathf.Abs((a.x+b.x+c.x)/3)>1.27f&&cross.x*(a.x+b.x+c.x)>0)
+                {clean++;foreach(int j in new[]{t[i],t[i+1],t[i+2]})Check(uv[j].x>=.8149f&&uv[j].x<=.8551f&&uv[j].y>=.3499f&&uv[j].y<=.3801f,"Broad side skin uses a clean native paint island without baked step marks");}}
+            Check(clean>0,"Step-shadow UV repair covers the broad side skin: "+name);
+        }
+        var bunkerMesh=native.Find("s060_bunker").GetComponent<MeshFilter>().sharedMesh;
+        // The broad lower side panel is inset from the rear of the taller
+        // coal hopper. Measure the hopper shell, excluding outboard grab rails.
+        float bunkerRear=bunkerMesh.vertices.Where(p=>Mathf.Abs(p.x)<.74f&&p.y>2.5f).Min(p=>p.z);
+        Check(Mathf.Abs(bunkerRear-(-3.499817f+(-4.211569f+3.499817f)*2.5f))<.0002f,"Bunker shell length is exactly 2.5x about its fixed cab edge; rear="+bunkerRear.ToString("F6"));
+        var compressor=native.Find("Front horizontal air compressor").GetComponent<MeshFilter>().sharedMesh.bounds;
+        Check(compressor.min.y>=1.68f&&compressor.max.y<2.08f&&compressor.min.z>7.9f&&compressor.max.z<9.1f,"Native compressor fits the front gap above the deck and below the smokebox");
+        Check(template.transform.Find("Fixed body/Front air receiver")!=null,"Front gap includes receiver, mounting and connecting pipework");
         Check(native.Cast<Transform>().Count(t=>t.name.StartsWith("s060_steam_dome "))==2,"Both steam domes use the LMS native donor");
         var cab=template.transform.Find("Retained S060 cab and bunker").GetComponent<MeshFilter>().sharedMesh;
         float Area(Mesh m,Matrix4x4 matrix)
@@ -287,6 +324,14 @@ public static class XvHtvNativeAudit
             if(lod==1)split.SetActive(false);
         }
         File.WriteAllLines(Path.Combine(Environment.GetEnvironmentVariable("XVHTV_OUTPUT"),"native-lms-parts.txt"),body.GetComponentsInChildren<MeshFilter>(true).Select(f=>f.name+" "+f.sharedMesh.triangles.Length/3+" triangles"));
+        var inspection=new List<Entry>();
+        foreach(var f in body.Find("s060_split_body").GetComponentsInChildren<MeshFilter>(true).Where(f=>new[]{"s060_body","s060_bunker","s060_tank_l","s060_tank_r","s060_air_pump","s060_air_pipes_1"}.Contains(f.name)))
+        {
+            var m=f.sharedMesh;var triangles=m.triangles;var vertices=m.vertices;var normals=m.normals;var coords=m.uv;
+            var used=triangles.Distinct().OrderBy(i=>i).ToArray();var lookup=used.Select((id,index)=>new{id,index}).ToDictionary(p=>p.id,p=>p.index);var matrix=body.parent.worldToLocalMatrix*f.transform.localToWorldMatrix;var normalMatrix=matrix.inverse.transpose;
+            inspection.Add(new Entry{name=f.name,mesh=m.name,path=f.name,vertices=used.Select(i=>matrix.MultiplyPoint3x4(vertices[i])).ToArray(),normals=used.Select(i=>normalMatrix.MultiplyVector(normals[i]).normalized).ToArray(),uv=used.Select(i=>coords[i]).ToArray(),triangles=triangles.Select(i=>lookup[i]).ToArray()});
+        }
+        File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("XVHTV_OUTPUT"),"native-lms-geometry.json"),JsonUtility.ToJson(new Data{meshes=inspection.ToArray()}));
         foreach(var e in JsonUtility.FromJson<Data>(File.ReadAllText(Environment.GetEnvironmentVariable("XVHTV_PRESENTATION"))).meshes)
         {
             if(e.raw)
@@ -295,12 +340,18 @@ public static class XvHtvNativeAudit
                 var raw=new Mesh{name=e.mesh,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32,vertices=e.vertices,normals=e.normals,uv=e.uv,triangles=e.triangles};raw.RecalculateBounds();owned.Add(raw);
                 donor.gameObject.AddComponent<MeshFilter>().sharedMesh=raw;donor.gameObject.AddComponent<MeshRenderer>().sharedMaterial=normal;continue;
             }
-            if(!e.active||e.name.Contains("LOD")||e.name=="s060_body"||e.name=="broken_windows"||e.name=="s060_brake_shoes")continue;
+            bool coal=e.path.StartsWith("LocoS060_ExternalInteractables/Indicators/I_CoalStorage/");
+            if((!e.active&&!coal)||e.name.Contains("LOD")||e.name=="s060_body"||e.name=="broken_windows"||e.name=="s060_brake_shoes")continue;
             bool lights=e.path.StartsWith("LocoS060/LocoS060_Headlights/");
-            var t=lights?Child(body.parent,e.path.Substring("LocoS060/".Length)):Child(body,"Native separate parts/"+e.path);
+            var t=coal?Child(body.parent.Find("normal external"),e.path.Substring("LocoS060_ExternalInteractables/".Length)):lights?Child(body.parent,e.path.Substring("LocoS060/".Length)):Child(body,"Native separate parts/"+e.path);
             var m=new Mesh{name=e.name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             m.vertices=e.vertices;m.normals=e.normals;m.uv=e.uv;m.triangles=e.triangles;m.RecalculateBounds();owned.Add(m);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=m;var r=t.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=normal;
+            if(coal)
+            {
+                var coalTexture=new Texture2D(2,2);coalTexture.LoadImage(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Environment.GetEnvironmentVariable("XVHTV_PRESENTATION")),"native-coal-albedo.png")));owned.Add(coalTexture);
+                var coalPaint=new Material(Shader.Find("Standard")){color=Color.white,mainTexture=coalTexture};coalPaint.SetFloat("_Glossiness",.15f);owned.Add(coalPaint);r.sharedMaterial=coalPaint;
+            }
             if(e.materials.Any(s=>s.Contains("Glass")||s.Contains("Window")))
             {var glass=new Material(Shader.Find("Standard")){color=new Color(.5f,.7f,.8f,.18f)};owned.Add(glass);glass.SetInt("_SrcBlend",5);glass.SetInt("_DstBlend",10);glass.SetInt("_ZWrite",0);glass.EnableKeyword("_ALPHABLEND_ON");glass.renderQueue=3000;r.sharedMaterial=glass;}
         }
@@ -346,9 +397,12 @@ public static class XvHtvNativeAudit
             Check(Mathf.Abs(PortValue(boiler,"waterMassReadOut")-Value(newVessel,"mass"))<.001f,"Native water mass port updates immediately with volume");
             Check((float)boiler.GetType().GetField("waterConsumptionMultiplier",All).GetValue(boiler)==1f,"XV HTV tank-water consumption uses physical one-to-one injection");
             var saved=Call(boiler,"GetSaveStateData");Call(boiler,"SetSaveStateData",saved);Check(saved.ToString()==Call(boiler,"GetSaveStateData").ToString(),"Native boiler hot-state format round-trips under XV HTV volume");
-            var ct=mod.GetType("RearrangedS060.S060MeyerCapacity",true);capacity=ct.GetMethod("ApplyFor",All).Invoke(null,new object[]{flow,false,null,8500f,2200f});
-            Check(Value(water,"capacity")==8500&&Value(coal,"capacity")==2200&&PortValue(water,"amountReadOut")==4500&&PortValue(coal,"amountReadOut")==1200,"XV HTV capacity change preserves actual stores");
-            SetPort(water,"amountReadOut",8500);SetPort(coal,"amountReadOut",2200);
+            var plan=mod.GetType("RearrangedS060.S060XvHtvPlan",true);float coalCapacity=(float)plan.GetField("Coal",All).GetRawConstantValue(),dryMass=(float)plan.GetField("EmptyMass",All).GetRawConstantValue();
+            float expectedSteel=(2.60f+1.15f+2*2.64f)*((-3.499817f+4.211569f)*1.5f)*.006f*7850f;
+            Check(coalCapacity==5500&&Mathf.Abs(dryMass-74600f-expectedSteel)<.1f,"Bunker stats include 2.5x coal and documented added plate steel");
+            var ct=mod.GetType("RearrangedS060.S060MeyerCapacity",true);capacity=ct.GetMethod("ApplyFor",All).Invoke(null,new object[]{flow,false,null,8500f,coalCapacity});
+            Check(Value(water,"capacity")==8500&&Value(coal,"capacity")==5500&&PortValue(water,"amountReadOut")==4500&&PortValue(coal,"amountReadOut")==1200,"Capacity change preserves actual carried stores");
+            SetPort(water,"amountReadOut",8500);SetPort(coal,"amountReadOut",5500);
             // Put the native vessel at the declared cold design inventory; this
             // is a mass-accounting fixture, not a historical steaming trial.
             var filled=Activator.CreateInstance(newVessel.GetType(),new object[]{newVolume,1f,6840f});vesselField.SetValue(boiler,filled);Call(boiler,"SimulateWaterLevel",0f);SetPort(fire,"coalLevelReadOut",60);
@@ -357,10 +411,10 @@ public static class XvHtvNativeAudit
             {var reader=Child(host.transform,"mass reader "+i).gameObject.AddComponent(readers.GetType().GetElementType());Set(reader,"resourceMassPort",Read(i==0?boiler:fire,i==0?"waterMassReadOut":"coalLevelReadOut"));readers.SetValue(reader,i);}
             var rcc=Activator.CreateInstance(game.GetType("DV.Simulation.Cars.ResourceContainerController",true),flow,readers);
             var rb=host.GetComponent<Rigidbody>();if(rb==null)rb=host.AddComponent<Rigidbody>();rb.isKinematic=true;Set(car,"rb",rb);Set(car,"derailed",true);Set(car,"logicCar",FormatterServices.GetUninitializedObject(game.GetType("DV.Logic.Job.Car",true)));
-            var mass=FormatterServices.GetUninitializedObject(game.GetType("TrainMassController",true));Set(mass,"car",car);Set(mass,"CarMass",74600f);Set(car,"massController",mass);
+            var mass=FormatterServices.GetUninitializedObject(game.GetType("TrainMassController",true));Set(mass,"car",car);Set(mass,"CarMass",dryMass);Set(car,"massController",mass);
             Call(mass,"SetResourceContainerController",rcc);Call(mass,"UpdateTrainCarMass");
-            Check(Mathf.Abs(Value(mass,"TotalMass")-92200f)<.1f,"Actual native mass aggregates dry body, tanks, boiler and firebed once to 92.2 t");
-            SetPort(water,"amountReadOut",7500);Call(mass,"UpdateTrainCarMass");Check(Mathf.Abs(Value(mass,"TotalMass")-91200f)<.1f,"Actual resource use reduces native operating mass");
+            Check(Mathf.Abs(Value(mass,"TotalMass")-(95500f+expectedSteel))<.1f,"Native mass includes enlarged full coal load and added bunker steel once");
+            SetPort(water,"amountReadOut",7500);Call(mass,"UpdateTrainCarMass");Check(Mathf.Abs(Value(mass,"TotalMass")-(94500f+expectedSteel))<.1f,"Actual resource use reduces native operating mass");
             Call(capacity,"Dispose");capacity=null;
             Check(Value(water,"capacity")==4500&&Value(coal,"capacity")==1200,"Native stores restore to S060 capacities");
             Call(plant,"Dispose");plant=null;
@@ -377,10 +431,10 @@ public static class XvHtvNativeAudit
         var cameraObject=new GameObject("preview camera");owned.Add(cameraObject);var camera=cameraObject.AddComponent<Camera>();camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.85f,.86f,.88f);camera.orthographic=true;camera.orthographicSize=4.6f;
         var rt=new RenderTexture(1600,900,24);owned.Add(rt);camera.targetTexture=rt;
         var image=new Texture2D(1600,900,TextureFormat.RGB24,false);owned.Add(image);
-        foreach(var view in new[]{("xv-htv-sketch.png",new Vector3(21,8,13)),("xv-htv-left.png",new Vector3(-21,7,10)),("xv-htv-side.png",new Vector3(25,2,0)),("xv-htv-lp-close.png",new Vector3(8,2,2)),("xv-htv-hp-close.png",new Vector3(8,2,-2))})
+        foreach(var view in new[]{("xv-htv-sketch.png",new Vector3(21,8,13)),("xv-htv-left.png",new Vector3(-21,7,10)),("xv-htv-side.png",new Vector3(25,2,0)),("xv-htv-lp-close.png",new Vector3(8,2,2)),("xv-htv-hp-close.png",new Vector3(8,2,-2)),("xv-htv-front-equipment.png",new Vector3(2,.4f,5)),("xv-htv-bunker-close.png",new Vector3(7,4,-7))})
         {
-            bool lp=view.Item1.Contains("lp-close"),hp=view.Item1.Contains("hp-close");camera.orthographicSize=lp||hp?1.1f:4.6f;
-            var target=lp?new Vector3(.9f,.85f,4.1f):hp?new Vector3(.9f,.85f,1.25f):new Vector3(0,1.9f,2.7f);camera.transform.position=target+view.Item2;camera.transform.LookAt(target);camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
+            bool lp=view.Item1.Contains("lp-close"),hp=view.Item1.Contains("hp-close"),equipment=view.Item1.Contains("front-equipment"),bunkerClose=view.Item1.Contains("bunker-close");camera.orthographicSize=lp||hp||equipment?1.1f:bunkerClose?2.5f:4.9f;
+            var target=lp?new Vector3(.9f,.85f,4.1f):hp?new Vector3(.9f,.85f,1.25f):equipment?new Vector3(0,1.87f,8.44f):bunkerClose?new Vector3(0,2.4f,-4.45f):new Vector3(0,1.9f,2.15f);camera.transform.position=target+view.Item2;camera.transform.LookAt(target);camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
             if(lp)Trace(camera,root,output);
             image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();File.WriteAllBytes(Path.Combine(output,view.Item1),image.EncodeToPNG());RenderTexture.active=old;
         }

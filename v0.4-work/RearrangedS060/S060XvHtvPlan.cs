@@ -11,8 +11,16 @@ namespace RearrangedS060
         internal const float RearCentre=-1.350f, FrontCentre=6.450f, CylinderCentre=2.550f;
         internal const float RodLength=2.700f, RodX=1.200f, CouplingX=1.080f;
         internal const float CabFront=-1.313f, BoilerY=2.850f, BoilerDiameter=1.450f;
-        internal const float LengthOverBuffers=14.660f, EmptyMass=74600f, ServiceMass=92200f;
-        internal const float Water=8500f, Coal=2200f, BoilerDesignContents=6900f;
+        internal const float BunkerFactor=2.5f,BunkerFront=-3.499817f,NativeBunkerRear=-4.211569f;
+        internal const float RearExtension=(BunkerFront-NativeBunkerRear)*(BunkerFactor-1);
+        // Sketch allowance: 6 mm steel at 7,850 kg/m3 for added floor,
+        // shoulders and two side walls; translated end plates are not counted.
+        internal const float BunkerAddedSteel=(2.60f+1.15f+2*2.64f)*RearExtension*.006f*7850f;
+        internal const float BaseLengthOverBuffers=14.660f,LengthOverBuffers=BaseLengthOverBuffers+RearExtension,EmptyMass=74600f+BunkerAddedSteel;
+        internal const float Water=8500f, Coal=2200f*BunkerFactor, BoilerDesignContents=6900f;
+        internal const float ServiceMass=EmptyMass+Water+Coal+BoilerDesignContents;
+        internal static float ReferenceCentreZ=>(92200f*CylinderCentre+(BunkerAddedSteel+3300f)*(BunkerFront+BunkerZ(NativeBunkerRear))*.5f)/ServiceMass;
+        internal static float BunkerZ(float z)=>z>=BunkerFront?z:BunkerFront+(z-BunkerFront)*BunkerFactor;
         internal const float InnerPlay=.026f, OuterPlay=.037f;
         internal static float Centre(int group)=>group==0?RearCentre:FrontCentre;
         internal static float AxleZ(int group,int axle)=>Centre(group)+(axle-1)*Pitch;
