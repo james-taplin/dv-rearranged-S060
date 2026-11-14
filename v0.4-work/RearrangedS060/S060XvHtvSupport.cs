@@ -95,11 +95,16 @@ namespace RearrangedS060
             S060XvHtvFixtures.MoveLighting(car.transform,body,FrontShift,moved);
             var chain=visual.chain.GetComponent<ChainCouplerInteraction>();
             if(chain!=null){chains.Add((chain,chain.originalLocalPosition));chain.originalLocalPosition=chain.transform.localPosition;}
+            FitBufferStems(body,car.transform,FrontShift,fittings);
+        }
+        // Shared with the offline fixture: a zero-pivot mesh contains both ends.
+        internal static void FitBufferStems(Transform body,Transform car,float shift,List<(MeshFilter f,Mesh original,Mesh copy)> fittings)
+        {
             foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="s060_buffer_stems"))
             {
                 if(!f.sharedMesh.isReadable)throw new InvalidOperationException("Readable native buffer stems required.");
-                var original=f.sharedMesh;var copy=Instantiate(original);var verts=copy.vertices;var toCar=car.transform.worldToLocalMatrix*f.transform.localToWorldMatrix;
-                for(int i=0;i<verts.Length;i++)if(toCar.MultiplyPoint3x4(verts[i]).z>0)verts[i]+=f.transform.InverseTransformVector(car.transform.TransformVector(Vector3.forward*FrontShift));
+                var original=f.sharedMesh;var copy=Instantiate(original);var verts=copy.vertices;var toCar=car.worldToLocalMatrix*f.transform.localToWorldMatrix;
+                for(int i=0;i<verts.Length;i++)if(toCar.MultiplyPoint3x4(verts[i]).z>0)verts[i]+=f.transform.InverseTransformVector(car.TransformVector(Vector3.forward*shift));
                 copy.vertices=verts;copy.RecalculateBounds();fittings.Add((f,original,copy));f.sharedMesh=copy;
             }
         }

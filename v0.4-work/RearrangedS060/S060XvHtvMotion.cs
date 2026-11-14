@@ -63,7 +63,7 @@ namespace RearrangedS060
                 for(int i=0;i<2;i++)Fit(coupling[s,i],WheelPin(i),WheelPin(i+1));
                 // Schematic Heusinger links, driven by the same crank phase.
                 // Exact historical valve events remain the native engine's job.
-                var returnPin=pin+new Vector3(side*.07f,-.12f*Mathf.Cos(2*Mathf.PI*turns),-.12f*Mathf.Sin(2*Mathf.PI*turns));
+                var returnPin=frame.InverseTransformPoint(wheels[1,s].Find("Native return pin").position);
                 var expansion=new Vector3(side*1.28f,1.10f,group==0?.92f:4.18f);
                 var top=crosshead+new Vector3(side*.08f,.36f,0);
                 Fit(eccentric[s],returnPin,expansion);Fit(radius[s],expansion,top);Fit(combination[s],crosshead,top);

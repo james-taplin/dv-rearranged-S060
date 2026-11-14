@@ -1,6 +1,68 @@
 # Saxon XV HTV sketch — 0.4.5-indev
 
-## Current: native cab, fixtures and both side tanks repaired
+## Current: stock S060 running gear and corrected buffer preview
+
+14 November 2026. James requested stock wheels, cylinders, rods and cranks after
+reviewing the cab/tank repair, then highlighted an apparently broken fitting in
+the offline render. This work extends `a6dfc4f` on `codex/fairlie-0.4` and keeps
+version 0.4.5-indev. No installation, push or DV testing.
+
+All twelve wheel faces now use readable native `s060_Wheels_01`/`02` geometry,
+including counterweights, hubs, journals and the main-axle return cranks. Gauge
+is unchanged. The mesh's measured tread band is 0.70662403 m (distinct from the
+stock native physics radius 0.712128); it is fitted to the XV HTV's 0.700 m
+rolling radius. Flange radius is separately larger. The stock 335.35485 mm
+crank throw is fitted to 315 mm, retaining the calibrated 630 mm stroke. Journal
+diameters remain native; their shanks reach the existing outboard rod planes.
+The outside-frame opening clears that journal sweep rather than covering it
+with a solid square plate.
+
+Four complete LMS cylinder/chest/cover castings replace the schematic tubes.
+Rear HP and front LP face outward from their common centre. Their exterior
+proportions differ and the upper chests fit below the deck; these are visual
+casting fits, not new bore measurements or mass calculations. Main and coupling
+rods use the proven `S060RodMesh.NativeMeyer` fitter, retaining native bearing
+ends, bevels and UVs while changing pin distance. Native crossheads/piston rods
+and eccentric-link profiles are retained and fitted to the existing travel.
+The eccentric attachment follows the actual native return-crank tip. Remaining
+radius/combination/spindle links are still schematic; no historical valve diagram
+or valve-event reconstruction is claimed. Compound, boiler, traction and stores
+calibration are unchanged.
+
+The reported floating cylinder was identified by a triangle pick as
+`s060_buffer_stems`, left at the original front position by the preview fixture.
+The runtime already translated the forward vertices in `MoveFrontFittings`.
+That same code is now exposed as `FitBufferStems` and exercised by the fixture,
+with exact front translation/rear retention and original-mesh restoration checks.
+Actual native buffer-head geometry replaces the old bounds-only triangles in
+the preview. The corrected close-up contains no original-position buffer stems.
+Do not "repair" the correctly attached main rod to hide a preview-owner omission.
+
+Final exact candidate: **12,956 offline checks / 774 poses**, zero build warnings
+or errors, SHA256
+`4132BD69D13F504BDD709DD4B3E043E43E84084771B54D75EB7D98E8369C8166`.
+Candidate: `build/xvhtv/native-gear/runtime/RearrangedS060.dll`.
+Evidence and reviewed whole/HP/LP close-up views:
+`build/xvhtv/offline-20261114-121534`. Checks include actual native journal throw,
+tread radius, coincident rod eyes throughout motion, sampled journal-vertex
+clearance through frame windows, native donor preservation, both tank surfaces,
+cab front, native lamp/buffer fitting, and actual LMS/DVCC paint/explosion/restore.
+This is bounded offline geometry validation, not full triangle-contact, rail
+dynamics, audible or gameplay acceptance. Earlier engine/group evidence retains
+its original DLL/source provenance in `VALIDATION.json`.
+
+The checkout also contains separate exhaust/Fairlie work. The candidate was
+built with only those two unrelated runtime files substituted from committed
+`a6dfc4f`, using an ignored MSBuild overlay and isolated output/intermediate
+folders. Their working edits and unrelated handovers were left untouched.
+`build/xvhtv/native-gear/build-receipt.json` records those inputs. Only the XV HTV
+files are included in this commit. Native art and compiled binaries stay private.
+
+James-owned testing after a separately authorized install should include both
+engine groups in forward/reverse, crank/rod appearance and native stock return,
+in addition to the cab, tank, servicing and hot-save checks below.
+
+## Previous: native cab, fixtures and both side tanks repaired
 
 14 November 2026. This corrects sketch commit `356fae6` on
 `codex/fairlie-0.4`, retaining version 0.4.5-indev. The earlier assertion that

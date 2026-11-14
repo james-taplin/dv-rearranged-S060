@@ -43,7 +43,8 @@ for obj in env.objects:
  tr=next(c.component.read() for c in go.m_Component if c.component.deref().type.name=='Transform')
  mf=next(c.component.read() for c in go.m_Component if c.component.deref().type.name=='MeshFilter')
  mesh=MeshHandler(mf.m_Mesh.read());mesh.process();v=mesh.m_Vertices
- buffers.append(dict(name=go.m_Name,position={k:float(getattr(tr.m_LocalPosition,k)) for k in 'xyz'},rotation={k:float(getattr(tr.m_LocalRotation,k)) for k in 'xyzw'},minimum=dict(zip('xyz',[min(p[i] for p in v) for i in range(3)])),maximum=dict(zip('xyz',[max(p[i] for p in v) for i in range(3)]))))
+ buffers.append(dict(name=go.m_Name,position={k:float(getattr(tr.m_LocalPosition,k)) for k in 'xyz'},rotation={k:float(getattr(tr.m_LocalRotation,k)) for k in 'xyzw'},minimum=dict(zip('xyz',[min(p[i] for p in v) for i in range(3)])),maximum=dict(zip('xyz',[max(p[i] for p in v) for i in range(3)])),
+  vertices=[dict(zip('xyz',map(float,p))) for p in v],normals=[dict(zip('xyz',map(float,p))) for p in mesh.m_Normals],uv=[dict(zip('xy',map(float,p))) for p in mesh.m_UV0],triangles=[i for sub in mesh.get_triangles() for tri in sub for i in tri]))
 if len(buffers)!=4:raise ValueError('Expected four exact native buffer face bounds')
 with source.open('rb') as f:digest=hashlib.file_digest(f,'sha256').hexdigest().upper()
 out=Path(a.output);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(dict(source=str(source),sha256=digest,components=results,buffers=buffers),indent=2)+'\n')

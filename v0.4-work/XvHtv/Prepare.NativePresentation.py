@@ -41,6 +41,13 @@ for obj in env.objects:
  entries.append(dict(path=path,name=go.m_Name,mesh=mesh.m_Name,materials=materials,active=active,
   vertices=[dict(zip('xyz',map(float,v))) for v in positions],normals=[dict(zip('xyz',map(float,v))) for v in normals],
   uv=[dict(zip('xy',map(float,v))) for v in h.m_UV0],triangles=[i for tri in triangles for i in tri]))
+for obj in env.objects:
+ if obj.type.name!='Mesh' or obj.peek_name() not in ('s060_Wheels_01','s060_Wheels_02','s060_mech_wheels_connect','s060_mech_push_rod_to_connect','s060_mech_push_rod','s060_mech_connect_to_cutoff_rod'):continue
+ mesh=obj.read();assert mesh.m_IsReadable,mesh.m_Name
+ h=MeshHandler(mesh);h.process()
+ entries.append(dict(path='@raw/'+mesh.m_Name,name=mesh.m_Name,mesh=mesh.m_Name,raw=True,active=False,materials=['LocoS060Green_Body'],
+  vertices=[dict(zip('xyz',map(float,v))) for v in h.m_Vertices],normals=[dict(zip('xyz',map(float,v))) for v in h.m_Normals],
+  uv=[dict(zip('xy',map(float,v))) for v in h.m_UV0],triangles=[i for sub in h.get_triangles() for tri in sub for i in tri]))
 out=Path(a.output);out.parent.mkdir(parents=True,exist_ok=True)
 with source.open('rb') as f:digest=hashlib.file_digest(f,'sha256').hexdigest().upper()
 out.write_text(json.dumps(dict(source=str(source),sha256=digest,meshes=entries),separators=(',',':')))

@@ -23,11 +23,11 @@ public static class XvHtvNativeAudit
     static void Set(object o,string field,object value){var f=o.GetType().GetField(field,All)??o.GetType().GetField("<"+field+">k__BackingField",All);if(f!=null)f.SetValue(o,value);else o.GetType().GetProperty(field,All).GetSetMethod(true).Invoke(o,new[]{value});}
     static Transform Child(Transform parent,string path){foreach(string name in path.Split('/')){var c=parent.Find(name);if(c==null){var go=new GameObject(name);go.transform.SetParent(parent,false);c=go.transform;}parent=c;}return parent;}
     static string Hash(string path){using(var f=File.OpenRead(path))using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(f)).Replace("-","");}
-    [Serializable] class Entry{public string name,path;public bool active;public string[] materials;public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;}
+    [Serializable] class Entry{public string name,path,mesh;public bool active,raw;public string[] materials;public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;}
     [Serializable] class Data{public Entry[] meshes;}
     [Serializable] class PlantField{public string name;public float value;}
     [Serializable] class PlantComponent{public string kind,identity;public PlantField[] fields;}
-    [Serializable] class BufferDatum{public string name;public Vector3 position,minimum,maximum;public Quaternion rotation;}
+    [Serializable] class BufferDatum{public string name;public Vector3 position,minimum,maximum;public Quaternion rotation;public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;}
     [Serializable] class PlantData{public PlantComponent[] components;public BufferDatum[] buffers;}
     [Serializable] class Report{public bool passed;public int checks,poses;public string runtimeSha256,error,lmsSha256;public bool actualDvcc=true,actualLms=true,gameplay=false;public string limits="Inactive native car, installed LMS LOD0/LOD1 splitter and actual DVCC, exact production mesh/motion; synthetic carrier yaw. No rail dynamics, full game conversion, audible or gameplay acceptance.";}
     public static void Run()
@@ -54,6 +54,7 @@ public static class XvHtvNativeAudit
             var mesh=new Mesh{name="exact native S060 shell",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=entry.vertices;mesh.uv=entry.uv;mesh.triangles=entry.triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);
             var sourceObject=Child(body,"s060_body");sourceObject.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;var source=sourceObject.gameObject.AddComponent<MeshRenderer>();source.sharedMaterial=normal;
             LoadNativeParts(body,normal,logger);
+            var nativeGearHomes=body.Find("Native gear donors").GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f.sharedMesh,f=>f.sharedMesh.vertices);
             report.lmsSha256=Hash(@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\LocoMeshSplitter\LocoMeshSplitter.dll");
             var explosion=host.AddComponent(cc.GetType("CarChanger.Game.Components.CarChangerExplosionManager",true));Set(explosion,"_explodeParent",Child(host.transform,"[car changer explosion stuff]"));
             model=Activator.CreateInstance(mod.GetType("RearrangedS060.S060XvHtvModel",true),true);
@@ -61,13 +62,22 @@ public static class XvHtvNativeAudit
             foreach(var b in nativeBuffers)
             {
                 var t=Child(host.transform,"[buffers]/"+b.name);t.localPosition=b.position;t.localRotation=b.rotation;
-                var box=new Mesh{name="Exact native buffer bounds "+b.name};box.vertices=new[]{b.minimum,b.maximum,new Vector3(b.minimum.x,b.maximum.y,b.minimum.z)};box.triangles=new[]{0,1,2};box.RecalculateBounds();owned.Add(box);
-                t.gameObject.AddComponent<MeshFilter>().sharedMesh=box;t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=normal;
+                var box=new Mesh{name="Exact native buffer "+b.name,vertices=b.vertices,normals=b.normals,uv=b.uv,triangles=b.triangles};box.RecalculateBounds();owned.Add(box);
+                var finish=new Material(Shader.Find("Standard")){color=new Color(.22f,.22f,.22f)};owned.Add(finish);
+                t.gameObject.AddComponent<MeshFilter>().sharedMesh=box;t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=finish;
             }
             var support=mod.GetType("RearrangedS060.S060XvHtvSupport",true);var measure=support.GetMethod("MeasureBufferLength",All);
             float nativeLength=(float)measure.Invoke(null,new object[]{host.transform});
             Check(Mathf.Abs(nativeLength-9.313495f)<.0001f,"Buffer datum uses exact native buffer faces, rather than shell bounds");
             float shift=14.660f-nativeLength;
+            var fittedStems=new List<(MeshFilter f,Mesh original,Mesh copy)>();
+            support.GetMethod("FitBufferStems",All).Invoke(null,new object[]{body,host.transform,shift,fittedStems});
+            foreach(var fit in fittedStems)
+            {
+                owned.Add(fit.copy);var stemVertices=fit.original.vertices;var moved=fit.copy.vertices;var matrix=host.transform.worldToLocalMatrix*fit.f.transform.localToWorldMatrix;
+                for(int i=0;i<stemVertices.Length;i++)
+                {var p=matrix.MultiplyPoint3x4(stemVertices[i]);var expected=p+Vector3.forward*(p.z>0?shift:0);Check((matrix.MultiplyPoint3x4(moved[i])-expected).sqrMagnitude<.0000001f,"Actual buffer fitter moves front stems to the extended beam and retains rear stems");}
+            }
             var fixtureType=mod.GetType("RearrangedS060.S060XvHtvFixtures",true);
             var lightHomes=new List<(Transform part,Vector3 position)>();
             var nativeLightHomes=host.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_headlight"||t.name=="s060_headlight_lower_left"||t.name=="s060_headlight_glass_F_HI").ToDictionary(t=>t,t=>host.transform.InverseTransformPoint(t.position));
@@ -88,7 +98,8 @@ public static class XvHtvNativeAudit
             CollisionChecks(mod,car,template,shift);
             Check(template.activeSelf&&!template.activeInHierarchy,"Runtime template stays hidden while its DVCC clone can activate");
             var templateMeshes=template.GetComponentsInChildren<MeshFilter>(true);
-            Check(templateMeshes.Length>200,"Original sketch has body, all six wheelsets and moving machinery");
+            Check(templateMeshes.Count(f=>f.name=="Native S060 driver")==12,"All six wheelsets use native S060 driver meshes on both sides");
+            Check(templateMeshes.Count(f=>f.name.StartsWith("Native cylinder "))==4,"All four cylinder/valve-chest castings come from LMS");
             Check(template.GetComponentsInChildren<Rigidbody>(true).Length==0&&template.GetComponentsInChildren<Collider>(true).Length==0,"DVCC render template contains no physical objects");
             foreach(var filter in templateMeshes)
             {
@@ -106,11 +117,18 @@ public static class XvHtvNativeAudit
                 var frame=frames[group];var home=frame.localToWorldMatrix;var motion=frame.gameObject.AddComponent(mod.GetType("RearrangedS060.S060XvHtvMotion",true));
                 Call(motion,"Bind",frame,host.transform,null,null,group);
                 var wheelZ=Enumerable.Range(0,3).Select(i=>frame.Find("Moving/Axle "+i).localPosition.z).ToArray();
+                int outer=group==0?0:2;
+                var window=frame.Find("Fixed").GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("Klien Lindner outside frame ")).Select(f=>f.sharedMesh.bounds).ToArray();
+                var journals=new[]{-1,1}.Select(side=>frame.Find("Moving/Axle "+outer+"/Wheel "+side+"/Native S060 driver")).Select(t=>new{part=t,points=t.GetComponent<MeshFilter>().sharedMesh.vertices.Where(v=>Mathf.Abs(v.x)>.96f).ToArray()}).ToArray();
                 Check(Mathf.Abs(wheelZ[2]-wheelZ[0]-3.30f)<.0001f,"Three coupled axles have authored 1.65 m spacing");
                 foreach(float yaw in new[]{-2f,0f,2f})for(int phase=0;phase<=128;phase++)
                 {
                     float turns=phase/128f;Call(motion,"ApplyPose",turns,yaw,.15f);poses++;
                     Check(frame.localToWorldMatrix==home,"Duplex frame stays rigid under synthetic carrier yaw");
+                    bool clear=true;
+                    foreach(var sample in journals)foreach(var point in sample.points)
+                    {var p=frame.InverseTransformPoint(sample.part.TransformPoint(point));if(window.Any(b=>b.Contains(p)))clear=false;}
+                    Check(window.Length==6&&clear,"Native crank/journal vertices clear the outside-frame windows at sampled guidance and phase");
                     for(int a=0;a<3;a++)
                     {
                         var axle=frame.Find("Moving/Axle "+a);float limit=a==1?0:((group==0&&a==0)||(group==1&&a==2)?.037f:.026f);
@@ -122,16 +140,25 @@ public static class XvHtvNativeAudit
                         Check(Mathf.Abs(rod.localScale.z-2.70f)<.00001f,"Main rod retains its actual fixed pin length");
                         Check(Mathf.Abs(cross.localPosition.y-.70f)<.00001f,"Native-stroke crosshead remains on cylinder axis");
                         Check(group==0?cross.localPosition.z+.10f<1.80f:cross.localPosition.z-.10f>3.30f,"Moving crosshead clears cylinder cover");
+                        var wheel=moving.Find("Axle 1/Wheel "+side);var nativePin=frame.InverseTransformPoint(wheel.Find("Native crank pin").position);
+                        Check((nativePin-rod.localPosition).sqrMagnitude<.00000001f,"Native crank and main-rod bearing centres remain coincident through the cycle");
+                        var nativeRod=rod.Find("Native main rod");var eyeA=frame.InverseTransformPoint(nativeRod.TransformPoint(Vector3.back*.5f));var eyeB=frame.InverseTransformPoint(nativeRod.TransformPoint(Vector3.forward*.5f));
+                        Check((eyeA-nativePin).sqrMagnitude<.00000001f&&(eyeB-cross.localPosition).sqrMagnitude<.00000001f,"Both native rod eyes follow the calibrated crank and crosshead without changing length");
                     }
                 }
                 Call(motion,"ApplyPose",0f,0f,0f);float p0=frame.Find("Moving/Crosshead 1").localPosition.z;
                 Call(motion,"ApplyPose",.5f,0f,0f);float p1=frame.Find("Moving/Crosshead 1").localPosition.z;
                 Check(Mathf.Abs(Mathf.Abs(p1-p0)-.630f)<.00001f,"Actual animated piston stroke is 630 mm");
-                var tyre=frame.Find("Moving/Axle 1/Wheel 1/Tyre").GetComponent<MeshFilter>().sharedMesh;
+                var tyre=frame.Find("Moving/Axle 1/Wheel 1/Native S060 driver").GetComponent<MeshFilter>().sharedMesh;
                 Call(motion,"ApplyPose",.25f,0f,0f);
                 var pin=frame.InverseTransformPoint(frame.Find("Moving/Axle 1/Wheel 1").TransformPoint(new Vector3(1.08f,0,.315f)));
                 Check(Mathf.Abs(pin.y-(.7f-.315f))<.00001f,"Positive native crank RPM rotates the front pin downward for forward rolling");
-                Check(Mathf.Abs(tyre.bounds.size.y-1.4f)<.00001f&&Mathf.Abs(tyre.bounds.size.z-1.4f)<.00001f,"Actual tyre rolling diameter is 1.400 m");
+                float tread=tyre.vertices.Where(v=>v.x>.7375f&&v.x<.8025f).Max(v=>new Vector2(v.y,v.z).magnitude);
+                Check(Mathf.Abs(tread-.700f)<.0001f,"Native tread retains 1.400 m rolling diameter; flange is separately larger");
+                var journal=tyre.vertices.Where(v=>v.x>1.31f&&v.x<1.315f&&v.z>.20f).ToArray();
+                Check(journal.Length>8,"Native long crank journal survives mesh fitting");
+                Check(Mathf.Abs((journal.Min(v=>v.z)+journal.Max(v=>v.z))/2-.315f)<.0001f&&Mathf.Abs((journal.Min(v=>v.y)+journal.Max(v=>v.y))/2)<.0001f,"Actual native journal geometry has 315 mm throw");
+                var arm=frame.Find("Moving/Axle 1/Wheel 1/Native return pin");Check(arm!=null,"Native return crank supplies the eccentric-rod attachment");
                 Check(frame.GetComponentsInChildren<Transform>(true).Count(t=>t.name.StartsWith("Oil seat "))==6,"Six fixed oiling seats per engine");
             }
             Check(Mathf.Abs(frames[1].Find("Moving/Axle 2").localPosition.z-frames[0].Find("Moving/Axle 0").localPosition.z-11.1f)<.0001f,"Actual outer-axle span is 11.100 m");
@@ -150,9 +177,9 @@ public static class XvHtvNativeAudit
             foreach(var behaviour in preview.GetComponentsInChildren<MonoBehaviour>(true))behaviour.enabled=false;
             // Include retained native cab fixtures. Render-only copies avoid
             // activating TrainCar or cloning any native functional components.
-            foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Concat(host.transform.Find("LocoS060_Headlights").GetComponentsInChildren<MeshFilter>(true)))
+            foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Concat(host.transform.Find("LocoS060_Headlights").GetComponentsInChildren<MeshFilter>(true)).Concat(host.transform.Find("[buffers]").GetComponentsInChildren<MeshFilter>(true)))
             {
-                var r=f.GetComponent<Renderer>();if(r==null||!r.enabled)continue;
+                var r=f.GetComponent<Renderer>();if(r==null||!r.enabled||f.transform.parent.name=="Native gear donors")continue;
                 if(f.transform.parent.name.Contains("LOD1"))continue;
                 var t=Child(preview.transform,"Retained native parts/"+f.name+" "+f.GetInstanceID());t.gameObject.AddComponent<MeshFilter>().sharedMesh=f.sharedMesh;t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=r.sharedMaterials;
                 var matrix=host.transform.worldToLocalMatrix*f.transform.localToWorldMatrix;
@@ -162,10 +189,12 @@ public static class XvHtvNativeAudit
             Render(preview,output);
             Call(appearance,"Dispose");appearance=null;Call(model,"Dispose");model=null;
             Check(source.GetComponent<MeshFilter>().sharedMesh==mesh&&mesh.vertexCount==entry.vertices.Length,"Disposal retains native source mesh exactly");
+            foreach(var donor in nativeGearHomes)Check(donor.Key.vertices.SequenceEqual(donor.Value),"Borrowing running gear never modifies its native source mesh");
             foreach(var home in homes)home.Key.enabled=home.Value;
             Check(homes.All(h=>h.Key.enabled==h.Value),"Native renderer enabled states restore exactly");
             foreach(var h in lightHomes)h.part.localPosition=h.position;
             Check(nativeLightHomes.All(h=>(host.transform.InverseTransformPoint(h.Key.position)-h.Value).sqrMagnitude<.0000001f),"Native front lamp/glass poses restore exactly");
+            foreach(var fit in fittedStems){fit.f.sharedMesh=fit.original;Check(fit.f.sharedMesh==fit.original,"Native buffer-stem mesh restores exactly");}
             report.passed=true;
         }
         catch(Exception e){report.error=e.ToString();Debug.LogException(e);}
@@ -260,6 +289,12 @@ public static class XvHtvNativeAudit
         File.WriteAllLines(Path.Combine(Environment.GetEnvironmentVariable("XVHTV_OUTPUT"),"native-lms-parts.txt"),body.GetComponentsInChildren<MeshFilter>(true).Select(f=>f.name+" "+f.sharedMesh.triangles.Length/3+" triangles"));
         foreach(var e in JsonUtility.FromJson<Data>(File.ReadAllText(Environment.GetEnvironmentVariable("XVHTV_PRESENTATION"))).meshes)
         {
+            if(e.raw)
+            {
+                var donor=Child(body,"Native gear donors/"+e.name);donor.gameObject.SetActive(false);
+                var raw=new Mesh{name=e.mesh,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32,vertices=e.vertices,normals=e.normals,uv=e.uv,triangles=e.triangles};raw.RecalculateBounds();owned.Add(raw);
+                donor.gameObject.AddComponent<MeshFilter>().sharedMesh=raw;donor.gameObject.AddComponent<MeshRenderer>().sharedMaterial=normal;continue;
+            }
             if(!e.active||e.name.Contains("LOD")||e.name=="s060_body"||e.name=="broken_windows"||e.name=="s060_brake_shoes")continue;
             bool lights=e.path.StartsWith("LocoS060/LocoS060_Headlights/");
             var t=lights?Child(body.parent,e.path.Substring("LocoS060/".Length)):Child(body,"Native separate parts/"+e.path);
@@ -342,11 +377,35 @@ public static class XvHtvNativeAudit
         var cameraObject=new GameObject("preview camera");owned.Add(cameraObject);var camera=cameraObject.AddComponent<Camera>();camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.85f,.86f,.88f);camera.orthographic=true;camera.orthographicSize=4.6f;
         var rt=new RenderTexture(1600,900,24);owned.Add(rt);camera.targetTexture=rt;
         var image=new Texture2D(1600,900,TextureFormat.RGB24,false);owned.Add(image);
-        foreach(var view in new[]{("xv-htv-sketch.png",new Vector3(21,8,13)),("xv-htv-left.png",new Vector3(-21,7,10)),("xv-htv-side.png",new Vector3(25,2,0))})
+        foreach(var view in new[]{("xv-htv-sketch.png",new Vector3(21,8,13)),("xv-htv-left.png",new Vector3(-21,7,10)),("xv-htv-side.png",new Vector3(25,2,0)),("xv-htv-lp-close.png",new Vector3(8,2,2)),("xv-htv-hp-close.png",new Vector3(8,2,-2))})
         {
-            var target=new Vector3(0,1.9f,2.7f);camera.transform.position=target+view.Item2;camera.transform.LookAt(target);camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
+            bool lp=view.Item1.Contains("lp-close"),hp=view.Item1.Contains("hp-close");camera.orthographicSize=lp||hp?1.1f:4.6f;
+            var target=lp?new Vector3(.9f,.85f,4.1f):hp?new Vector3(.9f,.85f,1.25f):new Vector3(0,1.9f,2.7f);camera.transform.position=target+view.Item2;camera.transform.LookAt(target);camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
+            if(lp)Trace(camera,root,output);
             image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();File.WriteAllBytes(Path.Combine(output,view.Item1),image.EncodeToPNG());RenderTexture.active=old;
         }
+    }
+    static void Trace(Camera camera,GameObject root,string output)
+    {
+        var lines=new List<string>();
+        foreach(var pixel in new[]{new Vector2(850,350),new Vector2(900,365),new Vector2(950,385),new Vector2(1050,410)})
+        {
+            var ray=camera.ScreenPointToRay(new Vector3(pixel.x,900-pixel.y,0));float nearest=float.PositiveInfinity;string found="none";Vector3 hit=Vector3.zero;
+            foreach(var f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var v=f.sharedMesh.vertices.Select(f.transform.TransformPoint).ToArray();var t=f.sharedMesh.triangles;
+                for(int i=0;i<t.Length;i+=3)
+                {
+                    var a=v[t[i]];var e=v[t[i+1]]-a;var edge=v[t[i+2]]-a;var p=Vector3.Cross(ray.direction,edge);float det=Vector3.Dot(e,p);if(Mathf.Abs(det)<1e-8f)continue;
+                    var s=ray.origin-a;float u=Vector3.Dot(s,p)/det;if(u<0||u>1)continue;var q=Vector3.Cross(s,e);float w=Vector3.Dot(ray.direction,q)/det;if(w<0||u+w>1)continue;
+                    float distance=Vector3.Dot(edge,q)/det;if(distance<0||distance>=nearest)continue;nearest=distance;hit=ray.GetPoint(distance);
+                    var names=new List<string>();for(var part=f.transform;part!=null&&part!=root.transform;part=part.parent)names.Add(part.name);names.Reverse();found=string.Join("/",names);
+                }
+            }
+            lines.Add(pixel+" "+found+" "+hit.ToString("F5"));
+        }
+        File.WriteAllLines(Path.Combine(output,"gear-pick.txt"),lines);
+        Check(lines.All(s=>!s.Contains("s060_buffer_stems")),"Reported joint close-up contains no misplaced original front buffer stems");
     }
 }
 #endif

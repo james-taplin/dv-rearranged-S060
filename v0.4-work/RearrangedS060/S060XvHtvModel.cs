@@ -44,12 +44,13 @@ namespace RearrangedS060
                 Tube(fixedBody,"LP exhaust trunk "+side,new Vector3(side*1.24f,1.48f,2.90f),new Vector3(side*1.24f,1.48f,end-1.37f),.07f);
                 Tube(fixedBody,"Exhaust to chimney "+side,new Vector3(side*1.24f,1.48f,end-1.37f),new Vector3(0,2.40f,end-1.37f),.07f);
             }
-            for(int group=0;group<2;group++)BuildEngine(root,group);
+            var gear=new S060XvHtvNativeGear(body,Meshes);
+            for(int group=0;group<2;group++)BuildEngine(root,group,gear);
             S060FairlieCarChanger.BodyMarkers(Template);
             Template.SetActive(true);
             return Template;
         }
-        private void BuildEngine(Transform root,int group)
+        private void BuildEngine(Transform root,int group,S060XvHtvNativeGear gear)
         {
             var frame=Group(root,group==0?"Rear HP fixed engine":"Front LP fixed engine");
             var fixedParts=Group(frame,"Fixed");var moving=Group(frame,"Moving");
@@ -57,8 +58,7 @@ namespace RearrangedS060
             foreach(int side in new[]{-1,1})
             {
                 float x=side*1.2f;
-                Tube(fixedParts,"Cylinder "+side,new Vector3(x,.70f,cylinderA),new Vector3(x,.70f,cylinderB),group==0?.28f:.39f);
-                Box(fixedParts,"Steam chest "+side,new Vector3(x-.20f,1.01f,cylinderA),new Vector3(x+.20f,1.28f,cylinderB));
+                gear.Cylinder(fixedParts,group,side,cylinderA,cylinderB);
                 // Short rigid receiver connection between adjacent HP and LP.
                 Tube(fixedParts,"Central receiver "+side,new Vector3(x,1.20f,2.43f),new Vector3(x,1.20f,2.68f),.065f);
                 float centre=S060XvHtvPlan.Centre(group);
@@ -69,11 +69,11 @@ namespace RearrangedS060
                     var cock=Group(fixedParts,"Cock "+(side>0?0:1)+" "+end);
                     cock.localPosition=new Vector3(x,.29f,end==0?cylinderA+.08f:cylinderB-.08f);cock.localRotation=Quaternion.Euler(90,0,0);
                 }
-                Beam(moving,"Main rod "+side,.042f,.035f);
-                Beam(moving,"Piston rod "+side,.020f,.020f);
-                Box(moving,"Crosshead "+side,new Vector3(-.075f,-.10f,-.09f),new Vector3(.075f,.10f,.09f));
-                for(int link=0;link<2;link++)Beam(moving,"Coupling rod "+side+" "+link,.035f,.030f);
-                Beam(moving,"Eccentric rod "+side,.018f,.018f);
+                gear.Rod(Group(moving,"Main rod "+side),"Native main rod",side,false,S060XvHtvPlan.RodLength);
+                Group(moving,"Piston rod "+side); // Native piston is part of the crosshead alias.
+                gear.Crosshead(Group(moving,"Crosshead "+side),group,side);
+                for(int link=0;link<2;link++)gear.Rod(Group(moving,"Coupling rod "+side+" "+link),"Native coupling rod",side,true,S060XvHtvPlan.Pitch);
+                gear.Link(Group(moving,"Eccentric rod "+side),"Native eccentric rod",2.3f);
                 Beam(moving,"Radius rod "+side,.018f,.018f);
                 Beam(moving,"Combination lever "+side,.018f,.018f);
                 Beam(moving,"Valve spindle "+side,.016f,.016f);
@@ -89,7 +89,10 @@ namespace RearrangedS060
                     var seat=Group(fixedParts,"Oil seat "+side+" "+axle);seat.localPosition=new Vector3(seatX,1.72f,z);
                 }
                 int outer=group==0?0:2;float oz=S060XvHtvPlan.AxleZ(group,outer);
-                Box(fixedParts,"Klien Lindner outside frame "+side,new Vector3(side*.98f-.010f,.48f,oz-.40f),new Vector3(side*.98f+.010f,1.18f,oz+.40f));
+                // Open frame window clears the stock crank/journal sweep,
+                // including the bounded outer-axle guidance offsets.
+                foreach(float dz in new[]{-.47f,.47f})Box(fixedParts,"Klien Lindner outside frame post "+side,new Vector3(side*.98f-.010f,.48f,oz+dz-.01f),new Vector3(side*.98f+.010f,1.18f,oz+dz+.01f));
+                Box(fixedParts,"Klien Lindner outside frame crown "+side,new Vector3(side*.98f-.010f,1.12f,oz-.48f),new Vector3(side*.98f+.010f,1.18f,oz+.48f));
             }
             for(int axle=0;axle<3;axle++)
             {
@@ -97,16 +100,7 @@ namespace RearrangedS060
                 foreach(int side in new[]{-1,1})
                 {
                     var wheel=Group(steering,"Wheel "+side);
-                    Ring(wheel,"Tyre",side*.79f,.16f,.625f,.700f);
-                    Ring(wheel,"Flange",side*.72f,.025f,.635f,.720f);
-                    Tube(wheel,"Hub",new Vector3(side*.68f,0,0),new Vector3(side*.91f,0,0),.15f);
-                    for(int spoke=0;spoke<12;spoke++)
-                    {
-                        float a=spoke*Mathf.PI/6f;
-                        Tube(wheel,"Spoke",new Vector3(side*.79f,.12f*Mathf.Sin(a),.12f*Mathf.Cos(a)),new Vector3(side*.79f,.64f*Mathf.Sin(a),.64f*Mathf.Cos(a)),.025f,8);
-                    }
-                    Tube(wheel,"Crank pin",new Vector3(side*.87f,0,.315f),new Vector3(side*1.24f,0,.315f),.052f,12);
-                    Box(wheel,"Counterweight",new Vector3(side*.79f-.075f,-.26f,-.58f),new Vector3(side*.79f+.075f,.26f,-.39f));
+                    gear.Wheel(wheel,side,axle==1);
                 }
             }
         }
