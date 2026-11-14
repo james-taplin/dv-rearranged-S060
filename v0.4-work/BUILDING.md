@@ -1,4 +1,4 @@
-Current: **0.4.4-indev**, merging released 0.3.3. Follow Dryope/MERGE-0.3.3.md. Use Dryope/Prepare.Merge033.ps1 to preserve verified assets; do not re-export unchanged geometry. The workflows below are retained history.
+Current: **0.4.5-indev**, adding the DVCC Saxon XV HTV sketch to the preserved 0.4.4/0.3.3 baseline. Follow [XvHtv/HANDOVER.md](XvHtv/HANDOVER.md): `Build.Runtime.ps1`, then `XvHtv/Test.Offline.ps1`. No new model bundle is needed; DVCC processes the original procedural template at runtime. Existing verified bundles are unchanged and must be retained in any later package. This task builds/validates/commits only and does not install or push. The workflows below are retained history.
 
 # Building Rearranged S060
 

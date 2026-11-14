@@ -73,15 +73,16 @@ namespace RearrangedS060
         }
 
         internal readonly Stage Hp, Lp;
-        internal readonly Vessel Receiver = new Vessel(.25);
+        internal readonly Vessel Receiver;
         internal double BoilerMass, BoilerEnergy, AtmosphereMass, AtmosphereEnergy, Work, HeatLoss;
         internal double StoredMass => Hp.Chest.Mass + Receiver.Mass + Lp.Chest.Mass;
         internal double StoredEnergy => Hp.Chest.Energy + Receiver.Energy + Lp.Chest.Energy;
         internal double MassResidual => BoilerMass - AtmosphereMass - StoredMass;
         internal double EnergyResidual => BoilerEnergy - AtmosphereEnergy - Work - HeatLoss - StoredEnergy;
 
-        internal MeyerCompoundCycle(double hpBore, double lpBore, double stroke, double hpChest, double lpChest, double flow)
-        { Hp = new Stage(hpBore, stroke, hpChest, flow); Lp = new Stage(lpBore, stroke, lpChest, flow * 2); }
+        internal MeyerCompoundCycle(double hpBore, double lpBore, double stroke, double hpChest, double lpChest, double flow,
+            double receiverVolume = .25, double lpFlow = 0)
+        { Hp = new Stage(hpBore, stroke, hpChest, flow); Lp = new Stage(lpBore, stroke, lpChest, lpFlow > 0 ? lpFlow : flow * 2); Receiver = new Vessel(receiverVolume); }
 
         internal void Advance(double seconds, double boilerBarAbsolute, double boilerCelsius,
             double regulator, double reverser, double rpm, double cocks, bool hpCracked, bool lpCracked,

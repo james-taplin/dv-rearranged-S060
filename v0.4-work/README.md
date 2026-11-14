@@ -1,6 +1,11 @@
-# Isolated 0.4.0 Double Fairlie development
+# Isolated 0.4.5-indev development
 
-Built on 0.3.1 independent powered groups. Rear boiler/backhead/firebox are decorative and inactive. [Current handover](Fairlie/HANDOVER.md). Not installed or published; James owns DV testing.
+Saxon XV HTV sketch with DVCC presentation, separate rear-HP/front-LP compound
+drive and documented native-bogie axle-guidance approximation. See
+[XV HTV handover](XvHtv/HANDOVER.md). Local commit/offline build only; James owns
+DV testing. Existing Dryope, Fairlie and 0.3.3 integration are retained.
+
+Earlier Double Fairlie development builds on independent powered groups; its rear boiler/backhead/firebox remain decorative and inactive. See the [Fairlie handover](Fairlie/HANDOVER.md) for that feature's history.
 
 The inherited release README below describes the baseline and earlier products.
 

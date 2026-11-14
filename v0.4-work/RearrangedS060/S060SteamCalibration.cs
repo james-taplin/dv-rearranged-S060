@@ -4,6 +4,19 @@ namespace RearrangedS060
     // Meyer calibration and its existing compound/save contracts are unchanged.
     internal static class S060SteamCalibration
     {
+        internal static class XvHtv
+        {
+            // Historical bores/stroke; short central passage/chest and flow
+            // estimates are explicit DV calibration, not archival measurements.
+            internal const double HpBore = .440, LpBore = .680, Stroke = .630;
+            internal const float HpChestLitres = 70f, LpChestLitres = 160f;
+            internal const float HpFlow = 1.8f, LpFlow = 4.3f;
+            internal const double ReceiverVolume = .080;
+#if B99_S060_ARTICULATED || B99_MEYER
+            internal static MeyerCompoundCycle CreateCycle() => new MeyerCompoundCycle(HpBore,LpBore,Stroke,
+                HpChestLitres / 1000d,LpChestLitres / 1000d,HpFlow,ReceiverVolume,LpFlow);
+#endif
+        }
         internal static class Meyer
         {
             internal const double HpBore = .42, LpBore = .594, Stroke = .6707097;

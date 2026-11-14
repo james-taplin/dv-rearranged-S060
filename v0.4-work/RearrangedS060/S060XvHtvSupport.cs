@@ -1,0 +1,161 @@
+#if B99_S060_ARTICULATED
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DV;
+using HarmonyLib;
+using UnityEngine;
+
+namespace RearrangedS060
+{
+    // One native car, two native track-following carriers. The visible engine
+    // frames remain rigid. Carrier yaw is an explicit guidance approximation.
+    internal sealed class S060XvHtvSupport : MonoBehaviour
+    {
+        private sealed class Home {internal Bogie bogie;internal Vector3 start,anchor;internal Quaternion rotation;}
+        private readonly List<Home> homes=new List<Home>();
+        private readonly List<(Transform part,Vector3 position)> moved=new List<(Transform,Vector3)>();
+        private readonly List<(ChainCouplerInteraction chain,Vector3 position)> chains=new List<(ChainCouplerInteraction,Vector3)>();
+        private readonly List<(MeshFilter f,Mesh original,Mesh copy)> fittings=new List<(MeshFilter,Mesh,Mesh)>();
+        private readonly List<GameObject> added=new List<GameObject>();
+        private TrainCar car;private Bounds bounds;private Vector3 frontAnchor,centreOfMass;
+        private float interCoupler,logicLength,dryMass;
+        private S060XvHtvPlant plant;
+        internal bool Active {get;private set;}
+        internal float FrontShift {get;private set;}
+        internal static S060XvHtvSupport For(TrainCar car)
+        {var p=car.GetComponent<S060XvHtvSupport>()??car.gameObject.AddComponent<S060XvHtvSupport>();p.car=car;return p;}
+        internal static void RequireFree(TrainCar car)
+        {
+            if(car.couplers==null||car.couplers.Length!=2||car.couplers.Any(c=>c==null||c.IsCoupled()||c.rigidCJ!=null||c.IsJointAdaptationActive||c.hoseAndCock!=null&&c.hoseAndCock.IsHoseConnected))
+                throw new InvalidOperationException("Detach both couplers and air hoses before adding or removing XV HTV.");
+        }
+        internal void Apply(bool restoring=false)
+        {
+            if(Active)return;if(!restoring)RequireFree(car);
+            foreach(var b in car.Bogies)if(b==null||b.HasDerailed)throw new InvalidOperationException("XV HTV requires rerailed native bogies.");
+            var body=car.transform.Find("LocoS060_Body");
+            var filter=body.GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s060_body");
+            if(!filter.sharedMesh.isReadable)throw new InvalidOperationException("Native split S060 body is not readable.");
+            FrontShift=S060XvHtvPlan.LengthOverBuffers-MeasureBufferLength(car.transform);
+            if(FrontShift<4f||FrontShift>8f)throw new InvalidOperationException("Native S060 body no longer matches the measured XV HTV datum.");
+            if(!restoring)
+                foreach(var hit in UnityEngine.Physics.OverlapBox(car.transform.TransformPoint(new Vector3(0,1.7f,6.1f)),new Vector3(1.65f,1.7f,4.0f),car.transform.rotation))
+                {var other=hit.GetComponentInParent<TrainCar>();if(other!=null&&other!=car)throw new InvalidOperationException("Move clear of the vehicle ahead before extending to XV HTV.");}
+            bounds=car.Bounds;interCoupler=car._interCouplerDistance;logicLength=car.logicCar?.length??car.InterCouplerDistance;
+            frontAnchor=car.FrontCouplerAnchor.localPosition;dryMass=car.massController.CarMass;centreOfMass=car.rb.centerOfMass;
+            foreach(var b in car.Bogies)homes.Add(new Home{bogie=b,start=b.startingLocalPosition,rotation=b.startingLocalRotation,anchor=b.initialConnectedAnchor});
+            Active=true;
+            try
+            {
+                Relocate(car.RearBogie,new Vector3(0,car.RearBogie.startingLocalPosition.y,S060XvHtvPlan.RearCentre),car.RearBogie.startingLocalRotation,null);
+                Relocate(car.FrontBogie,new Vector3(0,car.FrontBogie.startingLocalPosition.y,S060XvHtvPlan.FrontCentre),car.FrontBogie.startingLocalRotation,null);
+                car.FrontCouplerAnchor.localPosition=frontAnchor+Vector3.forward*FrontShift;
+                MoveFrontFittings(body);
+                plant=S060XvHtvPlant.Apply(car);
+                AccessTools.PropertySetter(typeof(TrainMassController),"CarMass").Invoke(car.massController,new object[]{S060XvHtvPlan.EmptyMass});
+                // Proportioned loaded-body centre; native suspension remains.
+                car.rb.centerOfMass=new Vector3(0,1.65f,S060XvHtvPlan.CylinderCentre);
+                car.massController.UpdateTrainCarMass();
+                AddCollision();
+                var b=bounds;b.Encapsulate(new Vector3(-1.65f,0,car.FrontCouplerAnchor.localPosition.z));b.Encapsulate(new Vector3(1.65f,4.25f,car.FrontCouplerAnchor.localPosition.z));car._bounds=b;
+                car._interCouplerDistance=Vector3.Distance(car.FrontCouplerAnchor.localPosition,car.RearCouplerAnchor.localPosition);
+                S060LogicLength.Set(car.logicCar,car._interCouplerDistance);car.UpdateMassRatioWhenBogiesInitialized();
+            }
+            catch{Restore();throw;}
+        }
+        internal static float MeasureBufferLength(Transform car)
+        {
+            var root=car.Find("[buffers]")??throw new InvalidOperationException("Native buffer root is missing.");
+            float front=float.NegativeInfinity,rear=float.PositiveInfinity;
+            foreach(var f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var r=f.GetComponent<Renderer>();if(f.sharedMesh==null||r==null||!r.enabled)continue;
+                bool head=f.name.StartsWith("Buffer_",StringComparison.Ordinal),visible=true;
+                for(var t=f.transform;t!=null&&t!=root;t=t.parent)
+                {visible&=t.gameObject.activeSelf;head|=t.name.StartsWith("buffer anchor",StringComparison.Ordinal);}
+                if(!visible||!head)continue;
+                var b=f.sharedMesh.bounds;var matrix=car.worldToLocalMatrix*f.transform.localToWorldMatrix;
+                for(int i=0;i<8;i++)
+                {var p=matrix.MultiplyPoint3x4(b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));front=Mathf.Max(front,p.z);rear=Mathf.Min(rear,p.z);}
+            }
+            float length=front-rear;
+            if(float.IsNaN(length)||float.IsInfinity(length)||length<8f||length>11f)throw new InvalidOperationException("Native uncompressed S060 buffer faces are not ready.");
+            return length;
+        }
+        private void MoveFrontFittings(Transform body)
+        {
+            var visual=car.frontCoupler?.visualCoupler;
+            if(visual?.chain==null||visual.hoses==null)throw new InvalidOperationException("Native front coupling fittings are not ready.");
+            var parts=new List<Transform>{visual.transform,visual.chain,visual.hoses};
+            var bufferRoot=car.transform.Find("[buffers]");
+            if(bufferRoot!=null)parts.AddRange(bufferRoot.Cast<Transform>().Where(t=>car.transform.InverseTransformPoint(t.position).z>0));
+            // Native light/glare groups can be separate from the render model.
+            foreach(var t in car.GetComponentsInChildren<Transform>(true))
+                if((t.name.IndexOf("headlight",StringComparison.OrdinalIgnoreCase)>=0||t.name.IndexOf("headlights",StringComparison.OrdinalIgnoreCase)>=0)&&car.transform.InverseTransformPoint(t.position).z>2f)parts.Add(t);
+            foreach(var t in parts.Distinct().Where(t=>t!=null&&!parts.Any(p=>p!=t&&t.IsChildOf(p))).ToArray())
+            {moved.Add((t,t.localPosition));t.position+=car.transform.TransformVector(Vector3.forward*FrontShift);}
+            var chain=visual.chain.GetComponent<ChainCouplerInteraction>();
+            if(chain!=null){chains.Add((chain,chain.originalLocalPosition));chain.originalLocalPosition=chain.transform.localPosition;}
+            foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="s060_buffer_stems"))
+            {
+                if(!f.sharedMesh.isReadable)throw new InvalidOperationException("Readable native buffer stems required.");
+                var original=f.sharedMesh;var copy=Instantiate(original);var verts=copy.vertices;var toCar=car.transform.worldToLocalMatrix*f.transform.localToWorldMatrix;
+                for(int i=0;i<verts.Length;i++)if(toCar.MultiplyPoint3x4(verts[i]).z>0)verts[i]+=f.transform.InverseTransformVector(car.transform.TransformVector(Vector3.forward*FrontShift));
+                copy.vertices=verts;copy.RecalculateBounds();fittings.Add((f,original,copy));f.sharedMesh=copy;
+            }
+        }
+        private void AddCollision()
+        {
+            var root=car.carColliders.collisionRoot;var native=root.GetComponentsInChildren<Collider>(true).First(c=>!c.isTrigger);
+            var go=new GameObject("[XV HTV rigid body collision]");added.Add(go);go.layer=native.gameObject.layer;go.transform.SetParent(root,false);go.transform.SetPositionAndRotation(car.transform.position,car.transform.rotation);
+            void Box(Transform parent,string name,Vector3 centre,Vector3 size,int layer)
+            {var box=new GameObject(name);box.layer=layer;box.transform.SetParent(parent,false);var c=box.AddComponent<BoxCollider>();c.center=centre;c.size=size;c.sharedMaterial=native.sharedMaterial;}
+            float end=4.092069f+FrontShift;
+            Box(go.transform,"XV HTV water tank",new Vector3(0,1.88f,(end-1.15f-.8f)/2),new Vector3(2.32f,.40f,end-.35f),go.layer);
+            Box(go.transform,"XV HTV boiler",new Vector3(0,2.85f,(end-2.05f)/2),new Vector3(1.45f,1.45f,end+.55f),go.layer);
+            Box(go.transform,"XV HTV front beam",new Vector3(0,1.10f,end-.105f),new Vector3(2.50f,.35f,.20f),go.layer);
+            foreach(string path in new[]{"[walkable]","[items]","[camera dampening]"})
+            {
+                var surface=car.transform.Find(path)??car.interior?.Find(path);if(surface==null)continue;
+                var existing=surface.GetComponentsInChildren<Collider>(true).FirstOrDefault();if(existing==null)continue;
+                var extension=new GameObject("[XV HTV "+path+" extension]");added.Add(extension);extension.transform.SetParent(surface,false);extension.transform.SetPositionAndRotation(car.transform.position,car.transform.rotation);
+                Box(extension.transform,"Extended running plate",new Vector3(0,1.63f,(end-.01f+S060XvHtvPlan.CabFront)/2),new Vector3(2.50f,.06f,end-.01f-S060XvHtvPlan.CabFront),existing.gameObject.layer);
+            }
+        }
+        private void Relocate(Bogie b,Vector3 position,Quaternion rotation,Vector3? anchor)
+        {
+            var (track,point)=RailTrack.GetClosest(car.transform.TransformPoint(position),2f);
+            if(track==null||!point.HasValue)throw new InvalidOperationException("No rail beneath the XV HTV tracking carrier.");
+            var p=point.Value;var forward=p.forward;if(Vector3.Dot(forward,car.transform.forward)<0)forward=-forward;
+            b.startingLocalPosition=position;b.startingLocalRotation=rotation;
+            b.transform.SetPositionAndRotation((Vector3)p.position+WorldMover.currentMove,Quaternion.LookRotation(forward,p.up));
+            if(b.rb!=null){b.rb.position=b.transform.position;b.rb.rotation=b.transform.rotation;}
+            var joint=b.GetComponent<ConfigurableJoint>();if(joint!=null){b.initialConnectedAnchor=anchor??position+rotation*joint.anchor;b.SetupJointSettings(car.massController.TotalMass);}
+            b.SetTrack(track,p.span);b.PreventSlopePositionHolding();b.axles=null;
+        }
+        internal void Restore()
+        {
+            if(!Active)return;var errors=new List<Exception>();
+            void Attempt(Action a){try{a();}catch(Exception ex){errors.Add(ex);}}
+            foreach(var h in homes.ToArray())Attempt(()=>{if(h.bogie!=null)Relocate(h.bogie,h.start,h.rotation,h.anchor);homes.Remove(h);});
+            Attempt(()=>{plant?.Dispose();plant=null;});
+            foreach(var p in moved)if(p.part!=null)p.part.localPosition=p.position;moved.Clear();
+            foreach(var p in chains)if(p.chain!=null)p.chain.originalLocalPosition=p.position;chains.Clear();
+            foreach(var p in fittings){if(p.f!=null)p.f.sharedMesh=p.original;if(p.copy!=null)S060FairlieCarChanger.DestroyOwned(p.copy);}fittings.Clear();
+            foreach(var go in added)if(go!=null){go.SetActive(false);S060FairlieCarChanger.DestroyOwned(go);}added.Clear();
+            Attempt(()=>{car.FrontCouplerAnchor.localPosition=frontAnchor;car._bounds=bounds;car._interCouplerDistance=interCoupler;S060LogicLength.Set(car.logicCar,logicLength);
+                AccessTools.PropertySetter(typeof(TrainMassController),"CarMass").Invoke(car.massController,new object[]{dryMass});car.rb.centerOfMass=centreOfMass;car.massController.UpdateTrainCarMass();car.UpdateMassRatioWhenBogiesInitialized();});
+            Active=errors.Count!=0;if(Active)throw new AggregateException("XV HTV support restore incomplete",errors);
+        }
+        internal static void Register(Harmony h)=>h.CreateClassProcessor(typeof(PhysicsCreated)).Patch();
+        [HarmonyPatch(typeof(Bogie),"SetupPhysics")]
+        private static class PhysicsCreated
+        {
+            private static void Postfix(Bogie __instance)
+            {var s=__instance.Car.GetComponent<S060XvHtvSupport>();var joint=__instance.GetComponent<ConfigurableJoint>();if(s?.Active!=true||joint==null)return;
+                __instance.initialConnectedAnchor=__instance.startingLocalPosition+__instance.startingLocalRotation*joint.anchor;__instance.SetupJointSettings(__instance.Car.massController.TotalMass);}
+        }
+    }
+}
+#endif

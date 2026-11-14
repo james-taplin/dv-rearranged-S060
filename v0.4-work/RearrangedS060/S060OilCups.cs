@@ -150,6 +150,7 @@ namespace RearrangedS060
             stemMaterial = stemMaterialSource.sharedMaterial;
             interactables = new S060OilCupInteractables(car, external);
             var readers = interactables.NativeReaders();
+            if (S060Conversion.Current(car) is S060XvHtv xv) { BuildFixedSeats(xv.OilSeats(), readers); return; }
             if (S060Conversion.Current(car) is S060Dryope dryope) { BuildFixedSeats(dryope.OilSeats(), readers); return; }
             if (S060Conversion.Current(car) is S060Shay shay) { BuildShay(shay, readers); return; }
             var arrangement = (S060Conversion.Current(car)?.Selection ?? S060Selection.Stock).Arrangement;
@@ -200,14 +201,17 @@ namespace RearrangedS060
         {
             foreach(var seat in seats)
             {
-                var cup=S060OilCupInteractables.Consumer(readers[seat.Key]);
+                bool native=seat.Key<S060OilingTopology.NativePoints;
+                int donor=S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,true).Contains(seat.Key)?2:5;
+                var cup=native?S060OilCupInteractables.Consumer(readers[seat.Key]):interactables.Clone(readers[donor],seat.Key,donor);
+                if(!native)interactables.Register(cup);
                 var mount=NewMount(new Site{Frame=seat.Value},cup,cup.syncTag);mount.Fixed=seat.Value;mount.FixedPoint=Vector3.zero;
                 mount.CupOrientation=Quaternion.identity;
-                mount.Original=car.GetComponentsInChildren<PositionSyncProvider>(true).Single(p=>p.syncTag==cup.syncTag&&!p.name.StartsWith("[S060 oil",StringComparison.Ordinal));
+                if(native)mount.Original=car.GetComponentsInChildren<PositionSyncProvider>(true).Single(p=>p.syncTag==cup.syncTag&&!p.name.StartsWith("[S060 oil",StringComparison.Ordinal));
                 mount.OriginalRotation=cup.transform.localRotation;
             }
-            CupCount=S060OilingTopology.NativePoints;LateUpdate();ServicingReady=true;
-            Main.Logger.Log("S060 geared oiling: six upright cups on the native circuits.");
+            CupCount=seats.Count;LateUpdate();ServicingReady=true;
+            Main.Logger.Log("S060 fixed-seat oiling: "+CupCount+" upright cups on selected circuits.");
         }
 
         // A native cup moved onto a crank boss, standing as upright as the native big end.

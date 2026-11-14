@@ -111,6 +111,7 @@ internal static class S060OwnerProbe
             var simOwner = root.AddComponent(CandidateRuntime.Type("S060ArticulatedSimulation"));
             var bank = Construct("S060EngineBank"); var compound = Construct("MeyerCycleOwner");
             Set(compound, "Cycle", CandidateRuntime.InvokeType(CandidateRuntime.Type("S060SteamCalibration+Meyer"), null, "CreateCycle")); Set(bank, "Compound", compound);
+            var xvCompound=Construct("MeyerCycleOwner");Set(xvCompound,"Cycle",CandidateRuntime.InvokeType(CandidateRuntime.Type("S060SteamCalibration+XvHtv"),null,"CreateCycle"));Set(bank,"XvCompound",xvCompound);
             Set(simOwner, "Bank", bank); Set(simOwner, "definitions", Child("native definitions", root.transform));
             var nativeDefinition = Child("stock definition", root.transform).AddComponent<ReciprocatingSteamEngineDefinition>();
             var calibration = JObject.Parse(System.IO.File.ReadAllText(Environment.GetEnvironmentVariable("S060_SLIP_CALIBRATION")))["MonoBehaviour"];
@@ -123,6 +124,7 @@ internal static class S060OwnerProbe
                 ["CYLINDER_COCK_CONTROL"] = Port("cocks", 0), ["INTAKE_PRESSURE"] = Port("pressure", 16), ["INTAKE_TEMPERATURE"] = Port("temperature", 200),
                 ["INTAKE_QUALITY"] = Port("quality", 1), ["CRANK_RPM"] = Port("rpm", 0), ["LUBRICATION_NORMALIZED"] = Port("oil", 1) };
             Set(bank, "ShayRpm", Port("geared-rpm", 0));
+            Set(bank, "DryopeRpm", Port("dryope-rpm", 0));
             foreach (var slot in slots)
             {
                 foreach (var reference in slot.GetAllPortReferences()) reference.SetPortReference(input[reference.id.Substring(reference.id.LastIndexOf('.') + 1)]);
@@ -242,6 +244,27 @@ internal static class S060OwnerProbe
             for (int i = 0; i < 2; i++) check(ReferenceEquals(Bound(selected(slots[i]).crankRpm), meyerPorts[i]), "Meyer release restores original stage RPM reference " + i);
             check(JToken.DeepEquals(hot, selected(slots[0]).GetSaveStateData()) && JToken.DeepEquals(hotAux, selected(slots[1]).GetSaveStateData()),
                 "Traction release does not mutate hot compound steam, temperature, damage or phase saves");
+            if(axlesPerGroup==3)
+            {
+                var parents=engineRoots.Select(t=>t.parent).ToArray();
+                foreach(var frame in engineRoots)frame.SetParent(root.transform,true);
+                foreach(var d in definitions)Set(d,"Radius",.7f);Set(force,"wheelRadius",.7f);
+                Call(bank,"Select",Enum.ToObject(CandidateRuntime.Type("S060EngineMode"),5));
+                double xvBefore=(double)Get(Get(xvCompound,"Cycle"),"BoilerMass");bool lpIsolated=true;
+                var originalXvPorts=slots.Select(s=>Bound(selected(s).crankRpm)).ToArray();
+                owner=attach();Set(owner,"DiagnosticFirstGroupGrip",.25f);
+                for(int i=0;i<220;i++)
+                {slots[0].torqueOut.Value=slots[1].torqueOut.Value=100;stepWorld();if((bool)Get(owner,"IsOwning")){Call(owner,"PublishRpm",.02f);foreach(var slot in slots)slot.Tick(.02f);lpIsolated&=slots[1].intakeFlowReadOut.Value==0;}}
+                check((bool)Get(owner,"IsOwning")&&slots[0].crankRpm.Value>1&&Mathf.Abs(slots[1].crankRpm.Value)<.01f,"XV HTV rigid visual frames with three native contacts each retain separate slip RPM");
+                // With LP stationary the small receiver can back-pressure HP
+                // until its instantaneous intake is zero. Test the conserved
+                // draw over the interval rather than requiring an endless feed.
+                check((double)Get(Get(xvCompound,"Cycle"),"BoilerMass")>xvBefore&&lpIsolated,"XV HTV independent drive retains HP-only boiler draw");
+                var xvHot=selected(slots[0]).GetSaveStateData();var xvAux=selected(slots[1]).GetSaveStateData();release();
+                check(JToken.DeepEquals(xvHot,selected(slots[0]).GetSaveStateData())&&JToken.DeepEquals(xvAux,selected(slots[1]).GetSaveStateData()),"XV HTV traction release retains both compound-stage saves");
+                for(int i=0;i<2;i++){check(ReferenceEquals(originalXvPorts[i],Bound(selected(slots[i]).crankRpm)),"XV HTV releases its owned RPM reference "+i);engineRoots[i].SetParent(parents[i],true);}
+                foreach(var d in definitions)Set(d,"Radius",rollingRadius);Set(force,"wheelRadius",rollingRadius);
+            }
             Call(bank, "Select", Enum.ToObject(CandidateRuntime.Type("S060EngineMode"), 0));
             check((bool)CandidateRuntime.InvokeType(driveType, null, "BeforeForce", force), "Return to a conventional single engine uses native traction");
             check(NativeSlipRuntimeState.StateCount == 0, "Coordinator cleanup leaves no registered native helper state");

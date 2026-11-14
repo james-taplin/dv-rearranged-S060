@@ -107,6 +107,7 @@ namespace RearrangedS060
             definitions = new GameObject("[S060 articulated definitions]"); definitions.transform.SetParent(sim.transform, false);
             owned = definitions.AddComponent<SimConnectionDefinition>();
             Bank = new S060EngineBank { Compound = new MeyerCycleOwner { Cycle = S060SteamCalibration.Meyer.CreateCycle() } };
+            Bank.XvCompound = new MeyerCycleOwner { Cycle = S060SteamCalibration.XvHtv.CreateCycle() };
             var rear = Slot(main, false); var front = Slot(main, true);
             var refs = original.portReferenceConnections.Select(c => new PortReferenceConnection(c.portReferenceId, c.portId)).ToList();
             var wires = original.connections.Select(c => new Connection(c.fullPortIdOut, c.fullPortIdIn)).ToList();
@@ -179,6 +180,12 @@ namespace RearrangedS060
                 slot.Shay.steamChestVolume = S060SteamCalibration.Shay.ChestLitres; slot.Shay.throttleMaxFlow = S060SteamCalibration.Shay.MaxFlow;
             }
             slot.Meyer = Clone<MeyerStageDefinition>(native, id);
+            slot.XvHtv = Clone<MeyerStageDefinition>(native, id);
+            slot.XvHtv.Owner = Bank.XvCompound; slot.XvHtv.HighPressure = !auxiliary;
+            slot.XvHtv.cylinderBore = (float)(auxiliary ? S060SteamCalibration.XvHtv.LpBore : S060SteamCalibration.XvHtv.HpBore);
+            slot.XvHtv.pistonStroke = (float)S060SteamCalibration.XvHtv.Stroke;
+            slot.XvHtv.steamChestVolume = auxiliary ? S060SteamCalibration.XvHtv.LpChestLitres : S060SteamCalibration.XvHtv.HpChestLitres;
+            slot.XvHtv.throttleMaxFlow = auxiliary ? S060SteamCalibration.XvHtv.LpFlow : S060SteamCalibration.XvHtv.HpFlow;
             slot.Meyer.Owner = Bank.Compound; slot.Meyer.HighPressure = !auxiliary;
             slot.Meyer.cylinderBore = auxiliary ? S060SteamCalibration.Meyer.NativeLpBore : S060SteamCalibration.Meyer.NativeHpBore;
             slot.Meyer.pistonStroke = S060SteamCalibration.Meyer.NativeStroke;

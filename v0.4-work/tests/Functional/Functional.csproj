@@ -17,6 +17,7 @@
     <Compile Include="..\..\RearrangedS060\S060EightLayout.cs" Link="S060EightLayout.cs" />
     <Compile Include="..\..\RearrangedS060\S060PipeGeometry.cs" Link="S060PipeGeometry.cs" />
     <Compile Include="..\..\RearrangedS060\S060WheelSlots.cs" Link="S060WheelSlots.cs" />
+    <Compile Include="..\..\RearrangedS060\S060OilingTopology.cs" Link="S060OilingTopology.cs" />
     <Compile Include="..\..\RearrangedS060\ConventionalPhysics.cs" Link="ConventionalPhysics.cs" />
     <Reference Include="UnityModManager"><HintPath>$(GamePath)\DerailValley_Data\Managed\UnityModManager\UnityModManager.dll</HintPath></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GamePath)\DerailValley_Data\Managed\UnityEngine.CoreModule.dll</HintPath></Reference>

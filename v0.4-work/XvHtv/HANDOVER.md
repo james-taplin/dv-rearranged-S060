@@ -1,0 +1,187 @@
+# Saxon XV HTV sketch — 0.4.5-indev
+
+14 November 2026. James authorized the read-only plan, then implementation on
+the existing 0.4x branch with DV Car Changer, offline validation and local
+commits only. Branch: `codex/fairlie-0.4`. No installation, DV launch, push or
+publication is authorized. James owns gameplay testing.
+
+The completed pre-existing 0.4.4/Dryope/0.3.3 integration was preserved separately
+as baseline commit `22e0695`. The XV HTV extends that baseline; it does not
+replace or renumber existing arrangements. Installed 0.4.4-indev remains at
+SHA256 `0A618425046D8EC4A039769375CE91E5A3C1AC63A44D03E8F4127B2E588C5853`.
+
+## Implementation
+
+- Arrangement 10, selection schema 8, fixed 1.400 m drivers. The radio and UMM
+  panel expose **0-6-6-0T Saxon XV HTV sketch**. Six wheel-condition slots and
+  twelve existing oil circuits retain damage, oil and servicing ownership.
+- DVCC's actual `ChangeObject`, material markers and explosion handling own the
+  complete visual lease. Original procedural body and machinery are built into
+  an inactive per-car template; only its processed clone is visible. Native cab
+  geometry is borrowed locally at runtime. No game art, new bundle, DLL or
+  dependency is distributed. Existing 0.4.4 bundles remain required and unchanged.
+- Native S060 cab, backhead, doors, controls and bunker are retained. Original
+  low-detail geometry supplies a longer boiler, two domes, sandbox, smokebox,
+  low water tank, frames, spoked wheels, central opposed cylinders, rods,
+  schematic Heusinger links, springs, brakes, pipes and accessible oil shelves.
+  This is a sketch using the S060 cab, not a finished Saxon exterior/interior.
+- Cab/rear datum stays fixed and the body extends forward. The S282 3.0.3-indev
+  investigation supplied the coordination method: actual front fittings,
+  coupler, collision/surfaces, cached bounds and native logic length change
+  together. The sketch authors a simple original barrel rather than importing
+  S282-specific mesh cuts or its unresolved body-roll behavior.
+- Historical length is measured **over buffer faces**, not shell bounds or
+  coupler separation. The exact native default buffer bounds give 9.313495 m;
+  runtime measures the actual active native heads, accounting for their selected
+  presentation. Rear stays fixed; front gains `14.660 - native buffer length`.
+  Coupler separation follows the moved native anchor, retaining its buffer offset.
+- Axles at -3.000/-1.350/0.300 and 4.800/6.450/8.100 m give an 11.100 m outer span.
+  Intermediate 1.650 m pitches are proportioned sketch dimensions, not verified
+  works-drawing measurements. Each engine drives its middle axle. Main rods are
+  2.700 m; crank throw is 315 mm and actual animated stroke is 630 mm. Positive
+  native RPM gives forward rolling; left/right mechanisms remain quartered.
+
+## Compound and boiler calibration
+
+Engine-bank mode 5 appends its own circuit and saved slot. Rear HP cylinders
+are 440 mm bore, front LP cylinders 680 mm bore, both 630 mm stroke. Existing
+Meyer/Fairlie calibration is unchanged. HP alone draws boiler steam; its exhaust
+enters a finite receiver and feeds LP. LP alone supplies normal chimney exhaust.
+Both stages retain native condensate, damage, cocks, crank ports and servicing.
+Each has its own native group slip RPM and three physical powered contacts.
+
+The HP/LP chest volumes are estimated at 70/160 litres, the short central
+receiver at 80 litres, with HP/LP flow ceilings of 1.8/4.3 kg/s. These are explicit
+DV engineering calibration, not archival measurements. The inherited compound
+solver conserves mass and energy but uses ideal-vapour/constant-gamma expansion;
+it is not a full steam-table or two-phase receiver model.
+
+Native boiler implementations and ports remain. Factory-derived caches use a
+1.450 m diameter, estimated 7.500 m effective length and 0.80 free-volume factor
+(about 9.91 cubic metres). Valve opening/closing is 16.0/15.5 bar absolute,
+representing 15 bar gauge working pressure. Injector consumption is one-to-one;
+the stock S060's 2x tank-water gameplay multiplier is restored when removed.
+The native S060 firebox, firing and superheater behavior are retained. Historical
+evaporation and sustained power have not been established by this implementation.
+
+Dry mass is 74,600 kg. Tank capacities are 8,500 litres and 2,200 kg coal. At the
+declared design inventory, 6,840 kg boiler contents plus the native 60 kg firebed
+give 92,200 kg through actual native resource-mass aggregation. No boiler mass
+is added to dry mass a second time. Actual operating mass follows actual stores
+and boiler contents; 92.2 t is a reference fill, not a forced constant.
+
+Manual changes preserve boiler pressure and fill fraction by resizing native
+mass/enthalpy together, as on the S282 prototype. Absolute inventory changes
+with the selected vessel volume. Excess stores clamp to stock capacity on
+removal using the existing capacity owner. Saved selection restores supports,
+dimensions and boiler geometry before native saved connections and vessel state.
+
+The warm, fixed 16-bar-absolute/200 C, full-regulator/full-gear engine benchmark
+gives approximately 155.6 kN at 5 km/h, 67.7 kN at 20 km/h and 44.4 kN at 30 km/h,
+before per-group adhesion limits. Steam draw is about 0.688/1.376/1.508 kg/s at
+those points. These are native-engine bench results, not measured historical
+drawbar performance, sustained boiler output or a train-driving result. The
+historical 70 km/h is a reference operating limit, not an artificial speed clamp.
+
+## Axle-guidance approximation
+
+Visible engine frames/cylinder blocks are rigidly fixed to one body. Two native
+track-following bogies carry the six physical contacts and guide the car. They
+are an implementation approximation, not simulated Klien–Lindner hollow axles.
+Visual end axles can yaw up to two degrees and shift at most 37 mm; inner axles
+can shift 26 mm, with middle driving axles fixed laterally. Rods follow their
+actual visual pins. No hollow-shaft restoring-force or flange-contact solver,
+wear, tyre-induced rephasing or historical maintenance simulation was added.
+
+The period reference gives 26 mm inner play, while the supplied secondary text
+says 28 mm. This sketch follows the period reference. Its historical 170 m
+minimum curve does not establish safe passage through DV's tighter curves.
+Synthetic yaw checks establish bounded presentation only. Native braking and
+wheel-slide indications remain car-wide, as in the existing powered-group system.
+
+## Build and evidence
+
+Run `Build.Runtime.ps1`, then `XvHtv/Test.Offline.ps1`. The latter uses actual
+installed DV engines, native boiler/resources/mass types and DVCC in an inactive
+Unity car. `-SkipEngine` reruns only the affected model/plant fixture and retains
+the separate engine evidence. Unity needs licensed machine access; the sandboxed
+attempt failed machine identification, while the same offline fixture outside
+the sandbox runs successfully. No licence files were changed.
+
+The native helper/traction regression uses `Test.IndependentSlip.ps1` with the
+preserved canonical 0.3.0 DLL as `-BaselinePath` and an existing hash-verified
+private player as `-ReusePlayerFrom`. Its fixture now initializes the appended
+XV HTV circuit and pre-existing Dryope RPM dependency before constructing slots.
+It also checks rigid visual-frame ownership with three contacts per group.
+
+Final runtime SHA256:
+`79087106367D6A9D230333C156C6E26A2776E412CB55D995FFEE880D42B889AB`.
+The net48 build completed with zero warnings/errors. Exact final-DLL evidence:
+
+- `build/xvhtv/offline-20261114-100858`: 8,817 actual native boiler/resource/mass,
+  DVCC material/explosion/restoration and model checks, 774 mechanism/yaw poses.
+  Includes 1.400 m tyre diameter, 630 mm stroke, forward rolling direction,
+  11.100 m axle span, actual native buffer-face datum, 16 bar absolute safety
+  setting, pressure/inventory preservation, 92.2 t design mass without double
+  counting, resource depletion and native boiler-definition restoration.
+  `xv-htv-sketch.png` is a private offline body/machinery preview. Native live cab
+  fittings, buffers and actual lighting are not all present in that render.
+- `build/independent-slip-0.4.5-indev/native-20261114-101310-064`: 161 checks in
+  the preserved private Unity release player against this exact DLL. The XV HTV
+  case uses rigid visual engine roots with three native contacts each, separate
+  HP/LP RPM, HP-only boiler accounting and exact hot-state/RPM-reference release.
+  Existing Dockside/Meyer and six-contact cases, once-only force routing and
+  teardown also pass. Native Bogie.ApplyForce is intercepted for recording;
+  this does not validate forces on actual rails or a gameplay scene.
+
+Retained source-linked checks, unaffected by the final visual corrections:
+
+- `build/xvhtv/offline-20261114-095934/engine.txt`: 66,591 production engine-bank
+  checks against actual B99 engines, including the separate XV HTV envelope,
+  unequal/reverse/stopped stage speeds, conserved steam and hot save round trips.
+  The engine fixture compiles the production engine sources; it does not load
+  the candidate DLL. Its source hashes are recorded in `VALIDATION.json`.
+- The same run's `selection.txt`: 236 selection/save checks, including schema 8,
+  six damaged-wheel slots, rejection of older XV HTV schemas and twelve distinct
+  oil circuits. `build/xvhtv/oiling.txt`: 673 actual native oil migration/mask
+  checks. `build/xvhtv/transitions.txt`: the existing axle-cache allocation and
+  same-frame retirement checks pass. These are separate from visible cup use.
+
+Earlier failed fixture runs remain in ignored `build/xvhtv` and independent-slip
+outputs. Setup corrections included an already-bound native port, an ambiguous
+reflection constructor overload, Unity fake-null Rigidbody handling and stale
+fixture dependencies. Production corrections included buffer-face measurement,
+hidden template ownership and the wheel rolling sign. Fixture-only changes did
+not trigger production rebuilds. No original production meshes were made
+CPU-readable for testing.
+
+The added native slip test initially required positive HP intake at its final
+sample while LP was stationary. The 80 L receiver can correctly back-pressure
+HP until instantaneous intake stops. The final check measures conserved HP draw
+over the interval and requires zero LP boiler draw throughout; the calibrated
+receiver and production steam behavior were not altered to satisfy that fixture.
+
+No new UMM release archive is prepared by this task. The built DLL is under
+`build/stage7`; the previous complete 0.4.4 package is historical and does not
+contain XV HTV. A future complete package must retain its verified unchanged
+assets alongside the new runtime and version metadata.
+
+## James-owned acceptance
+
+After a separately requested installation: stop on clear, reasonably straight
+track, close the regulator, detach both chains/hoses and select XV HTV. Check
+forward/reverse motion, HP-to-LP response, separate slip and recovery, both cock
+sets and the single chimney. Inspect the central rods, fixed frames and axle
+appearance on curves; do not assume the historical radius transfers to DV.
+Check all twelve cups and full water/coal servicing, brake response, both-end
+coupling alignment, save/reload while hot and coupled, streaming, then stock
+restoration. The cab and servicing controls retain their S060 operating sequence.
+Offline checks do not replace these tests.
+
+## Reference
+
+[Period engineering reference, printed pages 474–476, TU Graz scan](https://diglib.tugraz.at/download.php?id=5914193a5bfdd&location=browse).
+Use it alongside James's supplied photograph/text. Internal steam-space volumes,
+exact intermediate axle locations, full valve diagram and continuous steaming
+performance remain unverified. Do not promote those estimates to archival facts
+or silently change the schema-8 geometry/plant recipe for existing saved XV HTVs.

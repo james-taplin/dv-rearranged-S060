@@ -271,6 +271,16 @@ internal static class Program
         var ds=new S060SavedState();ds.RecordApplied(dryope);ds.RecordWheelStates(new[]{1,2,1,2,1,2});var dp=ds.Save();
         var dr=new S060SavedState();Assert((int)dp["version"]==7&&dr.Load(dp)&&dr.Pending.Value.Equals(dryope)&&dr.WheelStates.SequenceEqual(new[]{1,2,1,2,1,2}),"Dryope preserves all active and dormant wheel damage");
         ds.RecordApplied(S060Selection.Stock);Assert(dr.Load(ds.Save())&&dr.WheelStates[5]==2,"Leaving Dryope retains dormant Fairlie damage");
+        var xv=new S060Selection(S060Arrangement.XvHtv,1f);
+        Assert((int)S060Arrangement.XvHtv==10&&xv.FixedSize&&Math.Abs(xv.DriverDiameter-1.4f)<1e-6,"XV HTV appends a stable fixed 1.4 m identity");
+        Invalid(()=>new S060Selection(S060Arrangement.XvHtv,.8f),"XV HTV rejects unauthored wheel scaling");
+        var xs=new S060SavedState();xs.RecordApplied(xv);var xp=xs.Save();var xr=new S060SavedState();
+        Assert((int)xp["version"]==8&&xr.Load(xp)&&xr.Pending.Value.Equals(xv)&&xr.WheelStates.Length==6,"XV HTV schema eight includes all six wheel states before first capture");
+        xs.RecordWheelStates(new[]{2,1,0,1,2,0});xp=xs.Save();Assert(xr.Load(xp)&&xr.WheelStates.SequenceEqual(new[]{2,1,0,1,2,0}),"XV HTV wheel damage round trip");
+        for(int version=1;version<8;version++){var old=(JObject)xp.DeepClone();old["version"]=version;Assert(!xr.Load(old)&&JToken.DeepEquals(old,xr.Save()),"Old schemas cannot reinterpret XV HTV");}
+        xs.RecordApplied(S060Selection.Stock);Assert(xr.Load(xs.Save())&&xr.WheelStates.SequenceEqual(new[]{2,1,0,1,2,0}),"Leaving XV HTV retains dormant wheel damage");
+        var circuits=S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,true).Concat(S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,false)).ToArray();
+        Assert(circuits.Length==12&&circuits.Distinct().Count()==12&&S060OilingTopology.ActiveMask(xv).Count(v=>v)==12,"XV HTV has twelve distinct existing oil circuits");
 #endif
         Console.WriteLine(checks + " functional behavior checks passed (no Unity/game execution).");
     }

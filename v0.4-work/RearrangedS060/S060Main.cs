@@ -33,6 +33,7 @@ namespace RearrangedS060
                 S060WheelCondition.Register(harmony);
                 S060MeyerSupport.Register(harmony);
                 S060FairlieSupport.Register(harmony);
+                S060XvHtvSupport.Register(harmony);
 #endif
 #if B99_MEYER
                 MeyerRuntime.Register(harmony);

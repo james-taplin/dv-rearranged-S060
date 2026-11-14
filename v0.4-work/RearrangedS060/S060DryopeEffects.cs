@@ -12,7 +12,8 @@ namespace RearrangedS060
     {
         private GameObject root;
         private S060ArticulatedPresentation presentation;
-        internal static S060DryopeEffects Bind(TrainCar car,GameObject model)
+        internal static S060DryopeEffects Bind(TrainCar car,GameObject model)=>BindStage(car,model,null,null);
+        internal static S060DryopeEffects BindStage(TrainCar car,GameObject model,string engineId,Transform markerRoot)
         {
             var owner=new S060DryopeEffects();
             try
@@ -20,8 +21,8 @@ namespace RearrangedS060
                 var source=S060Articulated.Preflight(false)[0].GetComponentsInChildren<ParticlesPortReadersController>(true).Single();
                 owner.root=new GameObject("[Dryope native cylinder effects]");owner.root.SetActive(false);owner.root.transform.SetParent(model.transform,false);
                 var copy=Object.Instantiate(source.gameObject,owner.root.transform);copy.name="[Meyer engine effects]";
-                Fit(copy,model.transform.Find("LOD0/Fixed"));copy.SetActive(true);owner.root.SetActive(true);
-                owner.presentation=new S060ArticulatedPresentation(car,owner.root,S060EngineMapping.MainId,false);
+                Fit(copy,markerRoot??model.transform.Find("LOD0/Fixed"));copy.SetActive(true);owner.root.SetActive(true);
+                owner.presentation=new S060ArticulatedPresentation(car,owner.root,engineId??S060EngineMapping.MainId,false);
                 owner.presentation.UseExternalMotion();owner.presentation.Bind();return owner;
             }
             catch{owner.Dispose();throw;}

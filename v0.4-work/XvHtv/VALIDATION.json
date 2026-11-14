@@ -1,0 +1,81 @@
+{
+  "version": "0.4.5-indev",
+  "branch": "codex/fairlie-0.4",
+  "baselineCommit": "22e0695",
+  "runtimeSha256": "79087106367D6A9D230333C156C6E26A2776E412CB55D995FFEE880D42B889AB",
+  "modelChecks": 8817,
+  "modelPoses": 774,
+  "nativeGroupChecks": 161,
+  "engineSourceChecks": 66591,
+  "selectionChecks": 236,
+  "oilingChecks": 673,
+  "installed": false,
+  "pushed": false,
+  "gameLaunched": false,
+  "engineEvidence": "Production sources compiled with actual native B99 engine assemblies, distinct from exact-DLL Unity model and private-player group tests",
+  "engineSources": [
+    {
+      "path": "RearrangedS060/S060EngineBank.cs",
+      "sha256": "8D55FD6E29009F57A31B45A64A2C038FA6C7E95B12400D945037D32205864AE0"
+    },
+    {
+      "path": "RearrangedS060/S060EngineMapping.cs",
+      "sha256": "B4F39E3C02373DCC2E4D110C3E1BADDAE4FFB4E56662E39E86BD975E07269542"
+    },
+    {
+      "path": "RearrangedS060/S060EngineState.cs",
+      "sha256": "26D22AA955F7455566581D105D6753AEBA950F091D33BCBA896B8E9803DD915C"
+    },
+    {
+      "path": "RearrangedS060/S060SteamCalibration.cs",
+      "sha256": "00C50BFF11FBA4251BDA1D82CAC35D834E4A0C3C0699A787288348B0704B4658"
+    },
+    {
+      "path": "RearrangedS060/MeyerCompoundCycle.cs",
+      "sha256": "EB2DE661D0B2BA48F59F5696143BEE09FD16BF106A892E80BA19FCA54F319101"
+    },
+    {
+      "path": "RearrangedS060/MeyerNativeStage.cs",
+      "sha256": "01749BC2361FD8FC3F76A214D142706EACC31A593BEEA78B3D7B9406F5E3EE13"
+    },
+    {
+      "path": "tests/Articulated/NativeProbe.cs",
+      "sha256": "19A1A778A05BAB8BDCEF1194737741D9E8B64BE9569BA649ED04B9510F65757C"
+    },
+    {
+      "path": "tests/Articulated/XvHtvChecks.cs",
+      "sha256": "2A7F88A568330837982710F7639B16883AAFF5CFA8690B3E691E0F3B2CD06996"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "build/xvhtv/offline-20261114-100858/model-validation.json",
+      "sha256": "B2EA2A2AA9FEAE7A3ABDB0603373AF26762A3D6A36E22736B0781321E1AD36E4"
+    },
+    {
+      "path": "build/independent-slip-0.4.5-indev/native-20261114-101310-064/independent-slip-validation.json",
+      "sha256": "40C3A931D6ABCBB4AC341F029EDF33DA1CFD448567C48F238B2EAE1BC3117176"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-095934/engine.txt",
+      "sha256": "B2ED3F0D7BDABEAD7B1DC385CCA47E585BDC6E4A4625D8A94E5925DE593A9715"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-095934/engine-envelope.json",
+      "sha256": "24C58AC60B7DEB693719F8A2107C363C37875E637A3BA7FE0F19AD11D5BAF059"
+    },
+    {
+      "path": "build/xvhtv/offline-20261114-095934/selection.txt",
+      "sha256": "5C4B569799461D5845BEE7B643D02BBFBA384B7F09F1F08552490EC6E1D8D4C0"
+    },
+    {
+      "path": "build/xvhtv/oiling.txt",
+      "sha256": "E820BE4C4949F3D6844A1DA3ACABDF2C4C868569E38B01579CA712940C03431F"
+    },
+    {
+      "path": "build/xvhtv/transitions.txt",
+      "sha256": "0870D3D555D283899C5E3D50392AC53F913472F1F2415AAA4071F2FF87A3BC01"
+    }
+  ],
+  "limitations": "Native track-following bogies approximate Klien-Lindner guidance. Inactive native-car and synthetic-input fixtures; final rail force calls intercepted. No DV gameplay, continuous historical boiler-output or full in-game coupled-save acceptance."
+}

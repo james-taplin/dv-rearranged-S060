@@ -47,3 +47,11 @@ Original source: https://github.com/pjschinske/dv-rearranged-S282
 B99 / Re:Arranged fork: https://github.com/james-taplin/dv-rearranged-S282
 
 S060 fork: https://github.com/james-taplin/dv-rearranged-S060
+## Saxon XV HTV sketch reference
+
+Original procedural sketch geometry and integration by this project's authors,
+using James's supplied reference photograph/text and the [period engineering
+reference, pages 474–476, hosted by TU Graz](https://diglib.tugraz.at/download.php?id=5914193a5bfdd&location=browse).
+Historical dimensions are distinguished from DV engineering estimates in
+[the XV HTV handover](XvHtv/HANDOVER.md). No reference scan, photograph, native
+Derail Valley geometry or texture is added to the distributed source/assets.

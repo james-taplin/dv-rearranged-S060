@@ -9,7 +9,7 @@ using LocoSim.Implementations;
 using Newtonsoft.Json.Linq;
 using RearrangedS060;
 
-internal static class NativeProbe
+internal static partial class NativeProbe
 {
     private static int checks;
     private static readonly BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
@@ -34,6 +34,7 @@ internal static class NativeProbe
     private static S060EngineBank Bank()
     {
         var bank = new S060EngineBank { Compound = new MeyerCycleOwner { Cycle = S060SteamCalibration.Meyer.CreateCycle() } };
+        bank.XvCompound = new MeyerCycleOwner { Cycle = S060SteamCalibration.XvHtv.CreateCycle() };
         foreach (bool front in new[] { false, true })
         {
             string id = front ? "rs060FrontEngine" : "steamEngine";
@@ -49,6 +50,11 @@ internal static class NativeProbe
                 def.Shay.pistonStroke=S060SteamCalibration.Shay.Stroke;def.Shay.steamChestVolume=S060SteamCalibration.Shay.ChestLitres;def.Shay.throttleMaxFlow=S060SteamCalibration.Shay.MaxFlow;
             }
             def.Meyer = Def<MeyerStageDefinition>(id); def.Meyer.Owner = bank.Compound; def.Meyer.HighPressure = !front;
+            def.XvHtv = Def<MeyerStageDefinition>(id); def.XvHtv.Owner = bank.XvCompound; def.XvHtv.HighPressure = !front;
+            def.XvHtv.cylinderBore = (float)(front ? S060SteamCalibration.XvHtv.LpBore : S060SteamCalibration.XvHtv.HpBore);
+            def.XvHtv.pistonStroke = (float)S060SteamCalibration.XvHtv.Stroke;
+            def.XvHtv.steamChestVolume = front ? S060SteamCalibration.XvHtv.LpChestLitres : S060SteamCalibration.XvHtv.HpChestLitres;
+            def.XvHtv.throttleMaxFlow = front ? S060SteamCalibration.XvHtv.LpFlow : S060SteamCalibration.XvHtv.HpFlow;
             def.Meyer.cylinderBore = (float)(front ? S060SteamCalibration.Meyer.LpBore : S060SteamCalibration.Meyer.HpBore);
             def.Meyer.pistonStroke = (float)S060SteamCalibration.Meyer.Stroke;
             def.Meyer.steamChestVolume = front ? S060SteamCalibration.Meyer.LpChestLitres : S060SteamCalibration.Meyer.HpChestLitres;
@@ -116,6 +122,7 @@ internal static class NativeProbe
         Check((bool?)json["source"]?["nativeDefinition"] == true && (string)json["source"]?["prefabPath"] == "LocoS060/[sim]/steamEngine", "Calibration must come from the exact stock S060 prefab, not an authored donor");
         Check(calibration.Value<int>("numCylinders") == 2 && Math.Abs(calibration.Value<double>("cylinderBore") - .42) < .000001 && Math.Abs(calibration.Value<double>("pistonStroke") - .61) < .000001, "Stock S060 engine dimensions are measured native values");
         DryopeChecks();
+        XvHtvChecks();
         var bank = Bank(); Connect(bank); Tick(bank, 100);
         SemanticMapping(bank);
         CalibrationPrecision();
@@ -198,7 +205,7 @@ internal static class NativeProbe
         }
         Check(Point("Dryope",5).Value<double>("meanForceN")>=145000&&Point("Dryope",5).Value<double>("meanForceN")<=155000,"Dryope requested warm 5 km/h effort band");
         if (args.Length > 1) File.WriteAllText(args[1], new JObject { ["nativeCalibration"] = json, ["envelope"] = envelope, ["meyerStarting"] = meyerStarting, ["shayOperating"] = shayOperating,
-            ["dryopeUsableFiveKph"] = dryopeUsable,
+            ["dryopeUsableFiveKph"] = dryopeUsable, ["xvHtv"] = xvHtv,
             ["limitations"] = "Prescribed road speed, fixed supply 16 bar absolute/200 C plus 13-bar sensitivity points, full regulator/cutoff. Dryope usable-force budgets clip each native engine sample against actual native adhesion-kernel limits for the declared mass/wetness/sand inputs; they do not simulate dynamic ECS slip or a train. No sustained boiler, gradient or brake simulation. Earlier grade budgets use declared dry coefficient .20 and rolling allowance .002 of weight. Engine steam flow excludes the native boiler water-consumption multiplier." }.ToString());
         CockCycles();
         ShayChecks();

@@ -217,7 +217,7 @@ namespace RearrangedS060
                 foreach (var id in Ids(Reader)) Require(Owner.Flow, id);
                 // Verde's LP reader uses these lower pressure bands. Retain the
                 // native volume curves, clips and loops rather than forcing gain.
-                if (mode == S060EngineMode.Meyer) { Reader.mediumPressureThreshold = 3; Reader.highPressureThreshold = 4.5f; }
+                if (mode == S060EngineMode.Meyer || mode == S060EngineMode.XvHtv) { Reader.mediumPressureThreshold = 3; Reader.highPressureThreshold = 4.5f; }
                 if (mode == S060EngineMode.Shay) shay = S060ShayExhaust.Apply(Reader);
             }
             internal void Complete()

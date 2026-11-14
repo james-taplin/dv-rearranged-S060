@@ -190,6 +190,7 @@ namespace RearrangedS060
                 if (!S060Parts.IsS060(spawnedCar)) return;
                 var saved = new S060SavedState();
                 if (!saved.Load(simCarState?[S060SavedState.SaveKey])) return;
+                if (saved.Pending?.Arrangement == S060Arrangement.XvHtv) { S060XvHtvSupport.For(spawnedCar).Apply(true); return; }
                 if (saved.Pending?.Arrangement == S060Arrangement.Fairlie) { try { S060FairlieSupport.For(spawnedCar).Apply(true); } catch (Exception ex) { Main.Logger.LogException("Saved Fairlie supports could not be prepared",ex); } return; }
                 if (saved.Pending?.Arrangement != S060Arrangement.Meyer) return;
                 // Restore the longer supports/coupling anchor before native
@@ -237,6 +238,7 @@ namespace RearrangedS060
 #if B99_S060_ARTICULATED
                     __instance.GetComponent<S060MeyerSupport>()?.Restore();
                     __instance.GetComponent<S060FairlieSupport>()?.Restore();
+                    __instance.GetComponent<S060XvHtvSupport>()?.Restore();
                     __instance.GetComponent<S060WheelCondition>()?.ResetIdentity();
 #endif
                     return true;

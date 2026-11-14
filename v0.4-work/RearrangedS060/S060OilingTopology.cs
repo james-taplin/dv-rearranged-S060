@@ -15,6 +15,7 @@ namespace RearrangedS060
         {
             switch (arrangement)
             {
+                case S060Arrangement.XvHtv:
                 case S060Arrangement.Fairlie: return 6;
                 case S060Arrangement.TenCoupled: return 5;
                 case S060Arrangement.FourCoupled: return 2;

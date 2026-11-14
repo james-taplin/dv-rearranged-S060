@@ -32,6 +32,7 @@ namespace RearrangedS060
 #if B99_S060_ARTICULATED
                 using (new GUILayout.HorizontalScope())
                 {
+                    if (GUILayout.Button("APPLY SAXON XV HTV SKETCH")) Apply(car, S060Arrangement.XvHtv);
                     if (GUILayout.Button("APPLY DRYOPE GEARED")) Apply(car, S060Arrangement.Dryope);
                     if (GUILayout.Button("APPLY SHAY")) Apply(car, S060Arrangement.Shay);
                     if (GUILayout.Button("APPLY DOUBLE FAIRLIE COMPOUND")) Apply(car, S060Arrangement.Fairlie);

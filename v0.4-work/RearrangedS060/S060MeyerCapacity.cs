@@ -25,13 +25,14 @@ namespace RearrangedS060
         private SimulationFlow flow;
         private GameObject servicingRoot;
 
-        internal static S060MeyerCapacity Apply(SimulationFlow flow, bool restoring, GameObject servicingRoot)
+        internal static S060MeyerCapacity Apply(SimulationFlow flow, bool restoring, GameObject servicingRoot) => ApplyFor(flow,restoring,servicingRoot,Water,Coal);
+        internal static S060MeyerCapacity ApplyFor(SimulationFlow flow, bool restoring, GameObject servicingRoot, float water, float coal)
         {
             if (CapacityField == null) throw new InvalidOperationException("Native resource capacity field is unavailable.");
             var owner = new S060MeyerCapacity { flow = flow, servicingRoot = servicingRoot };
             try
             {
-                foreach (var (id, capacity) in new[] { ("water", Water), ("coal", Coal) })
+                foreach (var (id, capacity) in new[] { ("water", water), ("coal", coal) })
                 {
                     var container = flow.OrderedSimComps.OfType<ResourceContainer>().SingleOrDefault(c => c.id == id)
                         ?? throw new InvalidOperationException("Native S060 " + id + " container is missing.");

@@ -1,4 +1,4 @@
-Latest: [0.4.4-indev merge from released 0.3.3](../Dryope/MERGE-0.3.3.md). James has authorized installation. This supersedes the previous staging-only restriction; gameplay remains James-owned.
+Latest: [0.4.5-indev Saxon XV HTV sketch](../XvHtv/HANDOVER.md), local build/offline validation and commit only. No new installation or push is authorized. The installed 0.4.4 and its earlier installation authorization remain historical baseline state; James owns gameplay acceptance.
 
 # Current isolated 0.4.4 work
 
