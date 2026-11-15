@@ -1,4 +1,4 @@
-param([string]$RuntimePath = '', [switch]$CarChangerOnly)
+param([string]$RuntimePath = '', [switch]$CarChangerOnly, [string]$StagePath = '')
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
 . (Join-Path $repo 'Build.Config.ps1')
@@ -11,11 +11,12 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieNativeAudit.cs') -Destin
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieCarChangerAudit.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 $env:FAIRLIE_OUTPUT=$output
 $env:FAIRLIE_RUNTIME=(Resolve-Path -LiteralPath $RuntimePath).Path
-$env:FAIRLIE_STAGE=Join-Path $repo 'build/fairlie-0.4/car-changer-candidate/RearrangedS060'
+$env:FAIRLIE_STAGE=if($StagePath){(Resolve-Path -LiteralPath $StagePath).Path}else{Join-Path $repo 'build/fairlie-0.4/car-changer-candidate/RearrangedS060'}
 $env:S060_NATIVE_PREVIEW=Join-Path $repo 'build\qa\native-preview.json'
 $env:FAIRLIE_NATIVE_DETAILS=Join-Path $repo 'build\qa\fairlie-native-details.json'
-if(-not(Test-Path -LiteralPath $env:FAIRLIE_NATIVE_DETAILS)){
-    & $config.Python -B (Join-Path $PSScriptRoot 'Prepare.VisualFixtures.py') --game $config.GamePath --output $env:FAIRLIE_NATIVE_DETAILS
+$env:FAIRLIE_NATIVE_COAL=Join-Path $repo 'build\qa\fairlie-native-coal.json'
+if(-not(Test-Path -LiteralPath $env:FAIRLIE_NATIVE_DETAILS) -or -not(Test-Path -LiteralPath $env:FAIRLIE_NATIVE_COAL)){
+    & $config.Python -B (Join-Path $PSScriptRoot 'Prepare.VisualFixtures.py') --game $config.GamePath --output $env:FAIRLIE_NATIVE_DETAILS --coal-output $env:FAIRLIE_NATIVE_COAL
     if($LASTEXITCODE -ne 0){throw 'Native Fairlie door fixture extraction failed.'}
 }
 $method=if($CarChangerOnly){'FairlieCarChangerAudit.RunOnly'}else{'FairlieNativeAudit.Run'}

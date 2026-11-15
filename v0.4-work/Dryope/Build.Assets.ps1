@@ -11,7 +11,7 @@ $out=Join-Path $repo ('build/dryope-0.4/authoring-'+[DateTime]::UtcNow.ToString(
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 $env:DRYOPE_OUTPUT=$out
 $env:DRYOPE_RUNTIME=$RuntimePath
-$env:S060_NATIVE_PREVIEW='B:\GitHub repo\rearranged-s060-032-polish-20261113\source\build\qa\native-preview.json'
+$env:S060_NATIVE_PREVIEW='B:\GitHub repo\rearranged-s060\current-0.3.x\source\build\qa\native-preview.json'
 $env:MEYER_GEOMETRY=Join-Path $repo 'build/fairlie-0.4/meyer-integration/authored-geometry.json'
 $p=Start-Process -FilePath $config.Unity -ArgumentList @('-batchmode','-projectPath',('"'+$project+'"'),'-executeMethod','DryopeAuthoring.Run','-logFile',('"'+(Join-Path $out 'unity.log')+'"')) -WindowStyle Hidden -PassThru
 Write-Output "Dryope original machinery and Meyer repair export PID $($p.Id): $out"

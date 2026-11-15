@@ -397,10 +397,17 @@ namespace RearrangedS060
             }
         }
         private S060DryopeEngine engine;
+        private LocoSim.Implementations.Port gearedTurns;
         private Linkage[] moving;
-        internal void Bind(S060DryopeEngine value){engine=value;BindGeometry();ApplyPose(value.GearTurns);}
+        internal void Bind(S060DryopeEngine value,LocoSim.Implementations.Port replicatedTurns){engine=value;gearedTurns=replicatedTurns;BindGeometry();LateUpdate();}
         internal void BindGeometry(){moving=GetComponentsInChildren<Transform>(true).Where(t=>t.name=="Moving").Select(t=>new Linkage(t)).ToArray();ApplyPose(0);}
-        private void LateUpdate(){if(engine!=null)ApplyPose(engine.GearTurns);}
+        private void LateUpdate()
+        {
+            if(engine==null)return;
+            double turns=S060MultiplayerSync.IsSimulationAuthority?engine.GearTurns:gearedTurns.Value;
+            if(double.IsNaN(turns)||double.IsInfinity(turns)||turns<0||turns>=2)return;
+            ApplyPose(turns);
+        }
         internal void ApplyPose(double turns)
         {
             foreach(var root in moving)

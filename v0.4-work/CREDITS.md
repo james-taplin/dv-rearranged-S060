@@ -47,6 +47,11 @@ Original source: https://github.com/pjschinske/dv-rearranged-S282
 B99 / Re:Arranged fork: https://github.com/james-taplin/dv-rearranged-S282
 
 S060 fork: https://github.com/james-taplin/dv-rearranged-S060
+The optional S060 multiplayer bridge and synchronization policy are adapted from
+the Rearranged S282 multiplayer integration through the S060 0.3.5 port. Native
+DV Multiplayer provides its own API and transport; its DLLs are not distributed
+in this package.
+
 ## Saxon XV HTV sketch reference
 
 Original procedural sketch geometry and integration by this project's authors,

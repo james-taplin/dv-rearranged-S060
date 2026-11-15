@@ -1,4 +1,4 @@
-param([switch]$SkipRuntimeBuild)
+param([switch]$SkipRuntimeBuild,[string]$RuntimePath='')
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
 . (Join-Path $repo 'Build.Config.ps1')
@@ -18,7 +18,7 @@ Copy-Item (Join-Path $PSScriptRoot 'FairlieCarChangerAuthoring.cs') (Join-Path $
 $out=Join-Path $repo ('build/fairlie-0.4/car-changer-authoring-'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 $env:FAIRLIE_CC_OUTPUT=$out
-$env:FAIRLIE_RUNTIME=Join-Path $repo 'build/stage7/RearrangedS060.dll'
+$env:FAIRLIE_RUNTIME=if($RuntimePath){(Resolve-Path -LiteralPath $RuntimePath).Path}else{Join-Path $repo 'build/stage7/RearrangedS060.dll'}
 $p=Start-Process -FilePath $config.Unity -ArgumentList @('-batchmode','-projectPath',('"'+$project+'"'),'-executeMethod','FairlieCarChangerAuthoring.Run','-logFile',('"'+(Join-Path $out 'unity.log')+'"')) -WindowStyle Hidden -PassThru
 Write-Output "Fairlie Car Changer authoring PID $($p.Id); $out"
 while(-not $p.WaitForExit(1000)){}

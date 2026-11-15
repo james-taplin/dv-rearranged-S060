@@ -51,7 +51,11 @@ public static class FairlieCarChangerAudit
         Child(root.transform,"Interactables/WaterHatchL/C_WaterHatchL/WaterRefillBlockerL");Child(root.transform,"Interactables/WaterHatchR/C_WaterHatchR/WaterRefillBlockerR");
         Mesh(root.transform,"Indicators/I_WaterStorageL/scaler/water",mat);Mesh(root.transform,"Indicators/I_WaterStorageR/scaler/water",mat);
         var pile=Mesh(root.transform,"Indicators/I_CoalStorage/finite coal",mat);pile.transform.localPosition=new Vector3(0,2.8f,-3.8f);pile.transform.localScale=new Vector3(1.2f,1,.7f);
-        Receiver(root.transform,"Interactables/Coal/CoalRefillTarget");Child(root.transform,"Interactables/Coal/Native shovel target");
+        var low=Mesh(root.transform,"Indicators/I_CoalStorage/finite coal low",mat);low.transform.localPosition=new Vector3(0,2.6f,-3.8f);low.transform.localScale=new Vector3(1.2f,.6f,.7f);
+        var indicator=Child(root.transform,"Indicators/I_CoalStorage").gameObject.AddComponent(game.GetType("IndicatorModelChanger",true));
+        Set(indicator,"indicatorModels",new[]{low.gameObject,pile.gameObject});Set(indicator,"switchPercentage",new[]{.5f});Set(indicator,"minValue",0f);Set(indicator,"maxValue",1f);Call(indicator,"Awake");Set(indicator,"Value",.75f);
+        Receiver(root.transform,"Interactables/Coal/CoalRefillTarget");
+        var pickup=Child(root.transform,"Interactables/Coal/coal pile trigger");pickup.gameObject.AddComponent<BoxCollider>().isTrigger=true;pickup.gameObject.AddComponent(game.GetType("ShovelCoalPile",true));
         Child(root.transform,"Interactables/Coal").localPosition=new Vector3(0,2.8f,-3.8f);
         return root;
     }
@@ -73,7 +77,12 @@ public static class FairlieCarChangerAudit
                 var beam=type.GetField("beamData",All);if(beam!=null&&beam.GetValue(light)==null)beam.SetValue(light,Activator.CreateInstance(beam.FieldType));
             }
         }
-        Mesh(body,"s060_taillight_lower_left",mat);Mesh(body,"s060_taillight_lower_right",mat);Mesh(body,"s060_taillight_upper",mat);
+        // LMS supplies both near and distant housings with identical part names.
+        foreach(var lod in new[]{"s060_split_body(Clone)","s060_split_body_LOD1(Clone)"})
+        {
+            var split=Child(body,"Static/body/"+lod);
+            Mesh(split,"s060_taillight_lower_left",mat);Mesh(split,"s060_taillight_lower_right",mat);Mesh(split,"s060_taillight_upper",mat);
+        }
     }
     [Serializable] class Report{public bool passed;public int checks;public string error;public bool actualCarChanger=true,gameLaunched=false,activeNativeStartup=false;public string limits="Inactive native fixture validates presentation, streaming calls and restoration; James owns loaded-game interaction and rail testing.";}
     public static void RunOnly()
@@ -109,17 +118,30 @@ public static class FairlieCarChangerAudit
             var body=Child(host.transform,"LocoS060_Body");var source=Mesh(body,"s060_body",normal);Lights(host.transform,body,normal);
             var nativeRigidbodies=host.GetComponentsInChildren<Rigidbody>(true);var hinges=external.GetComponentsInChildren<HingeJoint>(true);
             var pile=external.transform.Find("Indicators/I_CoalStorage");var pileHome=pile.localPosition;var coal=external.transform.Find("Interactables/Coal");var coalHome=coal.localPosition;
+            var indicator=pile.GetComponent(game.GetType("IndicatorModelChanger",true));var originalModels=(GameObject[])indicator.GetType().GetField("indicatorModels",All).GetValue(indicator);
             var explosionType=cc.GetType("CarChanger.Game.Components.CarChangerExplosionManager",true);var manager=host.AddComponent(explosionType);Set(manager,"_explodeParent",Child(host.transform,"[car changer explosion stuff]"));
             appearance=host.AddComponent(mod.GetType("RearrangedS060.S060FairlieCarChanger",true));Call(appearance,"Bind",car,body);
             model=Activator.CreateInstance(mod.GetType("RearrangedS060.S060FairlieModel",true),true);var root=Child(body,"Fairlie CC body").gameObject;model.GetType().GetField("BodyRoot",All).SetValue(model,root);Call(appearance,"AttachFixed",root.transform);Call(appearance,"FinishBody",model);
-            var renderers=root.GetComponentsInChildren<MeshRenderer>(true);Check(renderers.Length==18&&renderers.All(r=>r.sharedMaterial==normal),"Real CC processor paints all eighteen fixed meshes.");
+            var renderers=root.GetComponentsInChildren<MeshRenderer>(true);Check(renderers.Length==23&&renderers.All(r=>r.sharedMaterial==normal),"Real CC processor paints all twenty-three fixed meshes.");
             source.sharedMaterial=alternative;Call(appearance,"Refresh");Check(renderers.All(r=>r.sharedMaterial==alternative),"Native CC repaint refresh applies the new live material.");
             var handler=(Component)appearance.GetType().GetField("explosion",All).GetValue(appearance);Call(handler,"Awake");Call(handler,"HandleExplosionModelChange");Check(renderers.All(r=>r.sharedMaterial==damaged),"Actual native explosion changes all fixed body materials.");Call(handler,"RevertToUnexplodedModel");Check(renderers.All(r=>r.sharedMaterial==alternative),"Actual native recovery retains repaint.");
             cab=host.AddComponent(mod.GetType("RearrangedS060.S060FairlieCab",true));Call(cab,"Bind",car,appearance);
-            var bounds=external.transform.Find("Indicators/I_CoalStorage/finite coal").GetComponent<Renderer>().bounds;
-            Check(bounds.min.x>=-1.421f&&bounds.max.x<=-.859f&&bounds.min.z>=-3.351f&&bounds.max.z<=-2.149f,"CC native transform markers fit the finite coal pile in the side bunker.");
+            var models=(GameObject[])indicator.GetType().GetField("indicatorModels",All).GetValue(indicator);
+            Check(models.Length==originalModels.Length&&models.All(m=>m.GetComponentsInChildren<MeshFilter>(true).Length==2),"Native indicator stages each contain one front and one rear coal model.");
+            foreach(var renderer in models.SelectMany(m=>m.GetComponentsInChildren<Renderer>(true)))
+            {
+                var bounds=renderer.bounds;bool front=bounds.center.x<0;
+                Check((front?bounds.min.x>=-1.421f&&bounds.max.x<=-.859f&&bounds.min.z>=-1.301f&&bounds.max.z<=-.049f:bounds.min.x>=.859f&&bounds.max.x<=1.421f&&bounds.min.z>=-4.751f&&bounds.max.z<=-3.499f)&&bounds.min.y>=2.38f&&bounds.max.y<=3.05f,"Native paired coal stage fits its fireman-side external bunker.");
+            }
+            Set(indicator,"Value",.25f);Check(models[0].activeSelf&&!models[1].activeSelf,"Native depletion selects the low stage for both bunkers together.");
+            Set(indicator,"Value",.75f);Check(!models[0].activeSelf&&models[1].activeSelf,"Native refill selects the full stage for both bunkers together.");
+            Set(indicator,"Value",0f);Check(models.All(m=>!m.activeSelf),"Both bunkers become empty through the single native indicator.");Set(indicator,"Value",.75f);
+            Check(external.GetComponentsInChildren(game.GetType("IndicatorModelChanger",true),true).Length==1,"Two bunkers retain one original coal indicator and resource reader owner.");
+            var pickups=coal.GetComponentsInChildren(game.GetType("ShovelCoalPile",true),true);
+            Check(pickups.Length==2&&pickups.All(p=>!(bool)p.GetType().GetField("isInfinite",All).GetValue(p)),"Both shovel targets use native finite coal pickup components.");
+            Check(pickups.Any(p=>p.transform.position.x<0&&p.transform.position.z> -1.313f)&&pickups.Any(p=>p.transform.position.x>0&&p.transform.position.z< -3.487f),"Native shovel targets occupy diagonally opposite fireman sides.");
             Check(!coal.Find("CoalRefillTarget").gameObject.activeSelf,"CC receiver helper retires the original coal refill collider.");
-            Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==1,"Exactly one replacement coal receiver is active.");
+            Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==2,"One native helper provides a coal receiver at each bunker.");
             foreach(string side in new[]{"L","R"})Check(!external.transform.Find("Interactables/WaterHatch"+side+"/WaterRefillTarget"+side).gameObject.activeSelf,"CC owns the replacement water receiver on "+side);
             Check(!external.transform.Find("Interactables/Doors/DoorL/C_DoorL/s060_ext_door_L").gameObject.activeSelf,"CC owns replacement native door renderers.");
             Check(!inside.transform.Find("Static/s060_cab").gameObject.activeSelf&&inside.transform.Find("Live primary fire sentinel")!=null,"Static cabin migration retains live primary fire hierarchy.");
@@ -127,22 +149,25 @@ public static class FairlieCarChangerAudit
             Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Presentation creates no rigidbodies.");
             var nativeHigh=host.transform.Find("LocoS060_Headlights/RearSide/s060_headlight_glass_R_HI");var nativeHighRenderer=nativeHigh.GetComponent<MeshRenderer>();var nativeHighMesh=nativeHigh.GetComponent<MeshFilter>().sharedMesh;
             Call(appearance,"BindLights",body);
-            Check(!body.Find("s060_taillight_upper").gameObject.activeSelf,"Original cab-back upper lamp is retired in favour of the mirrored smokebox lamp.");
+            var upper=body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_upper").ToArray();
+            Check(upper.Length==2&&upper.All(t=>!t.gameObject.activeSelf),"Both LMS LOD upper lamps retire in favour of the mirrored smokebox lamp.");
             Check((nativeHigh.position-new Vector3(0,3.36f,-8.68f)).sqrMagnitude<.000001f,"CC high lamp glass matches the opposed smokebox position.");
             Check(nativeHigh.GetComponent<MeshRenderer>()==nativeHighRenderer&&nativeHigh.GetComponent<MeshFilter>().sharedMesh==nativeHighMesh&&nativeHigh.gameObject.activeSelf,"Native high glass renderer and mesh references remain under the original light controller.");
-            var low=body.Find("s060_taillight_lower_left");Check(Mathf.Abs(low.localPosition.z+4.72f)<.001f,"CC lower lamp transform matches the rear beam fitting.");
+            var lower=body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_lower_left"||t.name=="s060_taillight_lower_right").ToArray();
+            Check(lower.Length==4&&lower.All(t=>Mathf.Abs(t.localPosition.z+4.72f)<.001f),"Both LODs of both lower lamps match the rear beam fitting.");
             Check(host.GetComponentsInChildren(cc.GetType("CarChanger.Game.Components.AppliedChange",true),true).Length==0,"No independently saved CC arrangement was introduced.");
             // Explicit streaming/repaint calls exercise the same native CC helpers.
-            Call(cab,"Refresh");Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==1,"Repaint/reapply does not multiply active coal receivers.");
+            Call(cab,"Refresh");Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==2&&coal.GetComponentsInChildren(game.GetType("ShovelCoalPile",true),true).Length==2,"Repaint/reapply retains exactly two finite pickups and two refill receivers.");
             var next=Object.Instantiate(original,host.transform);Call(cab,"ApplyExternal",next);Check(pile.localPosition==pileHome&&coal.localPosition==coalHome,"Streaming rebind restores the previous external instance.");
             Call(cab,"ApplyExternal",external);Object.DestroyImmediate(next);
             var unloaded=Object.Instantiate(original,host.transform);Call(cab,"ApplyExternal",unloaded);Object.DestroyImmediate(unloaded);
-            Call(cab,"ApplyExternal",external);Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==1,"Destroyed streamed instance does not prevent binding the next finite coal receiver.");
+            Call(cab,"ApplyExternal",external);Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==2,"Destroyed streamed instance does not prevent binding both next finite coal receivers.");
             Call(cab,"Dispose");Call(cab,"Dispose");Check(pile.localPosition==pileHome&&coal.localPosition==coalHome,"Repeated removal restores original supply transforms immediately.");
+            Check(ReferenceEquals(indicator.GetType().GetField("indicatorModels",All).GetValue(indicator),originalModels)&&coal.GetComponentsInChildren(game.GetType("ShovelCoalPile",true),true).Length==1,"Removal restores the original indicator stages and removes the extra shovel target.");
             Check(coal.Find("CoalRefillTarget").gameObject.activeSelf&&inside.transform.Find("Static/s060_cab").gameObject.activeSelf,"Native refill and static cabin restore on removal.");
             Check(external.GetComponentsInChildren<HingeJoint>(true).SequenceEqual(hinges),"Cab removal preserves the exact original joint instances.");
             Call(appearance,"Dispose");Call(appearance,"Dispose");Check(root.GetComponentsInChildren<MeshRenderer>(true).Length==0,"Repeated removal clears all authored fixed bodywork.");
-            Check(body.Find("s060_taillight_upper").gameObject.activeSelf&&low.localPosition==Vector3.zero,"CC lamp removal restores native visibility and transforms.");
+            Check(upper.All(t=>t.gameObject.activeSelf)&&lower.All(t=>t.localPosition==Vector3.zero),"CC lamp removal restores both LODs' native visibility and transforms.");
             Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Removal preserves physical ownership.");
             File.WriteAllText(Path.Combine(output,"car-changer-validation.json"),JsonUtility.ToJson(new Report{passed=true,checks=checks},true));return checks;
         }

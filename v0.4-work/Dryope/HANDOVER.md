@@ -1,4 +1,6 @@
-Latest: [0.4.4-indev merge from released 0.3.3](MERGE-0.3.3.md). The new release retains the Dryope clearance work described below.
+Latest installed state (14 November): [integrated 0.4.5-indev](../docs/INTEGRATION-0.4.5.md) includes the shared Shay sounds and optional multiplayer replicated gear phase, retaining existing wheels, gearing and four-beat cadence. Current audio/native animation and package/install checks passed. James owns listening, driving and live multiplayer acceptance. Earlier no-install statements below are historical.
+
+Latest: [0.4.5-indev shared Shay sounds and Fairlie lamp fix](../docs/FAIRLIE-DRYOPE-FIX-0.4.5.md). Built/offline checked; not installed. Dryope's four-beat cadence and one gear pair are retained. Installed [0.4.4-indev merge from released 0.3.3](MERGE-0.3.3.md) remains unchanged.
 
 # Latest 0.4.4 revision — 0.3.2 merge
 

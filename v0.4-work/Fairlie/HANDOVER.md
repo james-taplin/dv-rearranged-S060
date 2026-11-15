@@ -1,4 +1,10 @@
-Current 0.4.4 status (13 November 2026): Dryope with corrected crank/rod clearance, 1.2 m drivers and all three repaired 0.3.1 Meyer fixes is staged alongside Fairlie. See [Dryope handover](../Dryope/HANDOVER.md). The older missing-repair warning below describes the preserved 0.4.0 candidate only.
+Latest installed state (14 November): [integrated 0.4.5-indev](../docs/INTEGRATION-0.4.5.md) includes the load fix and corrected front-left/rear-right bunkers using the 23-mesh bundle. Current integrated runtime passed 18,494 model/DVCC checks and package/install verification. James owns gameplay acceptance. Earlier no-install statements below describe their original checkpoints.
+
+Latest (14 November): James required **two external bunkers on opposite fireman sides**, not driver sides. Correct placement is **front left and rear right** when facing the original S060 chimney. Both use the unchanged single finite coal supply, native paired depletion stages, two native shovel targets and two refill areas. [Corrected layout and evidence](../docs/FAIRLIE-DIAGONAL-COAL-0.4.5.md). No installation; James owns DV acceptance. The preceding single rear-left bunker and older internal-bunker descriptions are superseded.
+
+Earlier external-bunker checkpoint: [single-bunker implementation and retained baseline evidence](../docs/FAIRLIE-EXTERNAL-COAL-0.4.5.md).
+
+Earlier 14 November: [Fairlie load failure reproduced and fixed in 0.4.5-indev](../docs/FAIRLIE-DRYOPE-FIX-0.4.5.md). Both native LMS lamp LODs are handled/restored through DVCC. That fix is preserved in the external-bunker baseline. Earlier entries below retain their historical provenance.
 
 # Double Fairlie 0.4.0 development â€” 13 November 2026
 

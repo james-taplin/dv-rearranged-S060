@@ -20,11 +20,11 @@ $env:S060_AUDIT_MODS=Join-Path $config.GamePath 'Mods'
 $env:S060_EXHAUST_AUDIT_RUNTIME=$runtime
 $env:S060_SHAY_EXHAUST_BUNDLE=(Resolve-Path -LiteralPath $ShayBundle).Path
 $env:S060_DOCKSIDE_AUDIT_BUNDLE=(Resolve-Path -LiteralPath $DocksideBundle).Path
-$env:S060_NATIVE_PREVIEW='B:\GitHub repo\rearranged-s060-032-polish-20261113\source\build\qa\native-preview.json'
-$env:S060_CONVENTIONAL_NATIVE='B:\GitHub repo\rearranged-s060-032-polish-20261113\source\build\qa\conventional-native.json'
+$env:S060_NATIVE_PREVIEW='B:\GitHub repo\rearranged-s060\current-0.3.x\source\build\qa\native-preview.json'
+$env:S060_CONVENTIONAL_NATIVE='B:\GitHub repo\rearranged-s060\current-0.3.x\source\build\qa\conventional-native.json'
 $retained040=$null
 if($Focused040){
-    $source='B:\GitHub repo\rearranged-s060-032-polish-20261113\source'
+    $source='B:\GitHub repo\rearranged-s060\current-0.3.x\source'
     foreach($name in @('S060FourCoupled.cs','S060CouplingRods.cs','S060DriverScale.cs')){
         $a=[IO.File]::ReadAllText((Join-Path $repo ('RearrangedS060/'+$name))).Replace("`r`n","`n")
         $b=[IO.File]::ReadAllText((Join-Path $source ('RearrangedS060/'+$name))).Replace("`r`n","`n")

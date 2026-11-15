@@ -1,3 +1,5 @@
+Latest installed state (14 November): [integrated 0.4.5-indev](../docs/INTEGRATION-0.4.5.md) preserves commit 2c1c383 and adds the 0.3.5 optional multiplayer integration with guest boiler-state protection. The integrated DLL passed 19,146 model/native checks across 790 poses. Package and installation verified; James owns gameplay/live multiplayer acceptance. Earlier no-install statements below are historical.
+
 # Saxon XV HTV sketch — 0.4.5-indev
 
 ## Current: repair after James's in-game screenshots

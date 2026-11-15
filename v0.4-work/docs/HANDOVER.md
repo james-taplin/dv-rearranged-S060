@@ -1,4 +1,32 @@
-Latest: [0.4.5-indev XV HTV native cab, fixtures and both side tanks repaired](../XvHtv/HANDOVER.md). Uses LMS named parts and the actual DVCC visual lease, following inspection of the latest S282 indev section method. Local build/offline validation and commit only. Installed 0.4.4 is unchanged; James owns gameplay acceptance.
+## Source consolidation — 15 November 2026
+
+Canonical home: `B:\GitHub repo\rearranged-s060`. Read its `START HERE.md`.
+Current 0.3.6-mp source: `current-0.3.x/source`; plain 0.3.5:
+`source-0.3.5`; separate 0.4 development: `development-0.4/v0.4-work`.
+The older source at the outer repository root is preserved history.
+
+All 12 discovered old working folders are copied with SHA256 verification,
+including ignored/untracked source, Git metadata, authoring, build evidence
+and shared staging. Eight junctions are recreated; six operational scripts
+have path-only updates. The historical chart output dependency now points to
+the currently installed Codex runtime because its old runtime target was gone.
+Historical receipts keep their original paths. No production build, install,
+DV launch, push or publication was performed. James reports 0.3.x working great;
+0.4 and untested multiplayer scenarios are not newly certified by this move.
+
+Originals remain pending James's explicit approval of
+`_consolidation/2026-11-15/deletion-list.md`. Reverify originals before removal;
+do not follow junctions into shared targets or queue delayed removal.
+The Documents original Git metadata is also sealed in the audit ZIP.
+Current 0.3.6 snapshot retained its as-found packaging/document differences
+from checkpoint 6d6a7cc; runtime/authoring comparison with end-of-line whitespace
+ignored found no differences. Use its specialised multiplayer packager and
+retained release evidence; the pre-existing plain packager gate is unchanged.
+
+---
+Latest installed state (14 November): [0.4.5-indev integration and installation](INTEGRATION-0.4.5.md). Includes 0.3.5 multiplayer/donor fixes, Fairlie load fix and diagonal bunkers, Dryope Shay sounds, and Saxon 2c1c383. Exact package/install checks passed; settings preserved. James owns gameplay and live multiplayer acceptance. Entries below are historical checkpoints.
+
+Latest: [Fairlie duplicate-LOD lamp fix and Dryope shared Shay sounds](FAIRLIE-DRYOPE-FIX-0.4.5.md). Built and checked in 0.4.5-indev; installed 0.4.4 is unchanged. Preserves the [XV HTV cab/tank repairs](../XvHtv/HANDOVER.md). James owns gameplay/listening acceptance.
 
 # Current isolated 0.4.4 work
 

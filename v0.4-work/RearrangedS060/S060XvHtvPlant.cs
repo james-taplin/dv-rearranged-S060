@@ -33,7 +33,7 @@ namespace RearrangedS060
             if(!definition.transform.IsChildOf(car.transform))throw new InvalidOperationException("XV HTV boiler definition must be instance-owned.");
             boiler=car.SimController.simFlow.OrderedSimComps.OfType<Boiler>().Single();
             var current=(WaterPressureVessel)Vessel.GetValue(boiler);
-            if(current.pressure>16.01f)throw new InvalidOperationException("Let the boiler fall below 15 bar gauge before selecting XV HTV.");
+            if(S060MultiplayerSync.IsSimulationAuthority && current.pressure>16.01f)throw new InvalidOperationException("Let the boiler fall below 15 bar gauge before selecting XV HTV.");
             foreach(var name in new[]{"diameter","length","capacityMultiplier","spawnWaterLevel","safetyValveOpeningPressure","safetyValveClosingPressure","waterConsumptionMultiplier"})
             {var f=AccessTools.Field(typeof(BoilerDefinition),name);definitions.Add((f,f.GetValue(definition)));}
             foreach(var name in CacheNames){var f=AccessTools.Field(typeof(Boiler),name);caches.Add((f,f.GetValue(boiler)));}
@@ -45,6 +45,13 @@ namespace RearrangedS060
             // S060's gameplay 2x tank-water consumption is not inherited here.
             definition.waterConsumptionMultiplier=1f;
             var derived=new Boiler(definition);
+            if(!S060MultiplayerSync.IsSimulationAuthority)
+            {
+                // Match local vessel dimensions, but leave replicated water,
+                // pressure and energy outputs entirely to native Multiplayer.
+                foreach(var c in caches)c.field.SetValue(boiler,c.field.GetValue(derived));
+                return;
+            }
             float old=(float)caches[0].value,next=(float)caches[0].field.GetValue(derived);
             var resized=Resize(current,old,next);
             float level=resized.waterVolume/next+(EffectiveLength/definition.diameter)*.5f*Mathf.Tan(-boiler.angleExtIn.Value*Mathf.Deg2Rad);
@@ -71,6 +78,12 @@ namespace RearrangedS060
             if(disposed)return;
             if(boiler!=null&&caches.Count>0)
             {
+                if(!S060MultiplayerSync.IsSimulationAuthority)
+                {
+                    foreach(var d in definitions)d.field.SetValue(definition,d.value);
+                    foreach(var c in caches)c.field.SetValue(boiler,c.value);
+                    definitions.Clear();caches.Clear();disposed=true;return;
+                }
                 var v=(WaterPressureVessel)Vessel.GetValue(boiler);float now=(float)caches[0].field.GetValue(boiler),original=(float)caches[0].value;
                 var resized=Resize(v,now,original);
                 foreach(var d in definitions)d.field.SetValue(definition,d.value);

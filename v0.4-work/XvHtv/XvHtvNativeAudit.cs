@@ -586,6 +586,25 @@ public static class XvHtvNativeAudit
             Call(plant,"Dispose");plant=null;
             foreach(var f in fields)Check(Value(bd,f.name)==f.value,"Original native boiler field restored: "+f.name);
             Check((float)volumeField.GetValue(boiler)==oldVolume&&Mathf.Abs(PortValue(boiler,"waterMassReadOut")-Value(vesselField.GetValue(boiler),"mass"))<.001f,"Native volume and published mass restore together");
+            var sync=mod.GetType("RearrangedS060.S060MultiplayerSync",true);
+            var replicaVessel=vesselField.GetValue(boiler);
+            // Use only the actual ports exposed by this B99 native boiler.
+            var replicaPorts=((System.Collections.IEnumerable)Call(boiler,"GetAllPorts")).Cast<object>().ToArray();
+            var replicaValues=replicaPorts.Select(p=>Value(p,"Value")).ToArray();
+            sync.GetMethod("BeginClient",All).Invoke(null,null);
+            try
+            {
+                plant=plantType.GetMethod("Apply",All).Invoke(null,new object[]{car});
+                Check((float)volumeField.GetValue(boiler)>oldVolume,"Guest configures matching XV HTV vessel dimensions");
+                Check(ReferenceEquals(replicaVessel,vesselField.GetValue(boiler))&&replicaValues.SequenceEqual(replicaPorts.Select(p=>Value(p,"Value"))),"Guest plant does not resize native contents or publish over host ports");
+                capacity=ct.GetMethod("ApplyFor",All).Invoke(null,new object[]{flow,false,null,8500f,5500f});
+                var guestAmounts=new[]{PortValue(water,"amountReadOut"),PortValue(coal,"amountReadOut")};
+                Call(capacity,"Dispose");capacity=null;
+                Check(guestAmounts.SequenceEqual(new[]{PortValue(water,"amountReadOut"),PortValue(coal,"amountReadOut")}),"Guest capacity restoration preserves host amounts");
+                Call(plant,"Dispose");plant=null;
+                Check((float)volumeField.GetValue(boiler)==oldVolume&&ReferenceEquals(replicaVessel,vesselField.GetValue(boiler))&&replicaValues.SequenceEqual(replicaPorts.Select(p=>Value(p,"Value"))),"Guest plant restoration retains native replicated state");
+            }
+            finally{if(capacity!=null){Call(capacity,"Dispose");capacity=null;}if(plant!=null){Call(plant,"Dispose");plant=null;}sync.GetMethod("EndSession",All).Invoke(null,null);}
         }
         finally{if(capacity!=null)Call(capacity,"Dispose");if(plant!=null)Call(plant,"Dispose");}
     }

@@ -1,7 +1,7 @@
 param()
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
-$source='B:\GitHub repo\rearranged-s060-032-polish-20261113\source'
+$source='B:\GitHub repo\rearranged-s060\current-0.3.x\source'
 $old=Join-Path $repo 'build/nexus-0.4.4-032-merge-single'
 $oldReceipt=Get-Content (Join-Path $old 'nexus-package-receipt.json') -Raw|ConvertFrom-Json
 $release=Join-Path $source 'build/nexus-0.3.3-single'

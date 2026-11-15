@@ -98,6 +98,18 @@ public static class FairlieNativeAudit
             Check(!windowMesh.isReadable,"Rear-boiler copying does not alter native window readability");windowRenderer.enabled=false;
             var rearBody=(GameObject)modelType.GetField("BodyRoot",All).GetValue(model);
             report.visualIssues=VisualAssembly(clone.transform,body,rearBody.transform,doorObject.GetComponent<MeshFilter>());
+            var pocket=body.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&f.gameObject.activeInHierarchy&&f.GetComponent<Renderer>()!=null&&f.GetComponent<Renderer>().enabled).ToArray();
+            foreach(bool rear in new[]{false,true})foreach(float x in new[]{-1.30f,-1.0f})foreach(float z in new[]{-1.15f,-.60f,-.20f})
+            {
+                var p=new Vector3(x,3.31f,z);if(rear)p=new Vector3(-p.x,p.y,-4.8f-p.z);
+                Check(float.IsInfinity(Surface(pocket,clone.transform,new Ray(p,Vector3.down),.90f)),"Each fireman-side bunker has an open top with no native tank skin over its coal.");
+            }
+            var plates=pocket.Where(f=>f.name.StartsWith("Coal bunker",StringComparison.Ordinal)).ToArray();Check(plates.Length==10,"Exactly two five-plate coal bunkers are present.");
+            foreach(var part in plates)
+            {
+                var b=part.GetComponent<Renderer>().bounds;
+                Check((b.max.x<0&&b.min.z> -1.313f)||(b.min.x>0&&b.max.z< -3.487f),"Bunker bodywork occupies front-left or rear-right fireman side, outside the cab.");
+            }
             Check(rearBody.GetComponentsInChildren<MonoBehaviour>(true).All(c=>c!=null&&c.GetType().Assembly.GetName().Name=="CarChanger.Common"),"Rear body/backhead contains only CC render markers, no controller, reader, fire or ignition script");
             var original=body.Find("s060_body").GetComponent<MeshFilter>();
             var staticFilters=body.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&f.gameObject.activeInHierarchy&&f.GetComponent<Renderer>()!=null&&f.GetComponent<Renderer>().enabled).ToArray();
@@ -122,11 +134,15 @@ public static class FairlieNativeAudit
             foreach(var f in frames){f.parent.localRotation=Quaternion.identity;Call(motions[Array.IndexOf(frames,f)],"ApplyPose",.13f);}
             var service=clone.AddComponent(mod.GetType("RearrangedS060.S060FairlieServices",true));Call(service,"Bind",model,clone.transform,frames[1],frames[0],source.sharedMaterials);
             checks+=FairlieCarChangerAudit.Run(mod,output);
+            CoalPreview(clone.transform,mod);
             Render(clone,Path.Combine(output,"Fairlie-side.png"),new Vector3(15,7,-16));
             Render(clone,Path.Combine(output,"Fairlie-rear.png"),new Vector3(-13,6,-19));
             RenderDetail(Path.Combine(output,"Review-front.png"),new Vector3(0,2.40f,3.80f),new Vector3(5,2,8),1.65f);
             RenderDetail(Path.Combine(output,"Review-rear.png"),new Vector3(0,2.40f,-8.60f),new Vector3(-5,2,-8),1.65f);
             RenderDetail(Path.Combine(output,"Review-cab-top.png"),new Vector3(0,2.8f,-2.4f),new Vector3(6,7,-2),2.60f);
+            RenderDetail(Path.Combine(output,"Review-coal-bunker-front.png"),new Vector3(-.85f,2.75f,-1.0f),new Vector3(-6,4,3),1.85f);
+            RenderDetail(Path.Combine(output,"Review-coal-bunker-rear.png"),new Vector3(.85f,2.75f,-3.85f),new Vector3(6,4,-3),1.85f);
+            RenderDetail(Path.Combine(output,"Review-coal-bunkers-top.png"),new Vector3(0,2.75f,-2.4f),new Vector3(1,12,0),2.80f);
             RenderDetail(Path.Combine(output,"Review-right.png"),new Vector3(0,1.8f,-2.4f),new Vector3(-14,5,9),7.0f);
             RenderDetail(Path.Combine(output,"Review-bogie.png"),new Vector3(0,.95f,.15f),new Vector3(8,2,3),3.10f);
             RenderDetail(Path.Combine(output,"Review-underside.png"),new Vector3(0,1,-2.4f),new Vector3(-12,-5,-8),7.0f);
@@ -143,6 +159,22 @@ public static class FairlieNativeAudit
             report.checks=checks;File.WriteAllText(Path.Combine(output,"fairlie-model-validation.json"),JsonUtility.ToJson(report,true));
             if(model!=null)Call(model,"Dispose");if(clone!=null)Object.DestroyImmediate(clone);foreach(var o in owned)if(o!=null)Object.DestroyImmediate(o);
             EditorApplication.Exit(report.passed?0:1);
+        }
+    }
+    static void CoalPreview(Transform car,Assembly mod)
+    {
+        var data=JsonUtility.FromJson<DetailData>(File.ReadAllText(Environment.GetEnvironmentVariable("FAIRLIE_NATIVE_COAL")));
+        Check(data.meshes.Length==7,"Exact seven-layer native coal geometry is available for the preview.");
+        var bounds=new Bounds(data.meshes[0].vertices[0],Vector3.zero);
+        foreach(var layer in data.meshes)foreach(var p in layer.vertices)bounds.Encapsulate(p);
+        var material=new Material(Shader.Find("Standard")){color=new Color(.08f,.075f,.07f)};material.SetFloat("_Glossiness",.15f);owned.Add(material);
+        foreach(bool rear in new[]{false,true})foreach(var layer in data.meshes)
+        {
+            var placement=(Matrix4x4)mod.GetType("RearrangedS060.S060FairlieCab",true).GetMethod("CoalPlacement",All).Invoke(null,new object[]{bounds,rear});
+            var mesh=new Mesh{name=layer.name,vertices=layer.vertices.Select(placement.MultiplyPoint3x4).ToArray(),uv=layer.uv,triangles=layer.triangles};mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);
+            var go=new GameObject(layer.name+" (local native preview only)");go.transform.SetParent(car,false);
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=material;
+            Check((rear?mesh.bounds.min.x>0&&mesh.bounds.max.z< -3.487f:mesh.bounds.max.x<0&&mesh.bounds.min.z> -1.313f)&&mesh.bounds.min.y>2.38f&&mesh.bounds.max.y<3.05f,"Native coal layer remains on its fireman side, outside the cab and between the bunker floor and rim.");
         }
     }
     static string[] VisualAssembly(Transform car,Transform body,Transform rear,MeshFilter nativeDoor)

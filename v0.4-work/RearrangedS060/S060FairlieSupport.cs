@@ -66,6 +66,7 @@ namespace RearrangedS060
         }
         internal static void RequireRearFree(TrainCar car)
         {
+            if (S060MultiplayerSync.ApplyingRemote) return; // host validated before publishing
             if (car.rearCoupler == null || car.rearCoupler.coupledTo != null || car.rearCoupler.hoseAndCock.IsHoseConnected)
                 throw new InvalidOperationException("Uncouple and disconnect the rear hose before adding or removing the Fairlie rear engine.");
         }
@@ -76,7 +77,7 @@ namespace RearrangedS060
             var targets = new[] { (bogie: car.FrontBogie, z: S060FairliePlan.FrontCentre), (bogie: car.RearBogie, z: S060FairliePlan.RearCentre) };
             // Resolve both track positions before changing a joint or pivot.
             foreach (var target in targets) CheckTrack(target.bogie, new Vector3(0, target.bogie.startingLocalPosition.y, target.z));
-            if (!restoring)
+            if (!restoring && !S060MultiplayerSync.ApplyingRemote)
                 foreach (var hit in UnityEngine.Physics.OverlapBox(car.transform.TransformPoint(new Vector3(0, 1.8f, -6.10f)), new Vector3(1.65f, 1.8f, 2.85f), car.transform.rotation))
                 {
                     var other = hit.GetComponentInParent<TrainCar>();

@@ -79,7 +79,7 @@ namespace RearrangedS060
             Physics.Apply(S060DryopeLayout.Radius,powered.ToArray(),3,1);
             Parts.FrontBogie.axles=Parts.RearBogie.axles=null;
             simulation.Select(S060EngineMode.Dryope);
-            Root.gameObject.AddComponent<S060DryopeMotion>().Bind((S060DryopeEngine)simulation.Bank.Main.Selected);
+            Root.gameObject.AddComponent<S060DryopeMotion>().Bind((S060DryopeEngine)simulation.Bank.Main.Selected,simulation.Bank.Main.GearedTurns);
             effects=S060DryopeEffects.Bind(Parts.Car,Root.gameObject);
             brakeHeat=Parts.Car.GetComponent<BrakesOverheatingController>();
             if(brakeHeat==null)throw new InvalidOperationException("Native brake heating controller is missing.");

@@ -41,7 +41,7 @@ namespace RearrangedS060
                 Tangent = Vector4.LerpUnclamped(a.Tangent,b.Tangent,t)
             };
         }
-        internal static Mesh Section(MeshFilter source, Transform datum, float minimumZ, float minimumY, string name)
+        internal static Mesh Section(MeshFilter source, Transform datum, float minimumZ, float minimumY, string name, bool coalPocket=false, bool sourceSpace=false)
         {
             var src = source.sharedMesh;
             if (src == null || !src.isReadable) throw new InvalidOperationException("Readable native mesh required: " + source.name);
@@ -65,13 +65,13 @@ namespace RearrangedS060
                 int id=outputVertices.Count;outputVertices.Add(point);
                 if(point.Original>=0)originals.Add(point.Original,id);return id;
             }
-            List<SectionVertex> Clip(List<SectionVertex> polygon,int axis,float minimum)
+            List<SectionVertex> Clip(List<SectionVertex> polygon,int axis,float minimum,bool above=true)
             {
                 var result=new List<SectionVertex>();if(polygon.Count==0)return result;
-                var previous=polygon[polygon.Count-1];float previousDistance=previous.Position[axis]-minimum;
+                var previous=polygon[polygon.Count-1];float previousDistance=(previous.Position[axis]-minimum)*(above?1:-1);
                 foreach(var current in polygon)
                 {
-                    float distance=current.Position[axis]-minimum;
+                    float distance=(current.Position[axis]-minimum)*(above?1:-1);
                     if((distance>=0)!=(previousDistance>=0))result.Add(SectionVertex.Between(previous,current,previousDistance/(previousDistance-distance)));
                     if(distance>=0)result.Add(current);
                     previous=current;previousDistance=distance;
@@ -87,16 +87,27 @@ namespace RearrangedS060
                     // triangle: native firebox cladding spans the cab cut.
                     var polygon=new List<SectionVertex>{inputVertices[input[i]],inputVertices[input[i+1]],inputVertices[input[i+2]]};
                     polygon=Clip(Clip(polygon,2,minimumZ),1,minimumY);
-                    for(int k=1;k+1<polygon.Count;k++)
-                    {output.Add(Add(polygon[0]));output.Add(Add(polygon[k]));output.Add(Add(polygon[k+1]));}
+                    var pieces=new List<List<SectionVertex>>();
+                    if(coalPocket)
+                    {
+                        // Reserve the fireman's (left) tank beside the cab.
+                        // Mirroring this donor puts the rear bunker on the right.
+                        // Keep the roof and all material/UV sections intact.
+                        foreach(var plane in new[]{(axis:0,edge:-.86f,above:false),(axis:1,edge:2.35f,above:true),(axis:1,edge:3.30f,above:false),(axis:2,edge:-.05f,above:false),(axis:2,edge:S060FairliePlan.CabFront,above:true)})
+                        {pieces.Add(Clip(polygon,plane.axis,plane.edge,!plane.above));polygon=Clip(polygon,plane.axis,plane.edge,plane.above);}
+                    }
+                    else pieces.Add(polygon);
+                    foreach(var piece in pieces)for(int k=1;k+1<piece.Count;k++)
+                    {output.Add(Add(piece[0]));output.Add(Add(piece[k]));output.Add(Add(piece[k+1]));}
                 }
                 tris.Add(output.ToArray());
             }
             var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            mesh.vertices = outputVertices.Select(p=>p.Position).ToArray();
-            mesh.normals = outputVertices.Select(p=>p.Normal.normalized).ToArray();
+            var outputMatrix=sourceSpace?matrix.inverse:Matrix4x4.identity;
+            mesh.vertices = outputVertices.Select(p=>outputMatrix.MultiplyPoint3x4(p.Position)).ToArray();
+            mesh.normals = outputVertices.Select(p=>outputMatrix.inverse.transpose.MultiplyVector(p.Normal).normalized).ToArray();
             mesh.uv = outputVertices.Select(p=>p.UV).ToArray();
-            if(tangent.Length==v.Length)mesh.tangents=outputVertices.Select(p=>{var t=p.Tangent;var d=new Vector3(t.x,t.y,t.z).normalized;return new Vector4(d.x,d.y,d.z,t.w<0?-1:1);}).ToArray();
+            if(tangent.Length==v.Length)mesh.tangents=outputVertices.Select(p=>{var t=p.Tangent;var d=outputMatrix.MultiplyVector(new Vector3(t.x,t.y,t.z)).normalized;return new Vector4(d.x,d.y,d.z,t.w<0?-1:1);}).ToArray();
             mesh.subMeshCount = tris.Count;
             for (int sub = 0; sub < tris.Count; sub++) mesh.SetTriangles(tris[sub],sub);
             mesh.RecalculateBounds(); return mesh;
@@ -118,7 +129,7 @@ namespace RearrangedS060
                 var matrix = car.worldToLocalMatrix * f.transform.localToWorldMatrix;
                 var b = f.sharedMesh.bounds;
                 if (matrix.MultiplyPoint3x4(b.center).z + b.extents.magnitude < S060FairliePlan.CabFront) continue;
-                var copy = Section(f,car,S060FairliePlan.CabFront,1.60f,"Fairlie rear " + f.name);
+                var copy = Section(f,car,S060FairliePlan.CabFront,1.60f,"Fairlie rear " + f.name,true);
                 if (copy.vertexCount == 0) { Object.DestroyImmediate(copy); continue; }
                 var r=Draw(rear,copy,renderer.sharedMaterials); paint.Add((r,renderer));
             }
@@ -134,6 +145,13 @@ namespace RearrangedS060
                 for(int sub=0;sub<original.subMeshCount;sub++)
                 {var t=original.GetTriangles(sub);var output=new List<int>();for(int i=0;i<t.Length;i+=3) if(!Enumerable.Range(0,3).All(k=>Retired(local.MultiplyPoint3x4(vertices[t[i+k]])))){output.Add(t[i]);output.Add(t[i+1]);output.Add(t[i+2]);}copy.SetTriangles(output,sub);}
                 replaced.Add((f,original)); Meshes.Add(copy); f.sharedMesh=copy;
+                if(f.name=="s060_body")
+                {
+                    // The live front shell needs the same open compartment;
+                    // keep its mesh in the native filter's own coordinate space.
+                    var cut=Section(f,car,-1000f,-1000f,"Fairlie front fireman coal relief",true,true);
+                    Meshes.Add(cut);f.sharedMesh=cut;
+                }
             }
         }
         // Authoring entry point: only original procedural geometry is exported.
@@ -144,11 +162,16 @@ namespace RearrangedS060
             Box(root,"Front closed running plate",new Vector3(-1.30f,1.62f,-1.313f),new Vector3(1.30f,1.66f,3.90f),dark);
             Box(root,"Front rigid beam",new Vector3(-1.20f,.90f,3.82f),new Vector3(1.20f,1.24f,3.98f),dark);
             Box(root,"Rear end beam",new Vector3(-1.20f,.90f,-8.83f),new Vector3(1.20f,1.24f,-8.67f),dark);
-            // Side bunker leaves the central firing aisle and right-hand entry
-            // clear. The original finite coal pile/targets are fitted here.
-            Box(root,"Coal bunker bottom",new Vector3(-1.42f,1.62f,-3.35f),new Vector3(-.86f,1.68f,-2.15f),dark);
-            foreach(float x in new[]{-1.42f,-.89f})Box(root,"Coal bunker side",new Vector3(x,1.68f,-3.35f),new Vector3(x+.03f,2.25f,-2.15f),dark);
-            foreach(float z in new[]{-3.35f,-2.18f})Box(root,"Coal bunker end",new Vector3(-1.42f,1.68f,z),new Vector3(-.86f,2.25f,z+.03f),dark);
+            // One external bunker on each boiler's fireman's side: front left
+            // and rear right. Both driver-side tanks retain their native tops.
+            foreach(bool rearBunker in new[]{false,true})
+            {
+                var bunker=Group(root,rearBunker?"Rear fireman bunker":"Front fireman bunker").transform;
+                if(rearBunker){bunker.localPosition=new Vector3(0,0,2*S060FairliePlan.CabCentre);bunker.localRotation=S060FairliePlan.Facing(true);}
+                Box(bunker,"Coal bunker bottom",new Vector3(-1.42f,2.35f,-1.30f),new Vector3(-.86f,2.38f,-.05f),dark);
+                foreach(float x in new[]{-1.42f,-.89f})Box(bunker,"Coal bunker side",new Vector3(x,2.38f,-1.30f),new Vector3(x+.03f,3.05f,-.05f),dark);
+                foreach(float z in new[]{-1.30f,-.08f})Box(bunker,"Coal bunker end",new Vector3(-1.42f,2.38f,z),new Vector3(-.86f,3.05f,z+.03f),dark);
+            }
             // Enclose the original live firebox bottom after its fixed frame is retired.
             foreach (int side in new[]{-1,1})
                 Box(root,"Firebox lower cheek " + side,new Vector3(side*.42f-.02f,1.28f,-2.25f),new Vector3(side*.42f+.02f,1.72f,-.45f),dark);

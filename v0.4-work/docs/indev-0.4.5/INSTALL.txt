@@ -1,0 +1,17 @@
+REARRANGED S060 0.4.5-indev - INSTALLATION
+
+1. Close Derail Valley.
+2. Keep Unity Mod Manager and the required mods enabled: Loco Mesh Splitter,
+   Custom Car Loader, DV Car Changer and their dependencies.
+3. If UMM still lists RS060_Meyer_0440 or RS060_Franklin_Dockside_0440 as
+   separate mods, remove those old asset entries. Keep RearrangedS060 and its
+   Settings.xml. This ZIP includes both asset packs inside the main mod.
+4. Drag RearrangedS060-0.4.5-indev-UMM.zip into UMM's Mods tab.
+5. Confirm that Rearranged S060 is enabled and shows 0.4.5-indev.
+
+The ZIP contains one mod folder, two S060 DLLs and six asset bundles.
+Do not copy MultiplayerAPI.dll or game assemblies into this folder.
+Multiplayer is optional; the extra bridge DLL loads only when it is active.
+For the initial peer checks use DV Multiplayer 0.1.16.0-beta, API 1.1.
+All peers need the identical complete ZIP. Older 0.3.5 and 0.4.4 packages do
+not match this development build. Preserve your existing settings.

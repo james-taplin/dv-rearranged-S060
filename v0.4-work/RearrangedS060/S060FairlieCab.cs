@@ -18,7 +18,9 @@ namespace RearrangedS060
         private S060FairlieCarChanger appearance;
         private LocoS060440Config config;
         private GameObject templates,external,inside;
-        private object fittings,cab,coalReceiver;
+        private object fittings,cab,coalReceiver,coalModels;
+        private IndicatorModelChanger coalIndicator;
+        private GameObject rearPickup;
         private ChangeObject coalPosition;
         private bool disposed;
         internal void Bind(TrainCar car,S060FairlieCarChanger appearance)
@@ -87,6 +89,12 @@ namespace RearrangedS060
             appearance.Materials.Interior=value.transform.Find("Static/s060_cab").GetComponent<Renderer>().sharedMaterial;
             S060FairlieCarChanger.Invoke(cab,"Apply",value);
         }
+        internal static Matrix4x4 CoalPlacement(Bounds bounds,bool rear)
+        {
+            var front=Matrix4x4.TRS(new Vector3(-1.14f,2.74f,-.675f),Quaternion.Euler(0,90,0),
+                new Vector3(1.10f/bounds.size.x,.52f/bounds.size.y,.48f/bounds.size.z))*Matrix4x4.Translate(-bounds.center);
+            return rear?Matrix4x4.TRS(new Vector3(0,0,2*S060FairliePlan.CabCentre),S060FairliePlan.Facing(true),Vector3.one)*front:front;
+        }
         private void ApplyExternal(GameObject value)
         {
             if(disposed||value==null||value==external)return;RestoreExternal();external=value;
@@ -101,16 +109,47 @@ namespace RearrangedS060
                 if(points.Count==0)throw new InvalidOperationException("Native coal geometry missing.");
                 var bounds=new Bounds(points[0],Vector3.zero);foreach(var p in points)bounds.Encapsulate(p);
                 if(bounds.size.x<.1f||bounds.size.y<.1f||bounds.size.z<.1f)throw new InvalidOperationException("Invalid coal bounds.");
-                var placement=Matrix4x4.TRS(new Vector3(-1.14f,1.98f,-2.75f),Quaternion.Euler(0,90,0),new Vector3(1.10f/bounds.size.x,.52f/bounds.size.y,.48f/bounds.size.z))*Matrix4x4.Translate(-bounds.center);
+                var placement=CoalPlacement(bounds,false);
+                coalIndicator=pile.GetComponent<IndicatorModelChanger>();
+                if(coalIndicator==null)throw new InvalidOperationException("Native finite coal indicator missing.");
+                var pairs=new List<GameObject>();
+                try
+                {
+                    foreach(var stage in coalIndicator.indicatorModels)
+                    {
+                        // Only the native stage's render/collider hierarchy is
+                        // copied. One original reader controls both bunkers.
+                        if(stage.GetComponentsInChildren<MonoBehaviour>(true).Any(c=>!(c is InteriorNonStandardLayer)))
+                            throw new InvalidOperationException("Unexpected controller in native coal stage.");
+                        var pair=new GameObject("Fairlie paired coal stage");pair.transform.SetParent(templates.transform,false);pairs.Add(pair);
+                        foreach(bool rear in new[]{false,true})
+                        {
+                            var copy=UnityEngine.Object.Instantiate(stage,pair.transform);copy.SetActive(true);
+                            S060FairlieCarChanger.SetMatrix(copy.transform,pile.worldToLocalMatrix*car.transform.localToWorldMatrix*CoalPlacement(bounds,rear)*car.transform.worldToLocalMatrix*stage.transform.localToWorldMatrix);
+                        }
+                    }
+                    coalModels=S060FairlieCarChanger.Native("IndicatorModelChangerHelper",coalIndicator,pairs.ToArray(),coalIndicator.switchPercentage);
+                }
+                finally{foreach(var pair in pairs)S060FairlieCarChanger.DestroyOwned(pair);}
                 var markers=new GameObject("Fairlie native side coal positions");markers.transform.SetParent(templates.transform,false);
-                foreach(var part in new[]{pile,coal})S060FairlieCarChanger.Move(markers,value.transform,part,part.parent.worldToLocalMatrix*car.transform.localToWorldMatrix*placement*car.transform.worldToLocalMatrix*part.localToWorldMatrix);
+                S060FairlieCarChanger.Move(markers,value.transform,coal,coal.parent.worldToLocalMatrix*car.transform.localToWorldMatrix*placement*car.transform.worldToLocalMatrix*coal.localToWorldMatrix);
                 coalPosition=new ChangeObject(value.transform,markers,Array.Empty<GameObject>(),false,appearance.Materials);
                 S060FairlieCarChanger.EnsurePlacement(coalPosition,value.transform);
                 S060FairlieCarChanger.DestroyOwned(markers);
+                var opposed=CoalPlacement(bounds,true)*placement.inverse;
+                var oppositeLocal=coal.worldToLocalMatrix*car.transform.localToWorldMatrix*opposed*car.transform.worldToLocalMatrix*coal.localToWorldMatrix;
+                var pickup=coal.Find("coal pile trigger");
+                if(pickup==null||pickup.GetComponent<ShovelCoalPile>()==null)throw new InvalidOperationException("Native finite shovel pickup missing.");
+                rearPickup=UnityEngine.Object.Instantiate(pickup.gameObject,templates.transform);rearPickup.name="Fairlie rear finite coal pickup";rearPickup.SetActive(false);
+                rearPickup.transform.SetParent(coal,false);
+                S060FairlieCarChanger.SetMatrix(rearPickup.transform,oppositeLocal*Matrix4x4.TRS(pickup.localPosition,pickup.localRotation,pickup.localScale));
+                rearPickup.SetActive(pickup.gameObject.activeSelf);
                 var target=coal.Find("CoalRefillTarget");
                 var receiver=target==null?null:target.GetComponent<LocoResourceReceiver>();
                 if(receiver==null)throw new InvalidOperationException("Native coal refill receiver missing.");
                 var prefab=ColliderTemplate(target,templates.transform);
+                var rearArea=UnityEngine.Object.Instantiate(prefab,templates.transform);rearArea.transform.SetParent(prefab.transform,false);
+                S060FairlieCarChanger.SetMatrix(rearArea.transform,oppositeLocal);
                 coalReceiver=S060FairlieCarChanger.Native("LocoResourceReceiverHelper",receiver,prefab,null);
                 S060FairlieCarChanger.DestroyOwned(prefab);
             }
@@ -118,7 +157,15 @@ namespace RearrangedS060
         }
         private void RestoreExternal()
         {
+            if(rearPickup!=null){rearPickup.SetActive(false);S060FairlieCarChanger.DestroyOwned(rearPickup);}rearPickup=null;
             if(coalReceiver!=null){S060FairlieCarChanger.ClearReceiver(coalReceiver);coalReceiver=null;}
+            if(coalModels!=null)
+            {
+                if(coalIndicator!=null)foreach(var pair in coalIndicator.indicatorModels)
+                {if(pair!=null)pair.SetActive(false);S060FairlieCarChanger.DestroyOwned(pair);}
+                S060FairlieCarChanger.Invoke(coalModels,"Clear");coalModels=null;
+            }
+            coalIndicator=null;
             S060FairlieCarChanger.Clear(coalPosition);coalPosition=null;
             if(fittings!=null&&external!=null)S060FairlieCarChanger.UnapplyFittings(fittings,external);external=null;
         }

@@ -106,9 +106,9 @@ namespace RearrangedS060
             try
             {
                 prefab=bundle.LoadAsset<GameObject>(PrefabAddress);
-                if(prefab==null||!prefab.activeSelf||prefab.GetComponentsInChildren<MeshFilter>(true).Length!=18||
+                if(prefab==null||!prefab.activeSelf||prefab.GetComponentsInChildren<MeshFilter>(true).Length!=23||
                    prefab.GetComponentsInChildren<Collider>(true).Length!=0||prefab.GetComponentsInChildren<Rigidbody>(true).Length!=0)
-                    throw new InvalidOperationException("Fairlie bodywork must contain only its eighteen original fixed meshes.");
+                    throw new InvalidOperationException("Fairlie bodywork must contain only its twenty-three original fixed meshes.");
                 if(prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(c=>!(c is UseDefaultMaterial)&&!(c is SwapMaterialOnExplosion)))
                     throw new InvalidOperationException("Unexpected script in decorative Fairlie bodywork.");
                 return prefab;
@@ -210,8 +210,11 @@ namespace RearrangedS060
             Move(markers,car.transform,oldHigh,oldHigh.parent.worldToLocalMatrix*car.transform.localToWorldMatrix*desired);
             var container=new GameObject("[Fairlie CC lamp positions]");container.transform.SetParent(car.transform,false);markerRoots.Add(container);
             var positions=new ChangeObject(container.transform,markers,Array.Empty<GameObject>(),false,Materials);changes.Add(positions);EnsurePlacement(positions,car.transform);
-            var oldHousing=body.GetComponentsInChildren<Transform>(true).Single(t=>t.name=="s060_taillight_upper");
-            changes.Add(new ChangeObject(car.transform,null,new[]{oldHousing.gameObject},true,Materials));
+            // LMS supplies near and distant copies with the same part name.
+            // Retire and restore both through the existing DVCC visual lease.
+            var oldHousings=body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_upper").Select(t=>t.gameObject).ToArray();
+            if(oldHousings.Length==0)throw new InvalidOperationException("Native split upper rear lamp housings are missing.");
+            changes.Add(new ChangeObject(car.transform,null,oldHousings,true,Materials));
             var cfg=ScriptableObject.CreateInstance<LocoS060440Config>();templatesConfig=cfg;
             cfg.RearSettings.TopGlarePosition=S060FairliePlan.RearPoint(cfg.FrontSettings.TopGlarePosition);
             cfg.RearSettings.LeftGlarePosition+=Vector3.forward*shift;cfg.RearSettings.RightGlarePosition+=Vector3.forward*shift;

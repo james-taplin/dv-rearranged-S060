@@ -12,6 +12,8 @@
   ],
   "LoadAfter": [
     "Gauge",
-    "DVCarChanger"
-  ]
+    "DVCarChanger",
+    "Multiplayer"
+  ],
+  "MultiplayerCompatibility": "All"
 }

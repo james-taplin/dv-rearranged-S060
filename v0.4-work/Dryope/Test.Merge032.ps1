@@ -11,8 +11,8 @@ $stage=Join-Path $repo 'build/dryope-0.4/candidate/RearrangedS060'
 $env:S060_EXHAUST_AUDIT_RUNTIME=Join-Path $stage 'RearrangedS060.dll'
 $env:S060_AUDIT_MANAGED=Join-Path $config.GamePath 'DerailValley_Data/Managed'
 $env:S060_AUDIT_MODS=Join-Path $config.GamePath 'Mods'
-$env:S060_NATIVE_PREVIEW='B:\GitHub repo\rearranged-s060-032-polish-20261113\source\build\qa\native-preview.json'
-$env:S060_CONVENTIONAL_NATIVE='B:\GitHub repo\rearranged-s060-032-polish-20261113\source\build\qa\conventional-native.json'
+$env:S060_NATIVE_PREVIEW='B:\GitHub repo\rearranged-s060\current-0.3.x\source\build\qa\native-preview.json'
+$env:S060_CONVENTIONAL_NATIVE='B:\GitHub repo\rearranged-s060\current-0.3.x\source\build\qa\conventional-native.json'
 $env:S060_SHAY_AUDIT_BUNDLE=Join-Path $stage 'assets/Shay/shay_running_gear'
 # Meyer DVCC/paint/articulation is covered by Test.Integration.ps1. This
 # proven conventional fixture covers the other 0.3.2 changes only.
