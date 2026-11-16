@@ -1,8 +1,85 @@
 Latest installed state (14 November): [integrated 0.4.5-indev](../docs/INTEGRATION-0.4.5.md) preserves commit 2c1c383 and adds the 0.3.5 optional multiplayer integration with guest boiler-state protection. The integrated DLL passed 19,146 model/native checks across 790 poses. Package and installation verified; James owns gameplay/live multiplayer acceptance. Earlier no-install statements below are historical.
 
-# Saxon XV HTV sketch — 0.4.5-indev
+# Saxon XV HTV sketch — 0.4 development
 
-## Current: repair after James's in-game screenshots
+## Current: level boiler, finished pipework and native inner brakes
+
+16 November 2026. James authorised fixes and a local commit only, then specified
+lowering the forward boiler rather than raising the cab, and hiding the complete
+frontmost/rearmost brake assemblies. Work remains on the consolidated 0.4 line,
+`codex/consolidated-04-checkpoint-20261115`, based on `e7e74a9` plus the existing
+staged 0.4.6.1 source. The separate Fairlie/version/integration edits are preserved
+and excluded from this repair's commit. No install, push or DV launch.
+
+- All boiler jackets and bands now retain their original native Y coordinates.
+  The cab-end jacket is unchanged. The middle/front barrel and smokebox are
+  lowered 450 mm from the previous sketch, removing the artificial rear-jacket
+  shear. Cab, backhead and interior heights are unchanged. The hidden pressure
+  shell follows the native centre at about 2.406 m. The firebox enclosure is
+  narrowed to 0.54 m half-width, enclosing the measured native firebox (maximum
+  half-width 0.448 m) without leaving a shelf above the lowered barrel.
+  The rigid boiler collision extension is lowered to the same datum; native
+  guidance and brake-force simulation remain unchanged.
+- Stack, bell, smokebox door, headlamp/glass, dynamo, whistle and their existing
+  particle/audio/control owners follow the lowered hardware. The two steam
+  domes remain steam domes; the smaller forward fitting remains the sandbox.
+  Both steam-dome upper profiles are shortened 25% above Y=3.16 m while keeping
+  their native seating skirts unchanged. The safety emitter/audio position
+  follows the shortened valve location. These are reference-proportioned sketch
+  fittings, not a claim of measured historical dome dimensions.
+- The HP pipes join measured native smokebox neck sections to the measured HP
+  cylinder inlet lips. Existing `S060BodyPipes`, `S060SteamSleeve` and swept-pipe
+  methods form the native-profile collars and smooth runs: 260 mm at the lower
+  collar connection, gently reducing to 220 mm main outside diameter. The
+  separate 170 mm LP return sits immediately inboard; its short cylinder lead
+  uses a smooth cubic bend within the deck clearance. Generated surfaces use
+  the bounded native dark-steel UV region. Pipe diameter is visual cladding;
+  native steam/compound calibration is unchanged. Detailed historical internal
+  port/valve passages are not reconstructed by these render meshes.
+- The running plate has deliberate apertures at the front descents. Actual
+  pipe vertices clear its remaining solid sections. Native smokebox normals
+  are restored on untouched vertices after cutting the branch necks; otherwise
+  the cutter's recalculation would flatten the triangle-expanded alias. Neck
+  sections are measured from the complete donor before front-island selection.
+- Stock shoes and calipers are fitted to the four inner axles (2..5 counted
+  from the chimney). Both outer assemblies (axles 1/6) are absent as requested.
+  There are four heated-shoe renderers and eight native calipers. Brake carriers
+  share their axle's bounded yaw/sideplay while wheel rotation stays separate.
+  This is visual fitting; native braking forces and guidance are unchanged.
+  The existing native heat controller targets those four shoe renderers and
+  restores its original array on conversion removal. DVCC `FromPath` obtains
+  the original shoe renderer's material; the Saxon skin excludes these renderers
+  so body repaint/explosion processing cannot substitute a skin derivative.
+
+Final candidate: `build/xvhtv/finish-20261116/runtime/RearrangedS060.dll`, SHA256
+`59CC186B5B517DD97026AEDA49C789D3ADBC78FEA3CBB7222B7B5ABC52C490FE`.
+Compilation passed with zero warnings/errors. The exact DLL passed **51,046
+checks / 790 poses** at `build/xvhtv/offline-20261116-010939`, using actual LMS,
+DVCC and native types. New checks cover native boiler height/diameter, smokebox
+normal preservation, complete inner brake sections/material ownership, absent
+outer brakes, tapered HP geometry, fitted endpoints and deck clearances.
+Fourteen renders include both whole-loco sides, front finish, boiler level,
+cab junction, pipe runs and native brakes; these views were reviewed locally.
+
+The earlier staged 0.4.6.1 DLL (`532D7366...`) fails the added unchanged-height
+regression at `offline-20261116-004127`. During repair, the sleeve's generated
+circle input was corrected to connected edge pairs; the LP lead was corrected
+after 126 sampled deck contacts; visual review prompted native-normal retention
+and the narrower firebox cover. Subsequent builds were for these concrete
+corrections, James's outer-brake instruction and the stale collision datum.
+No unchanged production rebuild
+was made for documentation. Receipts pin the compiled inputs and evidence;
+non-XV sources still match the staged 0.4.6.1 receipt. No duplicate version backup
+or rollback installation is needed; the existing built ZIP remains available.
+
+Offline brake material tests use a distinguishable emissive-capable source
+material to verify ownership across paint/explosion/recovery. They do not prove
+actual in-game brake temperatures or glow. James owns hot-brake, conversion,
+particle/audio and gameplay acceptance. The previous automatic-player steering
+evidence keeps its original DLL provenance; motion/guidance/physics sources are
+unchanged by this repair. No extracted native artwork or DLLs are committed.
+
+## Previous: repair after James's in-game screenshots
 
 14 November 2026. Local commit on `codex/fairlie-0.4` only: no installation,
 push or Derail Valley launch. This repair starts from `2c1c383` plus the existing

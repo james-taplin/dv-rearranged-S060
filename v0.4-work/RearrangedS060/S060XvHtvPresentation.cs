@@ -22,13 +22,13 @@ namespace RearrangedS060
         private GameObject external;private bool disposed;
         private S060XvHtvPresentation(TrainCar car,Transform body,float shift)
         {
-            this.car=car;front=new Vector3(0,.45f,shift);
+            this.car=car;front=Vector3.forward*shift;
             var dome=S060XvHtvFixtures.NamedParts(body)["s060_steam_dome"];
             var vertices=dome.sharedMesh.vertices;var matrix=car.transform.worldToLocalMatrix*dome.transform.localToWorldMatrix;
             float lo=float.PositiveInfinity,hi=float.NegativeInfinity;
             foreach(int index in dome.sharedMesh.triangles)
             {float z=matrix.MultiplyPoint3x4(vertices[index]).z;lo=Mathf.Min(lo,z);hi=Mathf.Max(hi,z);}
-            safety=new Vector3(0,.45f,1.30f-(lo+hi)*.5f);
+            safety=new Vector3(0,S060XvHtvPlan.DomeY(3.9135f)-3.9135f,1.30f-(lo+hi)*.5f);
         }
         internal static S060XvHtvPresentation Attach(TrainCar car,Transform body,float shift)
         {
@@ -52,7 +52,7 @@ namespace RearrangedS060
         internal void FitParticles(Transform root)
         {
             var particles=root.Find("LocoS060_Particles")??throw new InvalidOperationException("Native S060 particle root missing.");
-            foreach(var item in new[]{(name:"SteamSafetyRelease",delta:safety),(name:"DynamoSteam",delta:front),(name:"SteamSmoke",delta:front),(name:"Whistle",delta:Vector3.up*.45f)})
+            foreach(var item in new[]{(name:"SteamSafetyRelease",delta:safety),(name:"DynamoSteam",delta:front),(name:"SteamSmoke",delta:front),(name:"Whistle",delta:Vector3.zero)})
             {
                 var part=particles.Find(item.name)??throw new InvalidOperationException("Native S060 emitter missing: "+item.name);
                 Move(part,item.delta,native);
@@ -63,7 +63,7 @@ namespace RearrangedS060
             var engine=root.Find("[sim] Engine");if(engine==null)return;
             Move(engine.Find("SteamSafetyRelease"),safety,native);
             Move(engine.Find("Dynamo"),front,native);
-            Move(engine.Find("Whistle"),Vector3.up*.45f,native);
+            Move(engine.Find("Whistle"),Vector3.zero,native);
         }
         private void RefreshAudio()
         {

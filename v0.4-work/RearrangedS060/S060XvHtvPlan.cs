@@ -10,7 +10,9 @@ namespace RearrangedS060
         internal const float Radius=.700f, Crank=.315f, Pitch=1.650f;
         internal const float RearCentre=-1.350f, FrontCentre=6.450f, CylinderCentre=2.550f;
         internal const float RodLength=2.700f, RodX=1.200f, CouplingX=1.080f;
-        internal const float CabFront=-1.313f, BoilerY=2.850f, BoilerDiameter=1.450f;
+        internal const float CabFront=-1.313f, BoilerY=2.406f, BoilerDiameter=1.450f;
+        // Native jacket datum throughout: lower the forward barrel to the cab.
+        internal static float DomeY(float y)=>y<=3.16f?y:3.16f+(y-3.16f)*.75f;
         internal const float BunkerFactor=2.5f,BunkerFront=-3.499817f,NativeBunkerRear=-4.211569f;
         internal const float RearExtension=(BunkerFront-NativeBunkerRear)*(BunkerFactor-1);
         // Sketch allowance: 6 mm steel at 7,850 kg/m3 for added floor,

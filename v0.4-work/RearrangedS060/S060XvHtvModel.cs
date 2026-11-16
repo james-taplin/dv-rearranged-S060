@@ -29,10 +29,10 @@ namespace RearrangedS060
             var source=S060XvHtvFixtures.NamedParts(body)["s060_body"];
             SamplePaint(source,body.parent);
             Cab(source,body.parent,root);
-            S060XvHtvFixtures.Build(body,root,frontShift,Meshes);
+            var necks=S060XvHtvFixtures.Build(body,root,frontShift,Meshes);
             float end=4.092069f+frontShift;
             var fixedBody=Group(root,"Fixed body");
-            Box(fixedBody,"Continuous running plate",new Vector3(-1.25f,1.60f,S060XvHtvPlan.CabFront),new Vector3(1.25f,1.66f,end-.01f));
+            S060XvHtvPipes.RunningPlate(fixedBody,surface,Meshes,frontShift);
             S060XvHtvNativeBoiler.EncloseFirebox(fixedBody,surface,Meshes);
             Tube(fixedBody,"Front air receiver",new Vector3(.38f,1.87f,end-1.60f),new Vector3(.38f,1.87f,end-.50f),.16f);
             foreach(float z in new[]{end-1.40f,end-.70f})
@@ -48,14 +48,11 @@ namespace RearrangedS060
             foreach(int side in new[]{-1,1})
             {
                 Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.63f,-3.4f),new Vector3(side*.56f+.014f,1.34f,end-.75f));
-                Tube(fixedBody,"Long HP admission "+side,new Vector3(side*.77f,2.60f,1.3f),new Vector3(side*.77f,2.60f,2.45f),.045f);
-                Tube(fixedBody,"Admission downpipe "+side,new Vector3(side*.77f,2.60f,2.45f),new Vector3(side*1.20f,1.18f,2.45f),.045f);
-                Tube(fixedBody,"LP exhaust trunk "+side,new Vector3(side*1.24f,1.48f,2.90f),new Vector3(side*1.24f,1.48f,end-1.37f),.07f);
-                Tube(fixedBody,"Exhaust to chimney "+side,new Vector3(side*1.24f,1.48f,end-1.37f),new Vector3(0,2.40f,end-1.37f),.07f);
             }
             var gear=new S060XvHtvNativeGear(body,Meshes);
             for(int group=0;group<2;group++)BuildEngine(root,group,gear);
-            S060FairlieCarChanger.BodyMarkers(Template);
+            S060XvHtvPipes.Build(root,fixedBody,necks,surface,Meshes,frontShift);
+            foreach(var r in Template.GetComponentsInChildren<MeshRenderer>(true).Where(r=>r.name!="Native heated brake shoes"))S060FairlieCarChanger.BodyMarkers(r.gameObject);
             Template.SetActive(true);
             return Template;
         }
@@ -91,7 +88,6 @@ namespace RearrangedS060
                     float z=S060XvHtvPlan.AxleZ(group,axle);
                     Box(fixedParts,"Axlebox "+side+" "+axle,new Vector3(side*.52f-.09f,.56f,z-.13f),new Vector3(side*.52f+.09f,.84f,z+.13f));
                     Box(fixedParts,"Leaf spring "+side+" "+axle,new Vector3(side*.56f-.065f,1.50f,z-.39f),new Vector3(side*.56f+.065f,1.58f,z+.39f));
-                    if(axle!=1)Box(fixedParts,"Brake shoe "+side+" "+axle,new Vector3(side*.79f-.05f,.48f,z-.81f),new Vector3(side*.79f+.05f,.86f,z-.735f));
                 }
                 int outer=group==0?0:2;float oz=S060XvHtvPlan.AxleZ(group,outer);
                 // Open frame window clears the stock crank/journal sweep,
@@ -103,6 +99,7 @@ namespace RearrangedS060
             {
                 var steering=Group(moving,"Axle "+axle);steering.localPosition=new Vector3(0,.70f,S060XvHtvPlan.AxleZ(group,axle));
                 bool outer=(group==0&&axle==0)||(group==1&&axle==2);Transform drive=null;
+                if(!outer)gear.Brakes(steering,axle);
                 if(outer)
                 {
                     drive=Group(moving,"Fixed drive "+axle);drive.localPosition=steering.localPosition;

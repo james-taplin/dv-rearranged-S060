@@ -85,7 +85,7 @@ namespace RearrangedS060
             brakeHeat=Parts.Car.GetComponent<BrakesOverheatingController>();
             if(brakeHeat==null)throw new InvalidOperationException("Native brake heating is unavailable.");
             originalBrakes=brakeHeat.brakeRenderers;
-            brakeHeat.brakeRenderers=appearance.Root.GetComponentsInChildren<Renderer>(true).Where(r=>r.name.StartsWith("Brake shoe ",StringComparison.Ordinal)).ToArray();
+            brakeHeat.brakeRenderers=appearance.Root.GetComponentsInChildren<Renderer>(true).Where(r=>r.name=="Native heated brake shoes").ToArray();
         }
         internal Dictionary<int,Transform> OilSeats()
         {

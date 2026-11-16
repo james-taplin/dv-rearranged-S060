@@ -28,6 +28,26 @@ namespace RearrangedS060
             owned.Add(mesh);var t=S060XvHtvModel.Group(parent,name);t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=source.GetComponent<Renderer>().sharedMaterials;
         }
+        internal void Brakes(Transform axle,int index)
+        {
+            float native=index==0?S060Parts.Driver1Z:index==1?S060Parts.Driver2Z:S060Parts.Driver3Z;
+            float radial=S060XvHtvPlan.Radius/NativeTreadRadius;
+            Matrix4x4 Local(MeshFilter source)=>Matrix4x4.Scale(new Vector3(1,radial,radial))*Matrix4x4.Translate(new Vector3(0,-S060Parts.DriverRadius,-native))*car.worldToLocalMatrix*source.transform.localToWorldMatrix;
+            foreach(int side in new[]{-1,1})
+            {
+                var source=parts["s060_caliper_"+(side<0?"l":"r")+"_"+(3-index)];var matrix=Local(source);
+                Draw(axle,"Native brake caliper "+side,Map(source.sharedMesh,j=>matrix,"XV HTV native brake caliper"),source);
+            }
+            var shoes=Source("s060_brake_shoes");var transform=car.worldToLocalMatrix*shoes.transform.localToWorldMatrix;
+            var positions=shoes.sharedMesh.vertices.Select(transform.MultiplyPoint3x4).ToArray();
+            var ids=S060MeyerClearance.Islands(positions,Enumerable.Range(0,shoes.sharedMesh.subMeshCount).Select(shoes.sharedMesh.GetTriangles).ToArray(),out var islands);
+            bool Keep(int j){float z=islands[ids[j]].center.z;return (z<0?0:z<1.5f?1:2)==index;}
+            var fit=Local(shoes);Draw(axle,"Native heated brake shoes",Map(shoes.sharedMesh,j=>fit,"XV HTV native heated shoes",include:Keep),shoes);
+            var marker=axle.Find("Native heated brake shoes").gameObject.AddComponent<CarChanger.Common.Components.UseDefaultMaterial>();
+            marker.Material=CarChanger.Common.SourceMaterial.FromPath;
+            var paths=new List<string>();for(var t=shoes.transform;t!=car;t=t.parent)paths.Insert(0,t.name);
+            marker.MaterialObjectPath=string.Join("/",paths);marker.UseForPaint=false;
+        }
         internal void Wheel(Transform parent,int side,bool main,Transform fixedCrank=null)
         {
             var source=Source(main?"s060_Wheels_01":"s060_Wheels_02");var mesh=source.sharedMesh;
@@ -84,6 +104,11 @@ namespace RearrangedS060
             // barrel's HP/LP external proportions. Bore calibration is separate.
             var chest=Matrix4x4.TRS(Vector3.up*.55f,Quaternion.identity,new Vector3(1,.5f,1));
             Draw(parent,"Native cylinder "+side,Map(source.sharedMesh,j=>matrix.MultiplyPoint3x4(v[j]).y>1.10f?chest*matrix:matrix,"XV HTV native cylinder"),source);
+            var lip=source.sharedMesh.triangles.Distinct().Select(j=>new{p=toCar.MultiplyPoint3x4(v[j]),j})
+                .Where(q=>Mathf.Abs(q.p.y-1.56729698f)<.00002f&&q.p.z>2.95f&&q.p.z<3.35f).Select(q=>(chest*matrix).MultiplyPoint3x4(v[q.j])).ToArray();
+            if(lip.Length<16)throw new InvalidOperationException("Native XV HTV cylinder inlet lip missing.");
+            var inlet=new Bounds(lip[0],Vector3.zero);foreach(var p in lip)inlet.Encapsulate(p);
+            var socket=S060XvHtvModel.Group(parent,"Native cylinder inlet "+side);socket.localPosition=inlet.center;socket.localScale=inlet.size;
         }
         internal void Rod(Transform parent,string name,int side,bool coupling,float length)
         {

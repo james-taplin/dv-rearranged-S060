@@ -149,7 +149,7 @@ namespace RearrangedS060
             }
             Bunker(go.transform,go.layer);
             Box(go.transform,"Front ancillary equipment",new Vector3(0,1.875f,end-1.05f),new Vector3(1.22f,.43f,1.25f),go.layer);
-            Box(go.transform,"XV HTV boiler",new Vector3(0,2.85f,(end-1.30f)/2),new Vector3(1.54f,1.54f,end+1.30f),go.layer);
+            Box(go.transform,"XV HTV boiler",new Vector3(0,S060XvHtvPlan.BoilerY,(end-1.30f)/2),new Vector3(1.54f,1.54f,end+1.30f),go.layer);
             Box(go.transform,"XV HTV front beam",new Vector3(0,1.10f,end-.105f),new Vector3(2.50f,.35f,.20f),go.layer);
             foreach(string path in new[]{"[walkable]","[items]","[camera dampening]"})
             {

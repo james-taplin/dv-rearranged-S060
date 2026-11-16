@@ -51,20 +51,19 @@ namespace RearrangedS060
             {if(!homes.Any(h=>h.part==part))homes.Add((part,part.localPosition));part.position+=car.TransformVector(offset);}
             Move(lights,Vector3.forward*shift);
             foreach(var t in body.GetComponentsInChildren<Transform>(true))
-                if(t.name=="s060_headlight"||t.name=="s060_headlight_bracket")Move(t,new Vector3(0,.45f,shift));
+                if(t.name=="s060_headlight"||t.name=="s060_headlight_bracket")Move(t,Vector3.forward*shift);
                 else if(t.name=="s060_headlight_lower_left"||t.name=="s060_headlight_lower_right"||t.name=="s060_gauge_lubricator_glass")Move(t,Vector3.forward*shift);
-            foreach(var t in lights.Cast<Transform>().Where(t=>t.name=="HeadlightHigh"||t.name.Contains("_F_HI")))Move(t,Vector3.up*.45f);
         }
-        internal static void Build(Transform body,Transform root,float shift,List<Mesh> owned)
+        internal static S060XvHtvPipes.Neck[] Build(Transform body,Transform root,float shift,List<Mesh> owned)
         {
             var parts=NamedParts(body);var car=body.parent;var parent=S060XvHtvModel.Group(root,"Native S060 fixtures");
             MeshFilter Part(string name)=>parts.TryGetValue(name,out var f)?f:throw new InvalidOperationException("Missing native LMS fitting: "+name);
             void Copy(string name,Func<Vector3,Vector3> map,string alias=null)=>Alias(Part(name),car,parent,map,owned,alias??name,name=="s060_tank_l"||name=="s060_tank_r",name=="s060_bunker");
-            Vector3 Front(Vector3 p)=>p+new Vector3(0,.45f,shift);
+            Vector3 Front(Vector3 p)=>p+Vector3.forward*shift;
             Vector3 Tank(Vector3 p)=>new Vector3(p.x,p.y,TankZ(p.z,shift));
             foreach(string name in new[]{"s060_tank_l","s060_tank_r"})Copy(name,Tank);
             Copy("s060_bunker",p=>new Vector3(p.x,p.y,S060XvHtvPlan.BunkerZ(p.z)));
-            S060XvHtvNativeBoiler.Build(body,parent,shift,owned);
+            var necks=S060XvHtvNativeBoiler.Build(body,parent,shift,owned);
             // Support already relocated the native lamp transforms. Transfer
             // their housings at those exact poses; glass/controllers stay native.
             foreach(string name in new[]{"s060_headlight","s060_headlight_bracket","s060_headlight_lower_left","s060_headlight_lower_right","s060_taillight_upper","s060_taillight_lower_left","s060_taillight_lower_right"})Copy(name,p=>p);
@@ -72,19 +71,21 @@ namespace RearrangedS060
             var pump=Part("s060_air_pump");var pumpCentre=ReferencedBounds(pump,car).center;var pumpRotation=Quaternion.Euler(90,0,0);
             Alias(pump,car,parent,p=>new Vector3(-.38f,1.875f,4.092069f+shift-1f)+pumpRotation*((p-pumpCentre)*.70f),owned,"Front horizontal air compressor",false,false,n=>pumpRotation*n);
             foreach(string name in new[]{"s060_lubricator","s060_air_pipes_1"})Copy(name,p=>p+Vector3.forward*shift);
-            foreach(string name in new[]{"s060_whistle_l","s060_whistle_r","s060_whistle_bracket","s060_whistle_linkage"})Copy(name,p=>p+Vector3.up*.45f);
-            foreach(string name in new[]{"s060_dynamo_to_headlight","s060_dynamo_to_headlight_ctrl"})Copy(name,p=>new Vector3(p.x,p.y+.45f,TankZ(p.z,shift)));
+            foreach(string name in new[]{"s060_whistle_l","s060_whistle_r","s060_whistle_bracket","s060_whistle_linkage"})Copy(name,p=>p);
+            foreach(string name in new[]{"s060_dynamo_to_headlight","s060_dynamo_to_headlight_ctrl"})Copy(name,p=>new Vector3(p.x,p.y,TankZ(p.z,shift)));
             foreach(string name in new[]{"s060_bumper","s060_pilot"})Copy(name,p=>p+Vector3.forward*(p.z>0?shift:-S060XvHtvPlan.RearExtension));
             var dome=Part("s060_steam_dome");float centre=ReferencedBounds(dome,car).center.z;
-            foreach(float z in new[]{1.3f,4f})Copy("s060_steam_dome",p=>p+new Vector3(0,.45f,z-centre),"s060_steam_dome "+z);
+            foreach(float z in new[]{1.3f,4f})Alias(dome,car,parent,p=>new Vector3(p.x,S060XvHtvPlan.DomeY(p.y),p.z+z-centre),owned,"s060_steam_dome "+z,
+                pointNormal:(p,n)=>new Vector3(n.x,p.y<=3.16f?n.y:n.y/.75f,n.z).normalized);
             float sand=ReferencedBounds(Part("s060_sand_dome_f"),car).center.z;
-            Copy("s060_sand_dome_f",p=>p+new Vector3(0,.45f,4.092069f+shift-2.71f-sand));
+            Copy("s060_sand_dome_f",p=>p+Vector3.forward*(4.092069f+shift-2.71f-sand));
             foreach(string name in new[]{"s060_smokebox_door","s060_bell_clapper"})
             {
                 var f=body.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(x=>x.name==name);
                 if(f==null)throw new InvalidOperationException("Missing separate native S060 fitting: "+name);
                 Alias(f,car,parent,Front,owned,name);
             }
+            return necks;
         }
         internal static Bounds ReferencedBounds(MeshFilter source,Transform car)
         {

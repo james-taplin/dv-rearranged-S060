@@ -10,20 +10,19 @@ namespace RearrangedS060
     // detail. Only the clean middle jacket repeats to fill the longer barrel.
     internal static class S060XvHtvNativeBoiler
     {
-        internal static void Build(Transform body,Transform parent,float shift,List<Mesh> owned)
+        internal static S060XvHtvPipes.Neck[] Build(Transform body,Transform parent,float shift,List<Mesh> owned)
         {
             var parts=S060XvHtvFixtures.NamedParts(body);var car=body.parent;
             var rear=parts["s060_boiler_jacket_3"];var middle=parts["s060_boiler_jacket_2"];var front=parts["s060_boiler_jacket_1"];
             var rearBand=parts["s060_boiler_band_2"];var frontBand=parts["s060_boiler_band_1"];
             var rb=S060XvHtvFixtures.ReferencedBounds(rear,car);var mb=S060XvHtvFixtures.ReferencedBounds(middle,car);
             var bb=S060XvHtvFixtures.ReferencedBounds(frontBand,car);var rbb=S060XvHtvFixtures.ReferencedBounds(rearBand,car);
-            Vector3 Front(Vector3 p)=>p+new Vector3(0,.45f,shift);
-            // The rear jacket rises gently from the unchanged cab/backhead to
-            // the new barrel datum. Its native profile and normals survive.
-            S060XvHtvFixtures.Alias(rear,car,parent,p=>p+Vector3.up*(.45f*(p.z-rb.min.z)/rb.size.z),owned,"s060_boiler_jacket_3",
-                pointNormal:(p,n)=>new Vector3(n.x,n.y,n.z-.45f/rb.size.z*n.y).normalized);
+            Vector3 Front(Vector3 p)=>p+Vector3.forward*shift;
+            // Keep the stock cab-end jacket unchanged; all forward sections
+            // meet it at the same native height. No vertical shear or cab lift.
+            S060XvHtvFixtures.Alias(rear,car,parent,p=>p,owned,"s060_boiler_jacket_3");
             S060XvHtvFixtures.Alias(front,car,parent,Front,owned,"s060_boiler_jacket_1");
-            S060XvHtvFixtures.Alias(rearBand,car,parent,p=>p+Vector3.up*.45f,owned,"s060_boiler_band_2");
+            S060XvHtvFixtures.Alias(rearBand,car,parent,p=>p,owned,"s060_boiler_band_2");
             S060XvHtvFixtures.Alias(frontBand,car,parent,Front,owned,"s060_boiler_band_1");
             float start=rbb.max.z,end=bb.min.z+shift,gap=bb.size.z;
             int bays=Mathf.Max(1,Mathf.RoundToInt((end-start+gap)/(mb.size.z+gap)));
@@ -31,18 +30,37 @@ namespace RearrangedS060
             for(int bay=0;bay<bays;bay++)
             {
                 float begin=start+bay*(length+gap),scale=length/mb.size.z;
-                S060XvHtvFixtures.Alias(middle,car,parent,p=>new Vector3(p.x,p.y+.45f,begin+(p.z-mb.min.z)*scale),owned,
+                S060XvHtvFixtures.Alias(middle,car,parent,p=>new Vector3(p.x,p.y,begin+(p.z-mb.min.z)*scale),owned,
                     bay==0?"s060_boiler_jacket_2":"s060_boiler_jacket_2 extension "+bay,
                     pointNormal:(p,n)=>new Vector3(n.x,n.y,n.z/scale).normalized);
                 if(bay+1<bays)
-                {float dz=begin+length-bb.min.z;S060XvHtvFixtures.Alias(frontBand,car,parent,p=>p+new Vector3(0,.45f,dz),owned,"s060_boiler_band extension "+bay);}
+                {float dz=begin+length-bb.min.z;S060XvHtvFixtures.Alias(frontBand,car,parent,p=>p+Vector3.forward*dz,owned,"s060_boiler_band extension "+bay);}
             }
             // LMS leaves the real smokebox and dynamo casting in s060_body.
             // Borrow their complete native front triangles, never the old
             // chassis/steps or already separated fittings.
-            bool FrontCore(Bounds b)=>b.min.z>=2.55f&&b.min.y>=1.65f&&Mathf.Max(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))<.85f;
-            S060XvHtvFixtures.Alias(parts["s060_body"],car,parent,Front,owned,"Native S060 smokebox and front castings",islandKeep:FrontCore);
+            bool FrontCore(Bounds b)=>b.min.z>=2.55f&&b.min.y>=1.65f&&Mathf.Max(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))<1f;
+            var temporary=new GameObject("[XV HTV private native neck donor]");temporary.SetActive(false);temporary.transform.SetParent(car,false);
+            var necks=new List<S060XvHtvPipes.Neck>();Mesh raw=null;
+            try
+            {
+                // Measure/cut the complete native branch before selecting front
+                // islands; a partial selection loses its connected wall profile.
+                S060XvHtvFixtures.Alias(parts["s060_body"],car,temporary.transform,p=>p,owned,"s060_body");
+                var donor=temporary.transform.Find("s060_body").GetComponent<MeshFilter>();raw=donor.sharedMesh;var originalNormals=raw.normals;
+                using(var fit=S060BodyPipes.Apply(temporary.transform,Vector3.zero,true,false))
+                {
+                    foreach(int side in new[]{-1,1})necks.Add(new S060XvHtvPipes.Neck{Side=side,Top=fit.BoilerSection(side,S060PipeGeometry.BoilerCutY+.012f).Select(Front).ToArray(),Cut=fit.BoilerSection(side,S060PipeGeometry.BoilerCutY).Select(Front).ToArray()});
+                    // The native cutter appends clip vertices. Preserve the
+                    // stock normals on every untouched vertex, including the
+                    // smooth smokebox; only the new cut faces need new normals.
+                    var normals=donor.sharedMesh.normals;Array.Copy(originalNormals,normals,originalNormals.Length);donor.sharedMesh.normals=normals;
+                    S060XvHtvFixtures.Alias(donor,car,parent,Front,owned,"Native S060 smokebox and front castings",islandKeep:FrontCore);
+                }
+            }
+            finally{S060FairlieCarChanger.DestroyOwned(temporary);if(raw!=null){owned.Remove(raw);S060FairlieCarChanger.DestroyOwned(raw);}}
             LowerPressureShell(parent,parts["s060_body"].GetComponent<Renderer>().sharedMaterials,owned,.16f,2.72f+shift);
+            return necks.ToArray();
         }
 
         // The stock jacket is open below the tanks. Close only its hidden lower
@@ -67,7 +85,7 @@ namespace RearrangedS060
             // The actual native interior extends to z+.038 and y1.22. Keep its
             // rear firedoor open; close every exterior sightline with a stepped
             // lower ashpan safely inside the wheel faces and upper cladding.
-            const float back=-1.95f,front=.16f,bottom=1.16f,shoulder=1.60f,top=2.88f,lower=.54f,upper=.74f;
+            const float back=-1.95f,front=.16f,bottom=1.16f,shoulder=1.60f,top=2.88f,lower=.54f,upper=.54f;
             var b=new S060MeyerBodywork.Builder();
             foreach(int side in new[]{-1,1})
             {

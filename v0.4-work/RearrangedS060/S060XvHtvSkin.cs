@@ -31,7 +31,7 @@ namespace RearrangedS060
         internal static S060XvHtvSkin Attach(TrainCar car,Transform root,Renderer native)
         {
             var owner=car.gameObject.AddComponent<S060XvHtvSkin>();owner.native=native;owner.car=car;
-            owner.states=root.GetComponentsInChildren<Renderer>(true).Select(r=>new State{renderer=r}).ToArray();
+            owner.states=root.GetComponentsInChildren<Renderer>(true).Where(r=>r.name!="Native heated brake shoes").Select(r=>new State{renderer=r}).ToArray();
             try{owner.Refresh();return owner;}catch{owner.Dispose();throw;}
         }
         private void LateUpdate()

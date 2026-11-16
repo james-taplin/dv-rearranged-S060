@@ -94,7 +94,7 @@ public static class XvHtvNativeAudit
             {
                 var displacement=host.transform.InverseTransformPoint(h.Key.position)-h.Value;
                 Check(Mathf.Abs(displacement.z-shift)<.0001f,"Actual native front lamp housing/glass translates once, despite zero mesh pivots");
-                Check(Mathf.Abs(displacement.y-(h.Key.name=="s060_headlight_lower_left"?0f:.45f))<.0001f,"Upper lamps follow raised smokebox; lower lamps retain beam height");
+                Check(Mathf.Abs(displacement.y)<.0001f,"Lowered boiler leaves native lamp/glass height unchanged");
             }
             foreach(Transform buffer in host.transform.Find("[buffers]"))buffer.localPosition+=Vector3.forward*(buffer.localPosition.z>0?shift:-rearExtension);
             XvHtvBufferAudit.ValidateBuffers(bufferProbe,shift,rearExtension,Check);
@@ -115,6 +115,7 @@ public static class XvHtvNativeAudit
             presentation=mod.GetType("RearrangedS060.S060XvHtvPresentation",true).GetMethod("Attach",All).Invoke(null,new object[]{car,body,shift});
             XvHtvExternalAudit.ValidateEffects(effectHomes,host.transform,shift,Check);
             var template=(GameObject)Call(model,"Build",body,normal,shift);
+            XvHtvFinishAudit.Geometry(template,body,shift,Check);
             checks+=XvHtvBodyAudit.CheckBody(template);
             RunningGearClearanceChecks(template.transform);
             BodyChecks(template,body);
@@ -135,6 +136,9 @@ public static class XvHtvNativeAudit
             Check(root!=null&&root.IsChildOf(host.transform),"Actual ChangeObject owns the instanced XV HTV");
             XvHtvBufferAudit.ValidateLampAliases(bufferProbe,root,Check);
             var renderers=root.GetComponentsInChildren<Renderer>(true);Check(renderers.Length==templateMeshes.Length,"DVCC instantiates every authored renderer");
+            var paintedRenderers=renderers.Where(r=>r.name!="Native heated brake shoes").ToArray();
+            var heatRenderers=renderers.Where(r=>r.name=="Native heated brake shoes").ToArray();
+            XvHtvFinishAudit.Brakes(root,body,Check);
             var frames=new[]{root.Find("Rear HP fixed engine"),root.Find("Front LP fixed engine")};
             GuidanceChecks(mod,game,host,frames,output);
             for(int group=0;group<2;group++)
@@ -215,16 +219,19 @@ public static class XvHtvNativeAudit
                 Check(frame.Find("Moving").GetComponentsInChildren<Transform>(true).Count(t=>t.name.StartsWith("Big end oil seat "))==6,"Six moving big-end oiling seats per engine, with no fixed shelves");
             }
             Check(Mathf.Abs(frames[1].Find("Moving/Axle 2").localPosition.z-frames[0].Find("Moving/Axle 0").localPosition.z-11.1f)<.0001f,"Actual outer-axle span is 11.100 m");
-            foreach(var r in renderers)Check(r.sharedMaterial==normal,"Actual DVCC material marker applies native body paint");
-            source.sharedMaterial=repaint;Call(appearance,"Refresh");Check(renderers.All(r=>r.sharedMaterial==repaint),"DVCC repaint refresh updates entire sketch");
-            var handler=(Component)leaseType.GetField("explosion",All).GetValue(appearance);Call(handler,"Awake");Call(handler,"HandleExplosionModelChange");Check(renderers.All(r=>r.sharedMaterial==damaged),"Actual DVCC explosion applies damaged material");
-            Call(handler,"RevertToUnexplodedModel");Check(renderers.All(r=>r.sharedMaterial==repaint),"DVCC recovery retains repaint");
+            foreach(var r in paintedRenderers)Check(r.sharedMaterial==normal,"Actual DVCC material marker applies native body paint");
+            source.sharedMaterial=repaint;Call(appearance,"Refresh");Check(paintedRenderers.All(r=>r.sharedMaterial==repaint),"DVCC repaint refresh updates painted sketch");
+            XvHtvFinishAudit.Brakes(root,body,Check);
+            var handler=(Component)leaseType.GetField("explosion",All).GetValue(appearance);Call(handler,"Awake");Call(handler,"HandleExplosionModelChange");Check(paintedRenderers.All(r=>r.sharedMaterial==damaged),"Actual DVCC explosion applies damaged body material");
+            Call(handler,"RevertToUnexplodedModel");Check(paintedRenderers.All(r=>r.sharedMaterial==repaint),"DVCC recovery retains repaint");
+            XvHtvFinishAudit.Brakes(root,body,Check);
             source.sharedMaterial=normal;Call(appearance,"Refresh");
             skin=XvHtvSkinAudit.Attach(mod,car,root,source,Check);
             source.sharedMaterial=repaint;Call(appearance,"Refresh");XvHtvSkinAudit.Validate(skin,root,repaint,Check);
             handler=(Component)leaseType.GetField("explosion",All).GetValue(appearance);Call(handler,"Awake");Call(handler,"HandleExplosionModelChange");XvHtvSkinAudit.Validate(skin,root,damaged,Check);
             Call(handler,"RevertToUnexplodedModel");XvHtvSkinAudit.Validate(skin,root,repaint,Check);
             source.sharedMaterial=normal;Call(appearance,"Refresh");XvHtvSkinAudit.Validate(skin,root,normal,Check);
+            XvHtvFinishAudit.Brakes(root,body,Check);
             var oilPreview=XvHtvOilAudit.Prepare(mod,root,owned,Check);XvHtvOilAudit.Sweep(oilPreview,Check,output);
             var homes=body.GetComponentsInChildren<Renderer>(true).ToDictionary(r=>r,r=>r.enabled);
             mod.GetType("RearrangedS060.S060XvHtvFixtures",true).GetMethod("HideReplaced",All).Invoke(null,new object[]{body});
@@ -398,6 +405,8 @@ public static class XvHtvNativeAudit
         foreach(string path in new[]{"[walkable]","[items]","[camera dampening]"})Child(root,path).gameObject.AddComponent<BoxCollider>();
         var type=mod.GetType("RearrangedS060.S060XvHtvSupport",true);var support=type.GetMethod("For",All).Invoke(null,new object[]{car});Set(support,"FrontShift",shift);
         Call(support,"AddCollision");
+        var boiler=collision.GetComponentsInChildren<BoxCollider>(true).Single(c=>c.name=="XV HTV boiler");
+        Check(Mathf.Abs(boiler.center.y-2.406f)<.00001f&&boiler.center.y+boiler.size.y/2<3.18f,"Boiler collision proxy follows the lowered native jacket rather than the former raised barrel");
         foreach(string path in new[]{"[collision]","[walkable]","[items]","[camera dampening]"})
         {
             Check(root.Find(path).GetComponentsInChildren<BoxCollider>(true).Count(c=>c.name.StartsWith("Extended bunker "))==2,"Extended bunker has lower/upper collision surfaces: "+path);
@@ -506,13 +515,15 @@ public static class XvHtvNativeAudit
             }
             bool coal=e.path.StartsWith("LocoS060_ExternalInteractables/Indicators/I_CoalStorage/");
             if(e.path.StartsWith("LocoS060_ExternalInteractables/Interactables/WaterHatch"))continue;
-            if((!e.active&&!coal)||e.name.Contains("LOD")||e.name=="s060_body"||e.name=="broken_windows"||e.name=="s060_brake_shoes")continue;
+            if((!e.active&&!coal&&e.name!="s060_brake_shoes")||e.name.Contains("LOD")||e.name=="s060_body"||e.name=="broken_windows")continue;
             bool lights=e.path.StartsWith("LocoS060/LocoS060_Headlights/");
             bool external=e.path.StartsWith("LocoS060_ExternalInteractables/");
             var t=external?Child(body.parent.Find("normal external"),e.path.Substring("LocoS060_ExternalInteractables/".Length)):lights?Child(body.parent,e.path.Substring("LocoS060/".Length)):Child(body,"Native separate parts/"+e.path);
             var m=new Mesh{name=e.name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             m.vertices=e.vertices;m.normals=e.normals;m.uv=e.uv;m.triangles=e.triangles;m.RecalculateBounds();owned.Add(m);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=m;var r=t.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=normal;
+            if(e.name=="s060_brake_shoes")
+            {var heated=new Material(normal){name="Native dedicated brake shoe material",color=new Color(.32f,.32f,.32f)};heated.EnableKeyword("_EMISSION");heated.SetColor("_EmissionColor",Color.black);owned.Add(heated);r.sharedMaterial=heated;}
             if(coal)
             {
                 var coalTexture=new Texture2D(2,2);coalTexture.LoadImage(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Environment.GetEnvironmentVariable("XVHTV_PRESENTATION")),"native-coal-albedo.png")));owned.Add(coalTexture);
@@ -616,9 +627,9 @@ public static class XvHtvNativeAudit
         var cameraObject=new GameObject("preview camera");owned.Add(cameraObject);var camera=cameraObject.AddComponent<Camera>();camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.85f,.86f,.88f);camera.orthographic=true;camera.orthographicSize=4.6f;
         var rt=new RenderTexture(1600,900,24);owned.Add(rt);camera.targetTexture=rt;
         var image=new Texture2D(1600,900,TextureFormat.RGB24,false);owned.Add(image);
-        foreach(var view in new[]{("xv-htv-sketch.png",new Vector3(21,8,13)),("xv-htv-left.png",new Vector3(-21,7,10)),("xv-htv-side.png",new Vector3(25,2,0)),("xv-htv-lp-close.png",new Vector3(8,2,2)),("xv-htv-hp-close.png",new Vector3(8,2,-2)),("xv-htv-front-equipment.png",new Vector3(2,.4f,5)),("xv-htv-bunker-close.png",new Vector3(7,4,-7)),("xv-htv-front-steering.png",new Vector3(2,6,1)),("xv-htv-rear-steering.png",new Vector3(2,6,-1))})
+        foreach(var view in new[]{("xv-htv-sketch.png",new Vector3(21,8,13)),("xv-htv-left.png",new Vector3(-21,7,10)),("xv-htv-side.png",new Vector3(25,2,0)),("xv-htv-lp-close.png",new Vector3(8,2,2)),("xv-htv-hp-close.png",new Vector3(8,2,-2)),("xv-htv-front-equipment.png",new Vector3(2,.4f,5)),("xv-htv-bunker-close.png",new Vector3(7,4,-7)),("xv-htv-front-finish.png",new Vector3(7,3,8)),("xv-htv-boiler-level.png",new Vector3(12,4,5)),("xv-htv-cab-boiler.png",new Vector3(7,2,3)),("xv-htv-pipe-run.png",new Vector3(12,2,2)),("xv-htv-native-brakes.png",new Vector3(5,1,1)),("xv-htv-front-steering.png",new Vector3(2,6,1)),("xv-htv-rear-steering.png",new Vector3(2,6,-1))})
         {
-            bool lp=view.Item1.Contains("lp-close"),hp=view.Item1.Contains("hp-close"),equipment=view.Item1.Contains("front-equipment"),bunkerClose=view.Item1.Contains("bunker-close"),steering=view.Item1.Contains("steering");camera.orthographicSize=steering?1.6f:lp||hp||equipment?1.1f:bunkerClose?2.5f:4.9f;
+            bool frontFinish=view.Item1.Contains("front-finish"),boilerLevel=view.Item1.Contains("boiler-level"),cabBoiler=view.Item1.Contains("cab-boiler"),pipeRun=view.Item1.Contains("pipe-run"),nativeBrakes=view.Item1.Contains("native-brakes");bool lp=view.Item1.Contains("lp-close"),hp=view.Item1.Contains("hp-close"),equipment=view.Item1.Contains("front-equipment"),bunkerClose=view.Item1.Contains("bunker-close"),steering=view.Item1.Contains("steering");camera.orthographicSize=frontFinish?2.0f:boilerLevel?2.8f:cabBoiler?1.65f:pipeRun?2.0f:nativeBrakes?1.0f:steering?1.6f:lp||hp||equipment?1.1f:bunkerClose?2.5f:4.9f;
             if(steering)
             {
                 for(int group=0;group<2;group++)
@@ -626,7 +637,7 @@ public static class XvHtvNativeAudit
                 var selected=root.transform.Find(view.Item1.Contains("front")?"Front LP fixed engine":"Rear HP fixed engine");
                 foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))renderer.enabled=renderer.transform.IsChildOf(selected);
             }
-            var target=steering?new Vector3(0,.7f,view.Item1.Contains("front")?8.10f:-3.00f):lp?new Vector3(.9f,.85f,4.1f):hp?new Vector3(.9f,.85f,1.25f):equipment?new Vector3(0,1.87f,8.44f):bunkerClose?new Vector3(0,2.4f,-4.45f):new Vector3(0,1.9f,2.15f);camera.transform.position=target+view.Item2;camera.transform.LookAt(target);camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
+            var target=frontFinish?new Vector3(0,1.8f,8.4f):boilerLevel?new Vector3(0,2.6f,3.8f):cabBoiler?new Vector3(0,2.5f,-1.0f):pipeRun?new Vector3(0,1.7f,5.3f):nativeBrakes?new Vector3(.3f,.65f,4.8f):steering?new Vector3(0,.7f,view.Item1.Contains("front")?8.10f:-3.00f):lp?new Vector3(.9f,.85f,4.1f):hp?new Vector3(.9f,.85f,1.25f):equipment?new Vector3(0,1.87f,8.44f):bunkerClose?new Vector3(0,2.4f,-4.45f):new Vector3(0,1.9f,2.15f);camera.transform.position=target+view.Item2;camera.transform.LookAt(target);camera.Render();var old=RenderTexture.active;RenderTexture.active=rt;
             if(lp)Trace(camera,root,output);
             image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();File.WriteAllBytes(Path.Combine(output,view.Item1),image.EncodeToPNG());RenderTexture.active=old;
         }
