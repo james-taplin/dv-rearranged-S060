@@ -53,3 +53,17 @@ Script and receipt: `build/integration-0.4.6.2/stage-package.py`,
 mod reads **0.3.7-mp** (moved on by separate 0.3.x work; untouched here).
 James owns gameplay and live multiplayer acceptance: XV boiler level, pipework,
 inner brakes and hot-brake glow, and the Fairlie checks listed in its handover.
+
+## Installation — 17 November 2026
+
+James then asked to install 0.4.6.2-indev for testing. Derail Valley was closed.
+The installed **0.3.7-mp** folder (89 files) was first copied, hash-verified, to
+`build/integration-0.4.6.2/installed-backup-0.3.7-mp`. All 17 payload files
+were then copied to `Mods/RearrangedS060` and each matches the package receipt.
+`Settings.xml` and all 71 diagnostics files keep their pre-install hashes;
+no other files were added, and no other mod's manifest changed. No runtime
+cache files were present. Receipt: `build/integration-0.4.6.2/install-receipt.json`.
+
+This replaces the 0.3.7-mp install from separate 0.3.x work; to return to it,
+copy the backup folder's files back over `Mods/RearrangedS060` with the game
+closed. No DV launch or gameplay check was performed; James owns that testing.
