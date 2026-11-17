@@ -9,6 +9,7 @@ $output=Join-Path $repo ('build\fairlie-0.4\model-'+[DateTime]::UtcNow.ToString(
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieNativeAudit.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieCarChangerAudit.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieRearCouplingAudit.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 Copy-Item -LiteralPath (Join-Path $repo 'Meyer\Authoring\NativeCouplingPreview.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 $env:S060_COUPLING_FIXTURE=Join-Path $repo 'build\qa\meyer-rear-coupling-native.json'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieNativeFixture.cs') -Destination (Join-Path $project 'Assets\Editor') -Force

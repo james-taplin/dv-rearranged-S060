@@ -16,6 +16,28 @@ public static class FairlieNativeAudit
     static int checks;
     static object Call(object o,string name,params object[] args)=>o.GetType().GetMethod(name,All).Invoke(o,args);
     static void Check(bool value,string label){if(!value)throw new Exception(label);checks++;}
+    // 17 Nov 2026 in-game report (James): checks record every failure, so an
+    // older core run lists each unfixed issue instead of stopping at the first.
+    public static readonly List<string> regressions=new List<string>();
+    public static void Expect(bool value,string label){checks++;if(!value)regressions.Add(label);}
+    static readonly Dictionary<string,Mesh> nativeWheels=new Dictionary<string,Mesh>();
+    static bool ReturnCrank(Bounds b)=>
+        (b.min.x>1.07f&&b.min.x<1.09f&&b.max.x>1.11f&&b.max.x<1.13f&&b.min.y>-.48f&&b.min.y<-.45f&&b.max.y>0&&b.max.y<.02f&&b.min.z>-.20f&&b.min.z<-.18f&&b.max.z>.12f&&b.max.z<.14f)||
+        (b.min.x>1.06f&&b.min.x<1.08f&&b.max.x>1.16f&&b.max.x<1.19f&&b.min.y>-.06f&&b.max.y<0&&b.min.z>-.17f&&b.max.z<-.12f);
+    static void ReturnCranksRetired(Assembly mod,Transform frame)
+    {
+        var islands=mod.GetType("RearrangedS060.S060MeyerClearance",true).GetMethod("Islands",All);int wheels=0;
+        foreach(var f in frame.Cast<Transform>().Where(t=>t.name.StartsWith("[axle]")).SelectMany(a=>a.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh!=null))
+        {
+            var source=nativeWheels.Where(p=>f.sharedMesh.name.StartsWith(p.Key,StringComparison.Ordinal)).Select(p=>p.Value).FirstOrDefault();if(source==null)continue;wheels++;
+            var tris=Enumerable.Range(0,source.subMeshCount).Select(source.GetTriangles).ToArray();var args=new object[]{source.vertices,tris,null};
+            var ids=(int[])islands.Invoke(null,args);var crank=((Bounds[])args[2]).Select(ReturnCrank).ToArray();
+            var current=f.sharedMesh.triangles;int crankTriangles=tris.SelectMany(t=>t).Count(i=>crank[ids[i]])/3;
+            Expect(!current.Any(i=>crank[ids[i]]),"No orphan native return crank remains on Fairlie wheel "+f.name+" ("+source.name+")");
+            Expect(current.Length/3==tris.Sum(t=>t.Length)/3-crankTriangles,"Only the return-crank islands leave Fairlie wheel "+f.name+"; native journal and crankpin stay");
+        }
+        Expect(wheels>=6,"All six visual Fairlie drivers per unit use measured native wheel meshes ("+wheels+")");
+    }
     static string Hash(string path){using(var s=File.OpenRead(path))using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(s)).Replace("-","");}
     static readonly List<Object> owned=new List<Object>();
     static readonly HashSet<Renderer> farOnly=new HashSet<Renderer>();
@@ -42,7 +64,7 @@ public static class FairlieNativeAudit
     }
     [Serializable] class DetailData { public Detail[] meshes; }
     [Serializable] class Detail { public string name;public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles; }
-    [Serializable] class Report{public bool passed;public int checks;public string runtimeSha256;public string error;public int poses;public int triangleContactCases;public int bogieFrameContactCases;public string[] visualIssues;public string limits="Offline native mesh and exact production model/motion. No rail dynamics or gameplay acceptance.";}
+    [Serializable] class Report{public bool passed;public int checks;public string runtimeSha256;public string error;public int poses;public int triangleContactCases;public int bogieFrameContactCases;public string[] visualIssues;public string[] regressions=new string[0];public float maximumRearBufferErrorMetres;public string limits="Offline native mesh and exact production model/motion. No rail dynamics or gameplay acceptance.";}
     public static void Run()
     {
         string output=Environment.GetEnvironmentVariable("FAIRLIE_OUTPUT"),runtime=Environment.GetEnvironmentVariable("FAIRLIE_RUNTIME");Directory.CreateDirectory(output);
@@ -68,6 +90,10 @@ public static class FairlieNativeAudit
             var modelType=mod.GetType("RearrangedS060.S060FairlieModel",true);model=Activator.CreateInstance(modelType,true);
             var motionType=mod.GetType("RearrangedS060.S060FairlieMotion",true);
             var frames=new[]{clone.transform.Find("BogieR/bogie_car"),clone.transform.Find("BogieF/bogie_car")};
+            regressions.Clear();nativeWheels.Clear();
+            foreach(var f in frames.SelectMany(t=>t.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh!=null&&f.sharedMesh.isReadable&&f.sharedMesh.name.StartsWith("s060_Wheels",StringComparison.Ordinal)))
+                nativeWheels[f.sharedMesh.name]=f.sharedMesh;
+            Check(nativeWheels.Keys.Any(k=>k.StartsWith("s060_Wheels_01",StringComparison.Ordinal)),"Native01 wheel (with its return-crank islands) is present in the donor fixture");
             var motions=new Component[2];
             var contactLog=new List<string>();
             for(int i=0;i<2;i++)
@@ -77,6 +103,7 @@ public static class FairlieNativeAudit
                 var native=frames[i].Find("[Native S060 cylinders]");if(native!=null)foreach(Transform child in native.Cast<Transform>().ToArray())Object.DestroyImmediate(child.gameObject);
                 foreach(var r in frames[i].GetComponentsInChildren<Renderer>(true).Where(r=>r.transform.parent!=null&&r.transform.parent.name.StartsWith("[Round cylinders")))r.enabled=true;
                 Call(model,"RefitEngine",frames[i],source.sharedMaterials,body);
+                ReturnCranksRetired(mod,frames[i]);
                 var gear=frames[i].Find("[Fairlie three-axle frame]");
                 Check(gear.GetComponentsInChildren<MeshFilter>(true).Count(f=>f.name.StartsWith("Native S060 cylinder "))==2,"Both complete cylinders/chests use native S060 castings.");
                 Check(gear.GetComponentsInChildren<MeshFilter>(true).Count(f=>f.name.StartsWith("Native S060 brake caliper "))==6&&gear.Find("Native S060 brake shoes")!=null,"Native curved shoes and all six calipers replace rectangular brakes.");
@@ -161,6 +188,26 @@ public static class FairlieNativeAudit
             var enclosure=pocket.Where(f=>f.name.StartsWith("Firebox exterior enclosure ")).ToArray();Check(enclosure.Length==2,"Both stepped firebox exterior panels are present.");
             foreach(int side in new[]{-1,1})foreach(float y in new[]{1.30f,1.80f,2.30f})foreach(float z in new[]{-1.70f,-1.0f,-.20f})
                 Check(!float.IsInfinity(Surface(enclosure,clone.transform,new Ray(new Vector3(side*1.9f,y,z),Vector3.left*side),1.5f)),"Live firebox side sightline is closed by the exterior enclosure.");
+            // James: bunkers extend over each side's native water hatch.
+            // Native left lid z -.248..+.292; the tank skin must be open over
+            // the whole hatch footprint at both ends, under bunker plates.
+            foreach(bool rear in new[]{false,true})foreach(float x in new[]{-1.15f,-.95f})foreach(float z in new[]{-.24f,0f,.15f,.29f})
+            {
+                var p=new Vector3(x,3.31f,z);if(rear)p=new Vector3(-p.x,p.y,-4.8f-p.z);
+                Expect(float.IsInfinity(Surface(pocket.Where(f=>!f.name.StartsWith("Coal bunker",StringComparison.Ordinal)),clone.transform,new Ray(p,Vector3.down),.90f)),"Native tank top and water-hatch opening are cut under the extended "+(rear?"rear-right":"front-left")+" bunker at "+p);
+                Expect(!float.IsInfinity(Surface(plates,clone.transform,new Ray(p,Vector3.down),.97f)),"Extended "+(rear?"rear-right":"front-left")+" bunker floor covers the water-hatch footprint at "+p);
+            }
+            // James: firebox fire/glow seen from beside the cab steps. The
+            // native ember bed (y1.22-1.32, back z-1.828) hangs below the
+            // interior shell; sightlines from the steps under the floor must
+            // end on the enclosure, while the cab's firedoor view stays open.
+            foreach(int side in new[]{-1,1})foreach(float y in new[]{1.20f,1.26f,1.31f})foreach(float z in new[]{-2.6f,-3.0f,-3.4f})foreach(float x in new[]{-.25f,0f,.25f})
+            {
+                var from=new Vector3(side*1.6f,y,z);var to=new Vector3(x,y,-1.80f);var ray=new Ray(from,(to-from).normalized);
+                Expect(Surface(enclosure,clone.transform,ray,Vector3.Distance(from,to))<Vector3.Distance(from,to),"Ember bed sightline from beside the "+(side<0?"left":"right")+" cab steps is closed ("+from+" to "+to+")");
+            }
+            foreach(float x in new[]{-.2f,0f,.2f})foreach(float y in new[]{1.70f,1.90f,2.10f})
+                Expect(float.IsInfinity(Surface(enclosure,clone.transform,new Ray(new Vector3(x,y,-3.0f),Vector3.forward),1.2f)),"Cab view of the native firedoor stays clear of the enclosure at "+x+","+y);
             Check(rearBody.GetComponentsInChildren<MonoBehaviour>(true).All(c=>c!=null&&c.GetType().Assembly.GetName().Name=="CarChanger.Common"),"Rear body/backhead contains only CC render markers, no controller, reader, fire or ignition script");
             var original=body.Find("s060_body").GetComponent<MeshFilter>();
             var staticFilters=body.GetComponentsInChildren<MeshFilter>(true).Concat(clone.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("Exact native QA "))).Where(f=>f.sharedMesh!=null&&f.gameObject.activeInHierarchy&&f.GetComponent<Renderer>()!=null&&f.GetComponent<Renderer>().enabled&&!farOnly.Contains(f.GetComponent<Renderer>())).ToArray();
@@ -183,6 +230,43 @@ public static class FairlieNativeAudit
             }
             File.WriteAllLines(Path.Combine(output,"contacts.txt"),contactLog);
             foreach(var f in frames){f.parent.localRotation=Quaternion.identity;Call(motions[Array.IndexOf(frames,f)],"ApplyPose",.13f);}
+            // James: rear smokebox plate needs the front's steam-pipe opening.
+            // Each moving chest collar (r .131 at plate height) must pass
+            // through an opening in its fixed running plate at every sampled
+            // articulation pose; the plate between the two legs remains.
+            var runningPlates=rearBody.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="Front closed running plate"||f.name=="Rear running plate").ToArray();
+            Check(runningPlates.Length==2,"Both authored running plates are present.");
+            foreach(int i in new[]{0,1})
+            {
+                foreach(float yaw in new[]{-6f,-3f,0f,3f,6f})foreach(float pitch in new[]{-1f,1f})
+                {
+                    frames[i].parent.localRotation=Quaternion.Euler(pitch,yaw,0);
+                    foreach(int side in new[]{-1,1})
+                    {
+                        var c=clone.transform.InverseTransformPoint(frames[i].Find("[Fairlie three-axle frame]/Native steam socket "+side).position);
+                        foreach(var o in Enumerable.Range(0,8).Select(k=>new Vector3(Mathf.Cos(k*Mathf.PI/4),0,Mathf.Sin(k*Mathf.PI/4))*.135f).Concat(new[]{Vector3.zero}))
+                            Expect(float.IsInfinity(Surface(runningPlates,clone.transform,new Ray(new Vector3(c.x+o.x,1.90f,c.z+o.z),Vector3.down),.40f)),"Steam leg "+side+" passes through an opening in the "+(i==0?"rear":"front")+" running plate at yaw "+yaw+" pitch "+pitch);
+                    }
+                }
+                // Curved, not stepped: just beyond each round slot end the plate
+                // remains at 45 degrees outward, where a square box cut it away.
+                foreach(int side in new[]{-1,1})foreach(float end in new[]{-6f,6f})
+                {
+                    var socket=frames[i].Find("[Fairlie three-axle frame]/Native steam socket "+side);
+                    frames[i].parent.localRotation=Quaternion.Euler(0,end,0);var tip=clone.transform.InverseTransformPoint(socket.position);
+                    frames[i].parent.localRotation=Quaternion.Euler(0,end-Mathf.Sign(end)*.5f,0);var inner=clone.transform.InverseTransformPoint(socket.position);
+                    var t=new Vector2(tip.x-inner.x,tip.z-inner.z).normalized;var n=new Vector2(-t.y,t.x);
+                    foreach(int k in new[]{-1,1})
+                    {
+                        var d=(t+n*k).normalized*.23f;var p=new Vector3(tip.x+d.x,1.90f,tip.z+d.y);
+                        if(Mathf.Abs(p.x)>1.27f)continue; // slot end runs off the plate edge
+                        Expect(!float.IsInfinity(Surface(runningPlates,clone.transform,new Ray(p,Vector3.down),.40f)),"Curved steam-leg slot end in the "+(i==0?"rear":"front")+" plate keeps plate beyond its round end (side "+side+", yaw "+end+")");
+                    }
+                }
+                frames[i].parent.localRotation=Quaternion.identity;
+                var middle=clone.transform.InverseTransformPoint(frames[i].Find("[Fairlie three-axle frame]/Native steam socket 1").position);
+                Expect(!float.IsInfinity(Surface(runningPlates,clone.transform,new Ray(new Vector3(0,1.90f,middle.z),Vector3.down),.40f)),"The "+(i==0?"rear":"front")+" running plate remains between its two steam legs");
+            }
             var service=clone.AddComponent(mod.GetType("RearrangedS060.S060FairlieServices",true));Call(service,"Bind",model,clone.transform,frames[1],frames[0],source.sharedMaterials);
             Check(!rearBody.GetComponentsInChildren<Transform>(true).Any(t=>t.name.Contains("receiver trunk")||t.name.Contains("LP exhaust to")||t.name=="Swivel leg"||t.name=="Spherical steam union"),"Long external receiver/exhaust trunks and decorative tee pieces remain unmodelled as requested.");
             foreach(bool back in new[]{false,true})foreach(int side in new[]{-1,1})
@@ -241,8 +325,20 @@ public static class FairlieNativeAudit
             RenderDetail(Path.Combine(output,"Review-right.png"),new Vector3(0,1.8f,-2.4f),new Vector3(-14,5,9),7.0f);
             RenderDetail(Path.Combine(output,"Review-bogie.png"),new Vector3(0,.95f,.15f),new Vector3(8,2,3),3.10f);
             RenderDetail(Path.Combine(output,"Review-underside.png"),new Vector3(0,1,-2.4f),new Vector3(-12,-5,-8),7.0f);
+            foreach(bool back in new[]{false,true})foreach(int side in new[]{-1,1})
+            {
+                var p=new Vector3(side*1.0f,1.64f,3.15f);if(back)p=new Vector3(-p.x,p.y,-4.8f-p.z);
+                RenderDetail(Path.Combine(output,"Review-steam-plate-"+(back?"rear-":"front-")+(side<0?"left":"right")+".png"),p,new Vector3(.4f*side,6,.6f*(back?-1:1)),.55f);
+            }
             // Contact failures are retained with rendered geometry, not hidden
             // by reducing the pose sweep or accepting an AABB-only pass.
+            Expect(plates.Where(p=>p.GetComponent<Renderer>().bounds.center.x<0).Max(p=>p.GetComponent<Renderer>().bounds.max.z)>=.34f&&plates.Where(p=>p.GetComponent<Renderer>().bounds.center.x>0).Min(p=>p.GetComponent<Renderer>().bounds.min.z)<=-4.8f-.34f,"Both bunkers extend over their side's native water hatch (to +/-0.35 m beyond cab-relative z 0).");
+            // James: rear buffers far behind the loco and detached.
+            var game=AppDomain.CurrentDomain.GetAssemblies().Single(a=>a.GetName().Name=="Assembly-CSharp");
+            checks+=FairlieRearCouplingAudit.Run(game,mod,Environment.GetEnvironmentVariable("S060_COUPLING_FIXTURE"),Path.Combine(Path.GetDirectoryName(Environment.GetEnvironmentVariable("S060_NATIVE_PREVIEW")),"meyer-lights-native.json"));
+            regressions.AddRange(FairlieRearCouplingAudit.Failures.Distinct());report.maximumRearBufferErrorMetres=FairlieRearCouplingAudit.MaximumHeadError;
+            report.regressions=regressions.Distinct().ToArray();
+            Check(regressions.Count==0,"17 Nov in-game Fairlie repairs: "+string.Join("; ",regressions.Distinct().Take(12)));
             Check(report.triangleContactCases==0,"Moving rods/cylinders clear actual fixed native body at sampled poses; see contacts.txt");
             Check(report.bogieFrameContactCases==0,"Upper bogie frame/spring carriers clear the rotating native wheel crowns; see contacts.txt");
             Check(report.visualIssues.Length==0,"Visual assembly completeness/placement: "+string.Join("; ",report.visualIssues));
@@ -254,7 +350,7 @@ public static class FairlieNativeAudit
         catch(Exception e){report.error=e.ToString();Debug.LogException(e);}
         finally
         {
-            report.checks=checks;File.WriteAllText(Path.Combine(output,"fairlie-model-validation.json"),JsonUtility.ToJson(report,true));
+            report.checks=checks;if(report.regressions.Length==0)report.regressions=regressions.Distinct().ToArray();File.WriteAllText(Path.Combine(output,"fairlie-model-validation.json"),JsonUtility.ToJson(report,true));
             if(model!=null)Call(model,"Dispose");if(clone!=null)Object.DestroyImmediate(clone);foreach(var o in owned)if(o!=null)Object.DestroyImmediate(o);
             EditorApplication.Exit(report.passed?0:1);
         }
@@ -266,6 +362,7 @@ public static class FairlieNativeAudit
         var bounds=new Bounds(data.meshes[0].vertices[0],Vector3.zero);
         foreach(var layer in data.meshes)foreach(var p in layer.vertices)bounds.Encapsulate(p);
         var material=new Material(Shader.Find("Standard")){color=new Color(.08f,.075f,.07f)};material.SetFloat("_Glossiness",.15f);owned.Add(material);
+        var piles=new Dictionary<bool,Bounds>();
         foreach(bool rear in new[]{false,true})foreach(var layer in data.meshes)
         {
             var placement=(Matrix4x4)mod.GetType("RearrangedS060.S060FairlieCab",true).GetMethod("CoalPlacement",All).Invoke(null,new object[]{bounds,rear});
@@ -273,7 +370,13 @@ public static class FairlieNativeAudit
             var go=new GameObject(layer.name+" (local native preview only)");go.transform.SetParent(car,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=material;
             Check((rear?mesh.bounds.min.x>0&&mesh.bounds.max.z< -3.487f:mesh.bounds.max.x<0&&mesh.bounds.min.z> -1.313f)&&mesh.bounds.min.y>2.38f&&mesh.bounds.max.y<3.05f,"Native coal layer remains on its fireman side, outside the cab and between the bunker floor and rim.");
+            Expect(rear?mesh.bounds.min.z>=-4.8f-.321f:mesh.bounds.max.z<=.321f,"Native coal layer stays inside the extended "+(rear?"rear":"front")+" bunker's outer end plate.");
+            if(piles.TryGetValue(rear,out var pile)){pile.Encapsulate(mesh.bounds);piles[rear]=pile;}else piles[rear]=mesh.bounds;
         }
+        // Lower native depletion layers taper, as on the stock S060; the
+        // complete pile must span the extended bunker between its end plates.
+        foreach(var pile in piles)
+            Expect(pile.Value.size.z>=1.45f,"Native coal pile fills the extended "+(pile.Key?"rear":"front")+" bunker (z "+pile.Value.min.z.ToString("F2")+".."+pile.Value.max.z.ToString("F2")+").");
     }
     static string[] VisualAssembly(Transform car,Transform body,Transform rear,MeshFilter nativeDoor)
     {

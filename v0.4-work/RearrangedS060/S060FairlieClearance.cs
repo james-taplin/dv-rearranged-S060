@@ -49,6 +49,58 @@ namespace RearrangedS060
             return result.ToArray();
         }
 
+        // Plate-height relief for each moving chest admission collar. The leg
+        // rides on the power bogie while the running plate is fixed. The
+        // collar's centre is sampled along its actual articulation path every
+        // half degree of yaw (-6..+6); the opening is that path widened by the
+        // relief radius, built from adjacent convex segments with round ends.
+        // The radius covers the collar (r .131 at plate height), clearance and
+        // the +/-1 degree pitch/roll offsets of the sampled contact sweep.
+        internal const float SteamLegRadius=.18f,PlateLow=1.56f,PlateHigh=1.72f,SlotStepDegrees=.5f,SlotYawDegrees=6f;
+        internal sealed class Prism
+        {
+            internal Vector2[] Outline; // convex, car-space (x,z)
+            internal float Low,High;
+        }
+        internal static Prism[] SteamLegSlots(Transform car,IEnumerable<Transform> frames)
+        {
+            var result=new List<Prism>();
+            foreach(var frame in frames)
+            {
+                if(frame==null||frame.parent==null)throw new InvalidOperationException("Fairlie steam-leg sweep requires its native bogie parent.");
+                var parent=frame.parent;var home=parent.localRotation;
+                try
+                {
+                    foreach(int side in new[]{-1,1})
+                    {
+                        var socket=frame.Find("[Fairlie three-axle frame]/Native steam socket "+side)??throw new InvalidOperationException("Native cylinder admission socket missing.");
+                        var path=new List<Vector2>();
+                        int steps=Mathf.RoundToInt(2*SlotYawDegrees/SlotStepDegrees);
+                        for(int k=0;k<=steps;k++)
+                        {parent.localRotation=home*Quaternion.Euler(0,-SlotYawDegrees+k*SlotStepDegrees,0);var p=car.InverseTransformPoint(socket.position);path.Add(new Vector2(p.x,p.z));}
+                        result.AddRange(Slot(path,SteamLegRadius));
+                    }
+                }
+                finally{parent.localRotation=home;}
+            }
+            return result.ToArray();
+        }
+        private static IEnumerable<Prism> Slot(List<Vector2> path,float radius)
+        {
+            Vector2 Normal(int i)
+            {
+                var t=path[Math.Min(i+1,path.Count-1)]-path[Math.Max(i-1,0)];return new Vector2(-t.y,t.x).normalized;
+            }
+            for(int i=0;i+1<path.Count;i++)
+            {
+                Vector2 a=Normal(i)*radius,b=Normal(i+1)*radius;
+                yield return new Prism{Outline=new[]{path[i]+a,path[i+1]+b,path[i+1]-b,path[i]-a},Low=PlateLow,High=PlateHigh};
+            }
+            // Round ends: a 32-gon circumscribing the relief circle.
+            foreach(var c in new[]{path[0],path[path.Count-1]})
+                yield return new Prism{Outline=Enumerable.Range(0,32).Select(k=>c+new Vector2(Mathf.Cos(k*Mathf.PI/16),Mathf.Sin(k*Mathf.PI/16))*(radius/Mathf.Cos(Mathf.PI/32))).ToArray(),Low=PlateLow,High=PlateHigh};
+        }
+
         private struct Vertex
         {
             internal int Original;
@@ -114,7 +166,74 @@ namespace RearrangedS060
                 pending=Clip(pending,axis,box.max[axis],false);
             }
         }
-        internal static Mesh Trim(MeshFilter filter,Transform car,Bounds[] holes)
+        private interface IHole
+        {
+            Bounds Box{get;}
+            bool Intersects(List<Vertex> polygon);
+            IEnumerable<List<Vertex>> Subtract(List<Vertex> polygon);
+        }
+        private sealed class BoxHole:IHole
+        {
+            private readonly Bounds box;internal BoxHole(Bounds box){this.box=box;}
+            public Bounds Box=>box;
+            public bool Intersects(List<Vertex> polygon)=>S060FairlieClearance.Intersects(polygon,box);
+            public IEnumerable<List<Vertex>> Subtract(List<Vertex> polygon)=>S060FairlieClearance.Subtract(polygon,box);
+        }
+        // Convex prism: inside where dot(n,p)<=d for every plane.
+        private sealed class PrismHole:IHole
+        {
+            private readonly (Vector3 n,float d)[] planes;private readonly Bounds box;
+            internal PrismHole(Prism prism)
+            {
+                var o=prism.Outline;var centre=Vector2.zero;foreach(var p in o)centre+=p;centre/=o.Length;
+                var list=new List<(Vector3,float)>{(Vector3.down,-prism.Low),(Vector3.up,prism.High)};
+                for(int i=0;i<o.Length;i++)
+                {
+                    var a=o[i];var b=o[(i+1)%o.Length];var e=b-a;if(e.sqrMagnitude<1e-12f)continue;
+                    var n=new Vector2(-e.y,e.x).normalized;if(Vector2.Dot(n,centre-a)>0)n=-n;
+                    list.Add((new Vector3(n.x,0,n.y),Vector2.Dot(n,a)));
+                }
+                planes=list.ToArray();
+                box=new Bounds(new Vector3(o[0].x,prism.Low,o[0].y),Vector3.zero);
+                foreach(var p in o){box.Encapsulate(new Vector3(p.x,prism.Low,p.y));box.Encapsulate(new Vector3(p.x,prism.High,p.y));}
+            }
+            public Bounds Box=>box;
+            public bool Intersects(List<Vertex> polygon)
+            {
+                var inside=polygon;
+                foreach(var plane in planes){if(inside.Count<3)return false;inside=ClipPlane(inside,plane.n,plane.d,true);}
+                return HasArea(inside);
+            }
+            public IEnumerable<List<Vertex>> Subtract(List<Vertex> polygon)
+            {
+                var pending=polygon;
+                foreach(var plane in planes)
+                {
+                    if(pending.Count<3)yield break;
+                    var outside=ClipPlane(pending,plane.n,plane.d,false);if(HasArea(outside))yield return outside;
+                    pending=ClipPlane(pending,plane.n,plane.d,true);
+                }
+            }
+        }
+        private static List<Vertex> ClipPlane(List<Vertex> polygon,Vector3 n,float d,bool inside)
+        {
+            var output=new List<Vertex>();if(polygon.Count==0)return output;
+            float Side(Vertex v)=>(d-Vector3.Dot(n,v.Position))*(inside?1:-1);
+            var previous=polygon[polygon.Count-1];float a=Side(previous);
+            foreach(var current in polygon)
+            {
+                float b=Side(current);
+                if((a>=0)!=(b>=0))output.Add(Vertex.Between(previous,current,a/(a-b)));
+                if(b>=0)output.Add(current);
+                previous=current;a=b;
+            }
+            return output;
+        }
+        internal static Mesh Trim(MeshFilter filter,Transform car,Bounds[] holes)=>
+            holes==null?null:Trim(filter,car,holes.Select(b=>(IHole)new BoxHole(b)).ToArray()," (Fairlie native cylinder sweep relief)");
+        internal static Mesh TrimPrisms(MeshFilter filter,Transform car,Prism[] holes)=>
+            holes==null?null:Trim(filter,car,holes.Select(p=>(IHole)new PrismHole(p)).ToArray()," (Fairlie curved steam-leg opening)");
+        private static Mesh Trim(MeshFilter filter,Transform car,IHole[] holes,string suffix)
         {
             if(filter==null||filter.sharedMesh==null||holes==null||holes.Length==0)return null;
             var source=filter.sharedMesh;if(!source.isReadable)throw new InvalidOperationException("Readable native shell required for Fairlie cylinder relief: "+filter.name);
@@ -131,7 +250,7 @@ namespace RearrangedS060
                 Normal=hasNormals?normals[id]:Vector3.zero,UV=hasUV?uv[id]:Vector2.zero,UV2=hasUV2?uv2[id]:Vector2.zero,
                 Color=hasColors?colors[id]:Color.white,Tangent=hasTangents?tangents[id]:Vector4.zero});
             var footprint=new Bounds(input[referenced[0]].Position,Vector3.zero);foreach(var p in input.Values)footprint.Encapsulate(p.Position);
-            if(!holes.Any(box=>footprint.Intersects(box)))return null;
+            if(!holes.Any(hole=>footprint.Intersects(hole.Box)))return null;
             var output=new List<Vertex>();var lookup=new Dictionary<int,int>();var triangles=new List<int>[sections.Length];bool changed=false;
             int Add(Vertex vertex)
             {
@@ -145,20 +264,20 @@ namespace RearrangedS060
                 {
                     var a=input[indices[i]];var b=input[indices[i+1]];var c=input[indices[i+2]];
                     var lo=Vector3.Min(a.Position,Vector3.Min(b.Position,c.Position));var hi=Vector3.Max(a.Position,Vector3.Max(b.Position,c.Position));
-                    bool possible=false;foreach(var box in holes)if(MayIntersect(lo,hi,box)){possible=true;break;}
+                    bool possible=false;foreach(var hole in holes)if(MayIntersect(lo,hi,hole.Box)){possible=true;break;}
                     // Most native faces lie nowhere near a cylinder. Preserve
                     // their original indices without polygon/list allocation.
                     if(!possible){result.Add(Add(a));result.Add(Add(b));result.Add(Add(c));continue;}
                     var original=new List<Vertex>{a,b,c};
                     var pieces=new List<List<Vertex>>{original};bool triangleChanged=false;
-                    foreach(var box in holes)
+                    foreach(var hole in holes)
                     {
-                        if(!MayIntersect(lo,hi,box))continue;
+                        if(!MayIntersect(lo,hi,hole.Box))continue;
                         var remaining=new List<List<Vertex>>();
                         foreach(var piece in pieces)
                         {
-                            if(!Intersects(piece,box)){remaining.Add(piece);continue;}
-                            changed=triangleChanged=true;remaining.AddRange(Subtract(piece,box));
+                            if(!MayIntersect(piece,hole.Box)||!hole.Intersects(piece)){remaining.Add(piece);continue;}
+                            changed=triangleChanged=true;remaining.AddRange(hole.Subtract(piece));
                         }
                         pieces=remaining;if(pieces.Count==0)break;
                     }
@@ -171,7 +290,7 @@ namespace RearrangedS060
                 }
             }
             if(!changed)return null;
-            var mesh=new Mesh{name=source.name+" (Fairlie native cylinder sweep relief)",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            var mesh=new Mesh{name=source.name+suffix,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             mesh.vertices=output.Select(p=>p.Original>=0?vertices[p.Original]:toSource.MultiplyPoint3x4(p.Position)).ToArray();
             if(hasNormals)mesh.normals=output.Select(p=>p.Normal).ToArray();
             if(hasUV)mesh.uv=output.Select(p=>p.UV).ToArray();

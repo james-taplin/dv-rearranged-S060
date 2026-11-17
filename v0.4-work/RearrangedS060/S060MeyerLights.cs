@@ -160,7 +160,10 @@ namespace RearrangedS060
             var wrapper = new GameObject("[Meyer native rear buffers]"); added.Add(wrapper); wrapper.transform.SetParent(rearFrame, false);
             // The R2 hook/hose rig now moves farther aft to its pocket. Its
             // buffer heads stay on the existing beam and native stem ends.
-            wrapper.transform.localPosition = followOffset.HasValue ? car.InverseTransformPoint(rig.position) + followOffset.Value - car.InverseTransformPoint(rearFrame.position) : car.InverseTransformPoint(rig.position) - new Vector3(0, 0, MeyerPlan.RearCentre + couplingCorrectionZ);
+            // Fairlie (followOffset): its support has already carried this rig,
+            // as the rear VisualCouplerInit, to the moved coupler anchor. Adding
+            // the offset again put the heads a second 4.8 m behind the beam.
+            wrapper.transform.localPosition = followOffset.HasValue ? car.InverseTransformPoint(rig.position) - car.InverseTransformPoint(rearFrame.position) : car.InverseTransformPoint(rig.position) - new Vector3(0, 0, MeyerPlan.RearCentre + couplingCorrectionZ);
             wrapper.transform.localRotation = Quaternion.Inverse(car.rotation) * rig.rotation;
             foreach (var anchor in anchors)
                 homes.Add(new Home { Part = anchor, Parent = anchor.parent, Position = anchor.localPosition,
