@@ -9,12 +9,20 @@ $output=Join-Path $repo ('build\fairlie-0.4\model-'+[DateTime]::UtcNow.ToString(
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieNativeAudit.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieCarChangerAudit.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
+Copy-Item -LiteralPath (Join-Path $repo 'Meyer\Authoring\NativeCouplingPreview.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
+$env:S060_COUPLING_FIXTURE=Join-Path $repo 'build\qa\meyer-rear-coupling-native.json'
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FairlieNativeFixture.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 $env:FAIRLIE_OUTPUT=$output
 $env:FAIRLIE_RUNTIME=(Resolve-Path -LiteralPath $RuntimePath).Path
 $env:FAIRLIE_STAGE=if($StagePath){(Resolve-Path -LiteralPath $StagePath).Path}else{Join-Path $repo 'build/fairlie-0.4/car-changer-candidate/RearrangedS060'}
 $env:S060_NATIVE_PREVIEW=Join-Path $repo 'build\qa\native-preview.json'
 $env:FAIRLIE_NATIVE_DETAILS=Join-Path $repo 'build\qa\fairlie-native-details.json'
 $env:FAIRLIE_NATIVE_COAL=Join-Path $repo 'build\qa\fairlie-native-coal.json'
+$env:FAIRLIE_NATIVE_GEAR=Join-Path $repo 'build\qa\fairlie-native-gear.json'
+if(-not $CarChangerOnly){
+    & $config.Python -B (Join-Path $PSScriptRoot 'Prepare.NativeGear.py') --game $config.GamePath --output $env:FAIRLIE_NATIVE_GEAR *> (Join-Path $output 'native-gear-extraction.txt')
+    if($LASTEXITCODE -ne 0){throw "Native Fairlie gear extraction failed: $output"}
+}
 if(-not(Test-Path -LiteralPath $env:FAIRLIE_NATIVE_DETAILS) -or -not(Test-Path -LiteralPath $env:FAIRLIE_NATIVE_COAL)){
     & $config.Python -B (Join-Path $PSScriptRoot 'Prepare.VisualFixtures.py') --game $config.GamePath --output $env:FAIRLIE_NATIVE_DETAILS --coal-output $env:FAIRLIE_NATIVE_COAL
     if($LASTEXITCODE -ne 0){throw 'Native Fairlie door fixture extraction failed.'}

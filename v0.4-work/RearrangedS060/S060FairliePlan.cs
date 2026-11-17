@@ -10,7 +10,8 @@ namespace RearrangedS060
         public const float DriverRadius = .712128f, CrankRadius = .33535485f;
         public const float InnerAxle = -1.5476f, OuterAxle = 1.5508f;
         public const float CylinderZ = 3.0f, MainRodLength = 3.117108f;
-        public const float RearBodyEnd = -8.804f, RearCouplerZ = -9.02f;
+        // Exact opposed native front anchor (+4.57), about the retained cab.
+        public const float RearBodyEnd = -8.804f, RearCouplerZ = 2*CabCentre-4.57f;
         // Estimated added dry machinery/shell mass. The rear vessel contains no
         // simulated water or steam; original resource and boiler capacities stay.
         public const float AddedDryMass = 14000f;

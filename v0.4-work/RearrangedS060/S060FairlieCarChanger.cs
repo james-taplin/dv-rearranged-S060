@@ -36,6 +36,12 @@ namespace RearrangedS060
         private object frontLight, rearLight;
         internal MaterialHolder Materials {get;private set;}
         internal Action PresentationChanged;
+        internal static float RearLampShift=>MeyerPlan.BulkheadRear-.13f-.85f-MeyerPlan.NativeRearLampGlassZ;
+        internal static MeshRenderer BodyMaterialSource(Transform body)
+        {
+            bool Far(Transform part){for(var t=part;t!=null&&t!=body;t=t.parent)if(t.name.IndexOf("LOD1",StringComparison.OrdinalIgnoreCase)>=0)return true;return false;}
+            return body.GetComponentsInChildren<MeshRenderer>(true).Where(r=>r.name=="s060_body").OrderByDescending(r=>r.enabled&&r.gameObject.activeInHierarchy).ThenBy(r=>Far(r.transform)).First();
+        }
         internal static Type NativeType(string name) => typeof(ChangeObject).Assembly.GetType("CarChanger.Game."+name,true);
         internal static object Native(string name, params object[] args) => Activator.CreateInstance(NativeType(name),args);
         internal static object Invoke(object owner,string method,params object[] args) => owner.GetType().GetMethod(method,All).Invoke(owner,args);
@@ -85,7 +91,7 @@ namespace RearrangedS060
         internal void Bind(TrainCar car,Transform body)
         {
             this.car=car;
-            source=body.GetComponentsInChildren<Renderer>(true).First(r=>r.name=="s060_body");
+            source=BodyMaterialSource(body);
             Materials=new MaterialHolder(car){Body=source.sharedMaterial,BodyExploded=ExplodedBody(car)};
             exterior=car.PaintExterior;interior=car.PaintInterior;
             if(exterior!=null)exterior.OnThemeChanged+=PaintChanged;
@@ -106,9 +112,9 @@ namespace RearrangedS060
             try
             {
                 prefab=bundle.LoadAsset<GameObject>(PrefabAddress);
-                if(prefab==null||!prefab.activeSelf||prefab.GetComponentsInChildren<MeshFilter>(true).Length!=23||
+                if(prefab==null||!prefab.activeSelf||prefab.GetComponentsInChildren<MeshFilter>(true).Length!=21||
                    prefab.GetComponentsInChildren<Collider>(true).Length!=0||prefab.GetComponentsInChildren<Rigidbody>(true).Length!=0)
-                    throw new InvalidOperationException("Fairlie bodywork must contain only its twenty-three original fixed meshes.");
+                    throw new InvalidOperationException("Fairlie bodywork must contain only its twenty-one original fixed meshes.");
                 if(prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(c=>!(c is UseDefaultMaterial)&&!(c is SwapMaterialOnExplosion)))
                     throw new InvalidOperationException("Unexpected script in decorative Fairlie bodywork.");
                 return prefab;
@@ -127,7 +133,9 @@ namespace RearrangedS060
         }
         internal void FinishBody(S060FairlieModel model)
         {
-            this.model=model;BodyMarkers(model.BodyRoot);model.PaintRefresh=RefreshIfNeeded;Refresh();
+            // Authored fixed meshes already carry DVCC material markers. Native
+            // copies retain the source renderer's complete material-slot array.
+            this.model=model;model.PaintRefresh=RefreshIfNeeded;Refresh();
         }
         private void PaintChanged(TrainCarPaint _) => pending=true;
         private void LateUpdate() => RefreshIfNeeded();
@@ -137,6 +145,7 @@ namespace RearrangedS060
         {
             RemoveExplosion();Materials.Body=source.sharedMaterial;Materials.BodyExploded=ExplodedBody(car);
             NativeType("ComponentProcessor").GetMethod("ProcessComponentsMinimal",All).Invoke(null,new object[]{model.BodyRoot,Materials});
+            model.RefreshNativePaint();
             explosion=(ExplosionModelHandler)NativeType("Components.CarChangerExplosionManager").GetMethod("PrepareExplosionHandler",All).Invoke(null,new object[]{model.BodyRoot,Materials});
             last=source.sharedMaterial;exploded=car.isExploded;pending=false;
             PresentationChanged?.Invoke();
@@ -192,7 +201,7 @@ namespace RearrangedS060
         {
             var parent=new GameObject("[Fairlie CC light templates]");parent.SetActive(false);templates.Add(parent);
             var markers=new GameObject("Rear lamp positions");markers.transform.SetParent(parent.transform,false);
-            float shift=MeyerPlan.BulkheadRear-.13f-.85f-MeyerPlan.NativeRearLampGlassZ;
+            float shift=RearLampShift;
             var rear=car.transform.Find("LocoS060_Headlights/RearSide");
             foreach(var t in body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_lower_left"||t.name=="s060_taillight_lower_right")
                     .Concat(new[]{rear.Find("s060_headlight_glass_R_LO")}))

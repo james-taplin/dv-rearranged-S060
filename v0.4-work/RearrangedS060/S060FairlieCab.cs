@@ -16,9 +16,8 @@ namespace RearrangedS060
     {
         private TrainCar car;
         private S060FairlieCarChanger appearance;
-        private LocoS060440Config config;
-        private GameObject templates,external,inside;
-        private object fittings,cab,coalReceiver,coalModels;
+        private GameObject templates,external;
+        private object coalReceiver,coalModels;
         private IndicatorModelChanger coalIndicator;
         private GameObject rearPickup;
         private ChangeObject coalPosition;
@@ -27,42 +26,12 @@ namespace RearrangedS060
         {
             this.car=car;this.appearance=appearance;
             templates=new GameObject("[Fairlie CC cab templates]");templates.SetActive(false);
-            config=ScriptableObject.CreateInstance<LocoS060440Config>();
-            var normal=car.carLivery.externalInteractablesPrefab.transform;
-            var damaged=car.carLivery.explodedExternalInteractablesPrefab.transform;
-            GameObject Fitting(Transform source,string path,string name) => S060FairlieCarChanger.RenderTemplate(source.Find(path),source.Find(path),templates.transform,name,appearance.Materials,source==damaged);
-            const string dl="Interactables/Doors/DoorL/C_DoorL",dr="Interactables/Doors/DoorR/C_DoorR";
-            const string wl="Interactables/Windows/WindowSlideL/WindowSlideL_pivot/C_WindowSlideL",wr="Interactables/Windows/WindowSlideR/WindowSlideR_pivot/C_WindowSlideR";
-            const string roof="Interactables/Sunroof/Sunroof_pivot/C_Sunroof",hl="Interactables/WaterHatchL/C_WaterHatchL",hr="Interactables/WaterHatchR/C_WaterHatchR";
-            config.DoorLeft=Fitting(normal,dl,"Fairlie native left door");config.DoorRight=Fitting(normal,dr,"Fairlie native right door");
-            config.DoorLeftExploded=Fitting(damaged,dl,"Fairlie damaged left door");config.DoorRightExploded=Fitting(damaged,dr,"Fairlie damaged right door");
-            config.WindowLeft=Fitting(normal,wl,"Fairlie native left window");config.WindowRight=Fitting(normal,wr,"Fairlie native right window");
-            config.WindowLeftExploded=Fitting(damaged,wl,"Fairlie damaged left window");config.WindowRightExploded=Fitting(damaged,wr,"Fairlie damaged right window");
-            config.Sunroof=Fitting(normal,roof,"Fairlie native roof hatch");config.SunroofExploded=Fitting(damaged,roof,"Fairlie damaged roof hatch");
-            config.WaterHatchLeft=Fitting(normal,hl,"Fairlie native left water hatch");config.WaterHatchRight=Fitting(normal,hr,"Fairlie native right water hatch");
-            config.WaterHatchLeftExploded=Fitting(damaged,hl,"Fairlie damaged left water hatch");config.WaterHatchRightExploded=Fitting(damaged,hr,"Fairlie damaged right water hatch");
-            config.HideOriginalDoors=config.HideOriginalWindows=config.HideOriginalSunroof=config.HideOriginalHatches=true;
-            config.WaterAreaCollidersLeft=ColliderTemplate(normal.Find("Interactables/WaterHatchL/WaterRefillTargetL"),templates.transform);
-            config.WaterAreaCollidersRight=ColliderTemplate(normal.Find("Interactables/WaterHatchR/WaterRefillTargetR"),templates.transform);
-            config.InteriorPrefab=InteriorTemplate(car.carLivery.interiorPrefab.transform,"Fairlie retained centre cab");
-            config.InteriorPrefabExploded=InteriorTemplate(car.carLivery.explodedInteriorPrefab.transform,"Fairlie damaged centre cab");
-            appearance.Materials.InteriorExploded=car.carLivery.explodedInteriorPrefab.transform.Find("Static/s060_cab").GetComponent<Renderer>().sharedMaterial;
-            config.HideOriginalInterior=true;
-            fittings=S060FairlieCarChanger.Native("InteractablesChanges.LocoS060440InteractablesChanger",config,appearance.Materials);
-            cab=S060FairlieCarChanger.Native("InteriorChanges.BasicInteriorChanger",config,appearance.Materials,new[]{"Static/s060_cab","Static/s060_cab_extras"});
-            car.ExternalInteractableLoaded+=ApplyExternal;car.InteriorLoaded+=ApplyInterior;
+            // Fairlie retains the standard centre cab and native fitting poses.
+            // Their native renderers already own the correct interior/body/glass
+            // materials, rain windows, joints, paint and explosion lifecycle.
+            car.ExternalInteractableLoaded+=ApplyExternal;
             appearance.PresentationChanged+=Refresh;
-            ApplyExternal(car.loadedExternalInteractables);ApplyInterior(car.loadedInterior);
-        }
-        private GameObject InteriorTemplate(Transform source,string name)
-        {
-            var root=new GameObject(name);root.transform.SetParent(templates.transform,false);
-            foreach(string path in new[]{"Static/s060_cab","Static/s060_cab_extras"})
-            {
-                var part=S060FairlieCarChanger.RenderTemplate(source.Find(path),source,root.transform,path);
-                foreach(var renderer in part.GetComponentsInChildren<MeshRenderer>(true))renderer.gameObject.AddComponent<UseDefaultMaterial>().Material=source==car.carLivery.explodedInteriorPrefab.transform?SourceMaterial.InteriorExploded:SourceMaterial.Interior;
-            }
-            return root;
+            ApplyExternal(car.loadedExternalInteractables);
         }
         internal static GameObject ColliderTemplate(Transform source,Transform parent)
         {
@@ -83,12 +52,6 @@ namespace RearrangedS060
             if(root.GetComponentsInChildren<Collider>(true).Length==0)throw new InvalidOperationException("Empty native resource receiver: "+source.name);
             return root;
         }
-        private void ApplyInterior(GameObject value)
-        {
-            if(disposed||value==null||value==inside)return;RestoreInterior();inside=value;
-            appearance.Materials.Interior=value.transform.Find("Static/s060_cab").GetComponent<Renderer>().sharedMaterial;
-            S060FairlieCarChanger.Invoke(cab,"Apply",value);
-        }
         internal static Matrix4x4 CoalPlacement(Bounds bounds,bool rear)
         {
             var front=Matrix4x4.TRS(new Vector3(-1.14f,2.74f,-.675f),Quaternion.Euler(0,90,0),
@@ -100,7 +63,6 @@ namespace RearrangedS060
             if(disposed||value==null||value==external)return;RestoreExternal();external=value;
             try
             {
-                S060FairlieCarChanger.Invoke(fittings,"Apply",value);
                 var pile=value.transform.Find("Indicators/I_CoalStorage");var coal=value.transform.Find("Interactables/Coal");
                 if(pile==null||coal==null)throw new InvalidOperationException("Native finite S060 coal supply missing.");
                 var points=new List<Vector3>();
@@ -167,20 +129,18 @@ namespace RearrangedS060
             }
             coalIndicator=null;
             S060FairlieCarChanger.Clear(coalPosition);coalPosition=null;
-            if(fittings!=null&&external!=null)S060FairlieCarChanger.UnapplyFittings(fittings,external);external=null;
+            external=null;
         }
-        private void RestoreInterior()
-        {if(cab!=null&&inside!=null)S060FairlieCarChanger.UnapplyFittings(cab,inside);inside=null;}
         internal void Refresh()
         {
-            var ext=external;var room=inside;RestoreExternal();RestoreInterior();ApplyExternal(ext);ApplyInterior(room);
+            var ext=external;RestoreExternal();ApplyExternal(ext);
         }
         public void Dispose()
         {
             if(disposed)return;
-            if(!ReferenceEquals(car,null)){car.ExternalInteractableLoaded-=ApplyExternal;car.InteriorLoaded-=ApplyInterior;}
+            if(!ReferenceEquals(car,null))car.ExternalInteractableLoaded-=ApplyExternal;
             if(appearance!=null)appearance.PresentationChanged-=Refresh;
-            RestoreExternal();RestoreInterior();S060FairlieCarChanger.DestroyOwned(templates);S060FairlieCarChanger.DestroyOwned(config);
+            RestoreExternal();S060FairlieCarChanger.DestroyOwned(templates);
             disposed=true;enabled=false;
         }
         private void OnDestroy(){if(!disposed)Dispose();}

@@ -1,3 +1,5 @@
+Latest staged state (16 November): [combined 0.4.6.1-indev](../docs/INTEGRATION-0.4.6.1.md) explicitly includes XV HTV repair a5a8762 and the validated 0.4.6 Fairlie repairs. The requested commit is already an ancestor; no cherry-pick/new merge commit was needed. Version-aligned core/adapter build cleanly; fresh XV native/DVCC validation passes 41,408 checks / 790 poses. All 121 runtime C# files and six bundles match 0.4.6, retaining its Fairlie evidence with original provenance. Complete ZIP staged only; installed metadata remains 0.3.6-mp. James owns gameplay/live multiplayer testing; installation is separately authorised.
+
 Latest installed state (14 November): [integrated 0.4.5-indev](../docs/INTEGRATION-0.4.5.md) preserves commit 2c1c383 and adds the 0.3.5 optional multiplayer integration with guest boiler-state protection. The integrated DLL passed 19,146 model/native checks across 790 poses. Package and installation verified; James owns gameplay/live multiplayer acceptance. Earlier no-install statements below are historical.
 
 # Saxon XV HTV sketch — 0.4 development

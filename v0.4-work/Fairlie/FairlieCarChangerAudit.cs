@@ -35,12 +35,13 @@ public static class FairlieCarChangerAudit
         var t=Child(root,path);var box=t.gameObject.AddComponent<BoxCollider>();box.size=new Vector3(.4f,.3f,.4f);box.isTrigger=true;
         return t.gameObject.AddComponent(game.GetType("LocoResourceReceiver",true));
     }
-    static GameObject External(Transform host,string name,Material mat)
+    static GameObject External(Transform host,string name,Material mat,Material interior=null,Material glass=null)
     {
         var root=Child(host,name).gameObject;
         var paths=new[]{"Interactables/Doors/DoorL/C_DoorL","Interactables/Doors/DoorR/C_DoorR","Interactables/Windows/WindowSlideL/WindowSlideL_pivot/C_WindowSlideL","Interactables/Windows/WindowSlideR/WindowSlideR_pivot/C_WindowSlideR","Interactables/Sunroof/Sunroof_pivot/C_Sunroof","Interactables/WaterHatchL/C_WaterHatchL","Interactables/WaterHatchR/C_WaterHatchR"};
         var parts=new[]{new[]{"model","s060_ext_door_L"},new[]{"model","s060_ext_door_R"},new[]{"s060_cab_window_frame_L","s060_cab_window_glass_L"},new[]{"s060_cab_window_frame_R","s060_cab_window_glass_R"},new[]{"s060_ext_sunroof","s060_cab_sunroof"},new[]{"model"},new[]{"model"}};
-        for(int i=0;i<paths.Length;i++)foreach(var p in parts[i])Mesh(root.transform,paths[i]+"/"+p,mat);
+        for(int i=0;i<paths.Length;i++)foreach(var p in parts[i])
+        {bool inner=(i<2&&p=="model")||p.Contains("window_frame")||p=="s060_cab_sunroof";Mesh(root.transform,paths[i]+"/"+p,p.Contains("glass")?(glass??mat):inner?(interior??mat):mat);}
         foreach(var path in new[]{paths[2],paths[3]})
         {
             var window=Child(root.transform,path).gameObject.AddComponent(game.GetType("DV.Rain.Window",true));
@@ -94,7 +95,7 @@ public static class FairlieCarChangerAudit
             AppDomain.CurrentDomain.AssemblyResolve+=(s,e)=>{var name=new AssemblyName(e.Name).Name+".dll";foreach(var dir in new[]{managed,Path.Combine(managed,"UnityModManager"),@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\DVCarChanger",@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\DVLangHelper"}){var p=Path.Combine(dir,name);if(File.Exists(p))return Assembly.LoadFrom(p);}return null;};
             Assembly.LoadFrom(Path.Combine(managed,"Assembly-CSharp.dll"));var runtime=Assembly.LoadFrom(Environment.GetEnvironmentVariable("FAIRLIE_RUNTIME"));
             runtime.GetType("RearrangedS060.Main",true).GetProperty("ModPath",All).GetSetMethod(true).Invoke(null,new object[]{Environment.GetEnvironmentVariable("FAIRLIE_STAGE")});
-            Run(runtime,output);passed=true;
+            FairlieNativeAudit.MeasureBody(runtime,output);Run(runtime,output);passed=true;
         }
         catch(Exception e){File.WriteAllText(Path.Combine(output,"car-changer-validation.json"),JsonUtility.ToJson(new Report{passed=false,checks=checks,error=e.ToString()},true));Debug.LogException(e);}
         UnityEditor.EditorApplication.Exit(passed?0:1);
@@ -109,22 +110,31 @@ public static class FairlieCarChangerAudit
         {
             var temp=GameObject.CreatePrimitive(PrimitiveType.Cube);cube=Object.Instantiate(temp.GetComponent<MeshFilter>().sharedMesh);owned.Add(cube);Object.DestroyImmediate(temp);
             var normal=Material("normal native fixture",Color.green);var alternative=Material("repaint fixture",Color.blue);var damaged=Material("damaged fixture",Color.black);
+            var cabinMaterial=Material("native interior atlas",new Color(.6f,.3f,.1f));var glassMaterial=Material("native glass",Color.cyan);
             var car=host.AddComponent(game.GetType("TrainCar",true));var liveryField=car.GetType().GetField("carLivery",All);var livery=ScriptableObject.CreateInstance(liveryField.FieldType);owned.Add(livery);liveryField.SetValue(car,livery);
-            var original=External(host.transform,"normal external prefab",normal);var exploded=External(host.transform,"exploded external prefab",damaged);
-            var room=Interior(host.transform,"normal interior prefab",normal);var damagedRoom=Interior(host.transform,"damaged interior prefab",damaged);
+            var original=External(host.transform,"normal external prefab",normal,cabinMaterial,glassMaterial);var exploded=External(host.transform,"exploded external prefab",damaged,cabinMaterial,glassMaterial);
+            var room=Interior(host.transform,"normal interior prefab",cabinMaterial);var damagedRoom=Interior(host.transform,"damaged interior prefab",damaged);
             Set(livery,"externalInteractablesPrefab",original);Set(livery,"explodedExternalInteractablesPrefab",exploded);Set(livery,"interiorPrefab",room);Set(livery,"explodedInteriorPrefab",damagedRoom);
             var external=Object.Instantiate(original,host.transform);external.name="live external";var inside=Object.Instantiate(room,host.transform);inside.name="live interior";
             Set(car,"loadedExternalInteractables",external);Set(car,"loadedInterior",inside);
             var body=Child(host.transform,"LocoS060_Body");var source=Mesh(body,"s060_body",normal);Lights(host.transform,body,normal);
             var nativeRigidbodies=host.GetComponentsInChildren<Rigidbody>(true);var hinges=external.GetComponentsInChildren<HingeJoint>(true);
+            var nativeCabRenderers=external.GetComponentsInChildren<MeshRenderer>(true).Where(r=>!r.transform.IsChildOf(external.transform.Find("Indicators"))).Concat(inside.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
+            var nativeCabMaterials=nativeCabRenderers.Select(r=>r.sharedMaterials).ToArray();
             var pile=external.transform.Find("Indicators/I_CoalStorage");var pileHome=pile.localPosition;var coal=external.transform.Find("Interactables/Coal");var coalHome=coal.localPosition;
             var indicator=pile.GetComponent(game.GetType("IndicatorModelChanger",true));var originalModels=(GameObject[])indicator.GetType().GetField("indicatorModels",All).GetValue(indicator);
             var explosionType=cc.GetType("CarChanger.Game.Components.CarChangerExplosionManager",true);var manager=host.AddComponent(explosionType);Set(manager,"_explodeParent",Child(host.transform,"[car changer explosion stuff]"));
             appearance=host.AddComponent(mod.GetType("RearrangedS060.S060FairlieCarChanger",true));Call(appearance,"Bind",car,body);
-            model=Activator.CreateInstance(mod.GetType("RearrangedS060.S060FairlieModel",true),true);var root=Child(body,"Fairlie CC body").gameObject;model.GetType().GetField("BodyRoot",All).SetValue(model,root);Call(appearance,"AttachFixed",root.transform);Call(appearance,"FinishBody",model);
-            var renderers=root.GetComponentsInChildren<MeshRenderer>(true);Check(renderers.Length==23&&renderers.All(r=>r.sharedMaterial==normal),"Real CC processor paints all twenty-three fixed meshes.");
+            model=Activator.CreateInstance(mod.GetType("RearrangedS060.S060FairlieModel",true),true);var root=Child(body,"Fairlie CC body").gameObject;model.GetType().GetField("BodyRoot",All).SetValue(model,root);Call(appearance,"AttachFixed",root.transform);
+            var detailSource=Mesh(body,"native material-slot fixture",cabinMaterial);detailSource.sharedMaterials=new[]{cabinMaterial,glassMaterial};
+            var detailCopy=(MeshRenderer)Call(model,"NativePart",root.transform,cube,detailSource);Call(appearance,"FinishBody",model);
+            var renderers=root.GetComponentsInChildren<MeshRenderer>(true).Where(r=>r!=detailCopy).ToArray();Check(renderers.Length==21&&renderers.All(r=>r.sharedMaterial==normal),"Real CC processor paints all twenty-one fixed meshes.");
+            Check(detailCopy.sharedMaterials.SequenceEqual(detailSource.sharedMaterials),"Native copies retain all distinct donor material slots through CC binding.");
             source.sharedMaterial=alternative;Call(appearance,"Refresh");Check(renderers.All(r=>r.sharedMaterial==alternative),"Native CC repaint refresh applies the new live material.");
-            var handler=(Component)appearance.GetType().GetField("explosion",All).GetValue(appearance);Call(handler,"Awake");Call(handler,"HandleExplosionModelChange");Check(renderers.All(r=>r.sharedMaterial==damaged),"Actual native explosion changes all fixed body materials.");Call(handler,"RevertToUnexplodedModel");Check(renderers.All(r=>r.sharedMaterial==alternative),"Actual native recovery retains repaint.");
+            var handler=(Component)appearance.GetType().GetField("explosion",All).GetValue(appearance);Call(handler,"Awake");Call(handler,"HandleExplosionModelChange");Check(renderers.All(r=>r.sharedMaterial==damaged),"Actual native explosion changes all fixed body materials.");
+            Check(detailCopy.sharedMaterials[0]==damaged&&detailCopy.sharedMaterials[1]==glassMaterial,"Native rear copy retains damaged-body forwarding without flattening auxiliary slots.");
+            Call(handler,"RevertToUnexplodedModel");Check(renderers.All(r=>r.sharedMaterial==alternative),"Actual native recovery retains repaint.");
+            Check(detailCopy.sharedMaterials.SequenceEqual(detailSource.sharedMaterials),"Native damage recovery restores the exact donor material slots.");
             cab=host.AddComponent(mod.GetType("RearrangedS060.S060FairlieCab",true));Call(cab,"Bind",car,appearance);
             var models=(GameObject[])indicator.GetType().GetField("indicatorModels",All).GetValue(indicator);
             Check(models.Length==originalModels.Length&&models.All(m=>m.GetComponentsInChildren<MeshFilter>(true).Length==2),"Native indicator stages each contain one front and one rear coal model.");
@@ -142,9 +152,10 @@ public static class FairlieCarChangerAudit
             Check(pickups.Any(p=>p.transform.position.x<0&&p.transform.position.z> -1.313f)&&pickups.Any(p=>p.transform.position.x>0&&p.transform.position.z< -3.487f),"Native shovel targets occupy diagonally opposite fireman sides.");
             Check(!coal.Find("CoalRefillTarget").gameObject.activeSelf,"CC receiver helper retires the original coal refill collider.");
             Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==2,"One native helper provides a coal receiver at each bunker.");
-            foreach(string side in new[]{"L","R"})Check(!external.transform.Find("Interactables/WaterHatch"+side+"/WaterRefillTarget"+side).gameObject.activeSelf,"CC owns the replacement water receiver on "+side);
-            Check(!external.transform.Find("Interactables/Doors/DoorL/C_DoorL/s060_ext_door_L").gameObject.activeSelf,"CC owns replacement native door renderers.");
-            Check(!inside.transform.Find("Static/s060_cab").gameObject.activeSelf&&inside.transform.Find("Live primary fire sentinel")!=null,"Static cabin migration retains live primary fire hierarchy.");
+            foreach(string side in new[]{"L","R"})Check(external.transform.Find("Interactables/WaterHatch"+side+"/WaterRefillTarget"+side).gameObject.activeSelf,"Original native water refill receiver is retained on "+side);
+            Check(external.transform.Find("Interactables/Doors/DoorL/C_DoorL/s060_ext_door_L").gameObject.activeSelf,"Original native door renderers remain visible.");
+            Check(inside.transform.Find("Static/s060_cab").gameObject.activeSelf&&inside.transform.Find("Live primary fire sentinel")!=null,"Original native cabin and primary fire hierarchy remain in place.");
+            Check(nativeCabRenderers.Select((r,i)=>r.gameObject.activeSelf&&r.sharedMaterials.SequenceEqual(nativeCabMaterials[i])).All(x=>x),"Distinct native body/interior/glass material slots and renderer visibility survive Fairlie binding.");
             Check(hinges.All(h=>h!=null&&h.limits.min==-5&&h.limits.max==110),"Original fitting joints and limits remain unchanged.");
             Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Presentation creates no rigidbodies.");
             var nativeHigh=host.transform.Find("LocoS060_Headlights/RearSide/s060_headlight_glass_R_HI");var nativeHighRenderer=nativeHigh.GetComponent<MeshRenderer>();var nativeHighMesh=nativeHigh.GetComponent<MeshFilter>().sharedMesh;
@@ -158,6 +169,7 @@ public static class FairlieCarChangerAudit
             Check(host.GetComponentsInChildren(cc.GetType("CarChanger.Game.Components.AppliedChange",true),true).Length==0,"No independently saved CC arrangement was introduced.");
             // Explicit streaming/repaint calls exercise the same native CC helpers.
             Call(cab,"Refresh");Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==2&&coal.GetComponentsInChildren(game.GetType("ShovelCoalPile",true),true).Length==2,"Repaint/reapply retains exactly two finite pickups and two refill receivers.");
+            Check(nativeCabRenderers.Select((r,i)=>r.gameObject.activeSelf&&r.sharedMaterials.SequenceEqual(nativeCabMaterials[i])).All(x=>x),"Fairlie refresh does not replace or recolour native doors, frames, glass or interior.");
             var next=Object.Instantiate(original,host.transform);Call(cab,"ApplyExternal",next);Check(pile.localPosition==pileHome&&coal.localPosition==coalHome,"Streaming rebind restores the previous external instance.");
             Call(cab,"ApplyExternal",external);Object.DestroyImmediate(next);
             var unloaded=Object.Instantiate(original,host.transform);Call(cab,"ApplyExternal",unloaded);Object.DestroyImmediate(unloaded);
@@ -166,7 +178,7 @@ public static class FairlieCarChangerAudit
             Check(ReferenceEquals(indicator.GetType().GetField("indicatorModels",All).GetValue(indicator),originalModels)&&coal.GetComponentsInChildren(game.GetType("ShovelCoalPile",true),true).Length==1,"Removal restores the original indicator stages and removes the extra shovel target.");
             Check(coal.Find("CoalRefillTarget").gameObject.activeSelf&&inside.transform.Find("Static/s060_cab").gameObject.activeSelf,"Native refill and static cabin restore on removal.");
             Check(external.GetComponentsInChildren<HingeJoint>(true).SequenceEqual(hinges),"Cab removal preserves the exact original joint instances.");
-            Call(appearance,"Dispose");Call(appearance,"Dispose");Check(root.GetComponentsInChildren<MeshRenderer>(true).Length==0,"Repeated removal clears all authored fixed bodywork.");
+            Object.DestroyImmediate(detailCopy.gameObject);Call(appearance,"Dispose");Call(appearance,"Dispose");Check(root.GetComponentsInChildren<MeshRenderer>(true).Length==0,"Repeated removal clears all authored fixed bodywork.");
             Check(upper.All(t=>t.gameObject.activeSelf)&&lower.All(t=>t.localPosition==Vector3.zero),"CC lamp removal restores both LODs' native visibility and transforms.");
             Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Removal preserves physical ownership.");
             File.WriteAllText(Path.Combine(output,"car-changer-validation.json"),JsonUtility.ToJson(new Report{passed=true,checks=checks},true));return checks;

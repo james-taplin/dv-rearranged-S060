@@ -46,7 +46,7 @@ namespace RearrangedS060
             {renderers.Add((r,r.enabled));r.enabled=false;}
             foreach(var r in Parts.Car.GetComponentsInChildren<PoweredWheelRotationViaAnimation>(true)){readers.Add((r,r.enabled));r.enabled=false;}
             model=new S060FairlieModel();
-            var material=Parts.Body.GetComponentsInChildren<MeshRenderer>(true).First(r=>r.name=="s060_body").sharedMaterials;
+            var material=S060FairlieCarChanger.BodyMaterialSource(Parts.Body).sharedMaterials;
             var powered=new List<PoweredWheel>(); Frames=new Transform[2];
             for(int i=0;i<2;i++)
             {
@@ -55,7 +55,7 @@ namespace RearrangedS060
                 var go=Object.Instantiate(donors[i].gameObject,parent);added.Add(go);go.SetActive(false);
                 go.name=rear?"[S060 Fairlie rear]":"[S060 Fairlie front]";var frame=go.transform;Frames[i]=frame;
                 frame.localPosition=Vector3.zero;frame.localRotation=S060FairliePlan.Facing(rear);frame.localScale=Vector3.one;
-                model.RefitEngine(frame,material);
+                model.RefitEngine(frame,material,Parts.Body);
                 foreach(var axle in frame.Cast<Transform>().Where(t=>t.name.StartsWith("[axle]",StringComparison.Ordinal)).OrderBy(t=>t.localPosition.z))
                 {
                     var wheel=axle.Cast<Transform>().Single(w=>w.name.Contains("driver R"));
@@ -136,22 +136,49 @@ namespace RearrangedS060
     [DefaultExecutionOrder(150)]
     internal sealed class S060FairlieServices : MonoBehaviour
     {
-        private sealed class Joint { internal Transform Frame,First,Second,Ball; internal int Side; internal Vector3 Socket; }
+        private sealed class Joint { internal Transform Frame,Chest,Collar,First;internal S060MeyerExhaustPipe.Bend Bend; internal int Side; internal Vector3 Boiler; }
         private S060FairlieModel model;private Transform car;private readonly List<Joint> joints=new List<Joint>();
         internal void Bind(S060FairlieModel model,Transform car,Transform front,Transform rear,Material[] materials)
         {
             this.model=model;this.car=car;
             var root=S060FairlieModel.Group(model.BodyRoot.transform,"[Fairlie compound steam connections]").transform;
-            foreach(int side in new[]{-1,1})model.Tube(root,side<0?"HP to LP receiver trunk":"LP exhaust to working front smokebox",new[]{new Vector3(side*1.48f,1.54f,2.75f),new Vector3(side*1.48f,1.54f,-7.55f)},side<0?.055f:.075f,materials);
+            // James requested the long receiver/exhaust routes be internal and
+            // unmodelled. Their unchanged simulation does not need visual pipes.
             foreach(var frame in new[]{front,rear})foreach(int side in new[]{-1,1})
             {
-                bool back=frame==rear;var joint=new Joint{Frame=frame,Side=side,Socket=new Vector3((back?-side:side)*1.48f,1.54f,back?-7.55f:2.75f)};
+                bool back=frame==rear;var joint=new Joint{Frame=frame,Side=side};
+                joint.Chest=frame.Find("[Fairlie three-axle frame]/Native steam socket "+side)??throw new InvalidOperationException("Native cylinder admission socket missing.");
                 var group=S060FairlieModel.Group(root,"Swivel steam joint " +(back?"rear ":"front ")+side).transform;
-                joint.First=model.Tube(group,"Moving chest leg",new[]{Vector3.zero,Vector3.forward},.055f,materials).transform;
-                joint.Second=model.Tube(group,"Swivel leg",new[]{Vector3.zero,Vector3.forward},.055f,materials).transform;
-                joint.Ball=model.Draw(group,S060MeyerExhaustPipe.JointMesh(.075f),materials,"Spherical steam union").transform;joints.Add(joint);
+                var boiler=model.BoilerSocket(side,back);joint.Boiler=boiler+Vector3.down*.110f;
+                Vector3[] Circle(float down)
+                {
+                    var points=new List<Vector3>();var centre=boiler-Vector3.up*down;
+                    for(int n=0;n<32;n++)foreach(int edge in new[]{n,n+1}){float angle=edge*2*Mathf.PI/32;points.Add(centre+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*.125f);}return points.ToArray();
+                }
+                var reducer=new Mesh{name="Native boiler wall-profile reducer"};
+                S060SteamSleeve.Fit(reducer,model.BoilerSection(side,2.11f,back),model.BoilerSection(side,2.10f,back),Circle(.095f),Circle(.110f));
+                DarkPipeUV(reducer);
+                model.Draw(group,reducer,materials,"Native boiler neck reducer");
+                var collar=S060SteamSleeve.Create(Vector3.zero,.154f,.125f);DarkPipeUV(collar);
+                joint.Collar=model.Draw(group,collar,materials,"Native chest admission collar").transform;
+                joint.Bend=new S060MeyerExhaustPipe.Bend(.125f);joint.First=model.Draw(group,joint.Bend.Mesh,materials,"Moving chest leg").transform;joint.Bend.Part=joint.First;
+                joints.Add(joint);
             }
-            LateUpdate();
+            S060FairlieCarChanger.BodyMarkers(root.gameObject);LateUpdate();
+        }
+        private static void DarkPipeUV(Mesh mesh)
+        {
+            // Fit/Create supply metric UVs, rather than coordinates in the S060
+            // body atlas. Keep their unwrap inside the same measured clean steel
+            // island used by Meyer authoring (2048px; 4px edge padding).
+            // Otherwise the reducer crosses the green cab/tank atlas islands.
+            var uv=mesh.uv;var lo=uv[0];var hi=uv[0];
+            foreach(var p in uv){lo=Vector2.Min(lo,p);hi=Vector2.Max(hi,p);}
+            var span=hi-lo;var centre=(hi+lo)*.5f;
+            float scale=Mathf.Min(122f/Mathf.Max(span.x,.00001f),132f/Mathf.Max(span.y,.00001f))/2048f;
+            var steel=new Vector2(1073f/2048f,1-1775f/2048f);
+            for(int i=0;i<uv.Length;i++)uv[i]=steel+(uv[i]-centre)*scale;
+            mesh.uv=uv;mesh.RecalculateTangents();
         }
         private void LateUpdate()
         {
@@ -159,14 +186,13 @@ namespace RearrangedS060
             foreach(var joint in joints)
             {
                 if(joint.Frame==null)continue;
-                var chest=car.InverseTransformPoint(joint.Frame.TransformPoint(new Vector3(joint.Side*1.075f,1.20f,3.0f)));
-                var elbow=new Vector3(chest.x,1.54f,chest.z);
-                Fit(joint.First,chest,elbow);Fit(joint.Second,elbow,joint.Socket);joint.Ball.localPosition=elbow;
+                var chest=car.InverseTransformPoint(joint.Chest.TransformPoint(Vector3.up*.110f));
+                var up=car.InverseTransformDirection(joint.Chest.up);
+                joint.Collar.localPosition=car.InverseTransformPoint(joint.Chest.position);
+                joint.Collar.localRotation=Quaternion.Inverse(car.rotation)*joint.Chest.rotation*Quaternion.Euler(180,0,0);
+                joint.Bend.Move(chest,joint.Boiler,up,Vector3.up);
             }
-            model.RefreshPaint();
         }
-        private static void Fit(Transform part,Vector3 from,Vector3 to)
-        {var delta=to-from;part.localPosition=from;part.localRotation=Quaternion.FromToRotation(Vector3.forward,delta);part.localScale=new Vector3(1,1,delta.magnitude);}
     }
 }
 #endif

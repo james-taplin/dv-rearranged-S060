@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LocoSim.Implementations;
+using CarChanger.Common;
+using CarChanger.Common.Components;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -16,7 +18,20 @@ namespace RearrangedS060
         private readonly List<(MeshFilter filter, Mesh original)> replaced = new List<(MeshFilter, Mesh)>();
         internal readonly List<Renderer> BrakeRenderers = new List<Renderer>();
         private readonly List<(MeshRenderer renderer, MeshRenderer source)> paint = new List<(MeshRenderer, MeshRenderer)>();
+        private readonly List<(LODGroup group,LOD[] levels,Vector3 point,float size)> lodHomes=new List<(LODGroup,LOD[],Vector3,float)>();
+        private readonly List<Transform> engines=new List<Transform>();
+        private readonly List<(Renderer renderer,bool enabled)> retired=new List<(Renderer,bool)>();
         internal GameObject BodyRoot;
+        private S060BodyPipes nativeBranches;
+        private Transform nativeBody,carRoot;
+        internal Vector3 BoilerSocket(int side,bool rear)
+        {
+            var p=carRoot.InverseTransformPoint(nativeBody.TransformPoint(nativeBranches.BoilerSocket(side)));
+            return rear?S060FairliePlan.RearPoint(p):p;
+        }
+        internal float BoilerSocketRadius(int side)=>nativeBranches.BoilerSocketRadius(side);
+        internal Vector3[] BoilerSection(int side,float y,bool rear)=>nativeBranches.BoilerSection(side,y)
+            .Select(p=>carRoot.InverseTransformPoint(nativeBody.TransformPoint(p))).Select(p=>rear?S060FairliePlan.RearPoint(p):p).ToArray();
         internal Action PaintRefresh;
         internal static GameObject Group(Transform parent, string name)
         { var go = new GameObject(name); go.transform.SetParent(parent, false); return go; }
@@ -26,36 +41,52 @@ namespace RearrangedS060
             var go = Group(parent, name ?? mesh.name); go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = materials; return r;
         }
+        private MeshRenderer NativePart(Transform parent,Mesh mesh,MeshRenderer source)
+        {
+            var copy=Draw(parent,mesh,source.sharedMaterials);paint.Add((copy,source));
+            // Native S060 body-part slot zero uses its body atlas. Keep every
+            // normal slot intact; only retain the existing damaged-body swap.
+            var swap=copy.gameObject.AddComponent<SwapMaterialOnExplosion>();swap.DefaultMaterial=SourceMaterial.BodyExploded;swap.AffectedGameObjects=new[]{copy.gameObject};
+            return copy;
+        }
         internal void RefreshPaint()
-        { if(PaintRefresh!=null){PaintRefresh();return;} foreach (var p in paint) if (p.renderer != null && p.source != null) p.renderer.sharedMaterials = p.source.sharedMaterials; }
+        { if(PaintRefresh!=null)PaintRefresh();else RefreshNativePaint(); }
+        internal void RefreshNativePaint()
+        { foreach(var p in paint)if(p.renderer!=null&&p.source!=null)p.renderer.sharedMaterials=p.source.sharedMaterials; }
         private struct SectionVertex
         {
             internal int Original;
             internal Vector3 Position, Normal;
-            internal Vector2 UV;
+            internal Vector2 UV,UV2;
+            internal Color Color;
             internal Vector4 Tangent;
             internal static SectionVertex Between(SectionVertex a, SectionVertex b, float t) => new SectionVertex
             {
                 Original = -1, Position = Vector3.LerpUnclamped(a.Position,b.Position,t),
                 Normal = Vector3.LerpUnclamped(a.Normal,b.Normal,t), UV = Vector2.LerpUnclamped(a.UV,b.UV,t),
-                Tangent = Vector4.LerpUnclamped(a.Tangent,b.Tangent,t)
+                Tangent = Vector4.LerpUnclamped(a.Tangent,b.Tangent,t),
+                UV2=Vector2.LerpUnclamped(a.UV2,b.UV2,t),Color=UnityEngine.Color.LerpUnclamped(a.Color,b.Color,t)
             };
         }
-        internal static Mesh Section(MeshFilter source, Transform datum, float minimumZ, float minimumY, string name, bool coalPocket=false, bool sourceSpace=false)
+        internal static Mesh Section(MeshFilter source, Transform datum, float minimumZ, float minimumY, string name, bool coalPocket=false, bool sourceSpace=false,float maximumY=1000f)
         {
             var src = source.sharedMesh;
             if (src == null || !src.isReadable) throw new InvalidOperationException("Readable native mesh required: " + source.name);
             var matrix = datum.worldToLocalMatrix * source.transform.localToWorldMatrix;
-            var v = src.vertices.Select(matrix.MultiplyPoint3x4).ToArray();
-            var n = src.normals; var uv = src.uv; var tangent = src.tangents;
+            var v = src.vertices;
+            var n = src.normals; var uv = src.uv; var tangent = src.tangents;var uv2=src.uv2;var colors=src.colors;
             var normal = matrix.inverse.transpose;
-            var inputVertices = v.Select((p,i) => new SectionVertex
+            var cache=new Dictionary<int,SectionVertex>();
+            SectionVertex Vertex(int i)
             {
-                Original=i, Position=p,
+                if(cache.TryGetValue(i,out var cached))return cached;
+                var point=new SectionVertex{Original=i,Position=matrix.MultiplyPoint3x4(v[i]),
                 Normal=n.Length==v.Length ? normal.MultiplyVector(n[i]).normalized : Vector3.up,
                 UV=uv.Length==v.Length ? uv[i] : Vector2.zero,
-                Tangent=tangent.Length==v.Length ? TransformTangent(tangent[i]) : Vector4.zero
-            }).ToArray();
+                UV2=uv2.Length==v.Length?uv2[i]:Vector2.zero,Color=colors.Length==v.Length?colors[i]:Color.white,
+                Tangent=tangent.Length==v.Length ? TransformTangent(tangent[i]) : Vector4.zero};
+                cache.Add(i,point);return point;
+            }
             Vector4 TransformTangent(Vector4 t)
             {var p=matrix.MultiplyVector(new Vector3(t.x,t.y,t.z)).normalized;return new Vector4(p.x,p.y,p.z,t.w);}
             var outputVertices=new List<SectionVertex>();var originals=new Dictionary<int,int>();var tris=new List<int[]>();
@@ -78,22 +109,31 @@ namespace RearrangedS060
                 }
                 return result;
             }
+            var pocketPlanes=new[]{(axis:0,edge:-.86f,above:false),(axis:1,edge:2.35f,above:true),(axis:1,edge:3.30f,above:false),(axis:2,edge:-.05f,above:false),(axis:2,edge:S060FairliePlan.CabFront,above:true)};
+            bool reverse=!sourceSpace&&matrix.determinant<0;
             for (int sub = 0; sub < src.subMeshCount; sub++)
             {
                 var input = src.GetTriangles(sub); var output = new List<int>();
                 for (int i = 0; i < input.Length; i += 3)
                 {
-                    // Clip crossing faces instead of discarding their entire
-                    // triangle: native firebox cladding spans the cab cut.
-                    var polygon=new List<SectionVertex>{inputVertices[input[i]],inputVertices[input[i+1]],inputVertices[input[i+2]]};
+                    var a=Vertex(input[i]);var b=Vertex(input[i+(reverse?2:1)]);var c=Vertex(input[i+(reverse?1:2)]);
+                    var low=Vector3.Min(a.Position,Vector3.Min(b.Position,c.Position));var high=Vector3.Max(a.Position,Vector3.Max(b.Position,c.Position));
+                    if(high.z<minimumZ||high.y<minimumY||low.y>maximumY)continue;
+                    bool pocketOverlap=coalPocket&&low.x<=-.86f&&high.y>=2.35f&&low.y<=3.30f&&low.z<=-.05f&&high.z>=S060FairliePlan.CabFront;
+                    if(low.z>=minimumZ&&low.y>=minimumY&&high.y<=maximumY&&!pocketOverlap)
+                    {output.Add(Add(a));output.Add(Add(b));output.Add(Add(c));continue;}
+                    // Clip only crossing faces. Transform only vertices actually
+                    // referenced by this LMS part, not all unused donor vertices.
+                    var polygon=new List<SectionVertex>{a,b,c};
                     polygon=Clip(Clip(polygon,2,minimumZ),1,minimumY);
+                    if(high.y>maximumY)polygon=Clip(polygon,1,maximumY,false);
                     var pieces=new List<List<SectionVertex>>();
-                    if(coalPocket)
+                    if(pocketOverlap)
                     {
                         // Reserve the fireman's (left) tank beside the cab.
                         // Mirroring this donor puts the rear bunker on the right.
                         // Keep the roof and all material/UV sections intact.
-                        foreach(var plane in new[]{(axis:0,edge:-.86f,above:false),(axis:1,edge:2.35f,above:true),(axis:1,edge:3.30f,above:false),(axis:2,edge:-.05f,above:false),(axis:2,edge:S060FairliePlan.CabFront,above:true)})
+                        foreach(var plane in pocketPlanes)
                         {pieces.Add(Clip(polygon,plane.axis,plane.edge,!plane.above));polygon=Clip(polygon,plane.axis,plane.edge,plane.above);}
                     }
                     else pieces.Add(polygon);
@@ -104,9 +144,12 @@ namespace RearrangedS060
             }
             var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             var outputMatrix=sourceSpace?matrix.inverse:Matrix4x4.identity;
+            var outputNormal=outputMatrix.inverse.transpose;
             mesh.vertices = outputVertices.Select(p=>outputMatrix.MultiplyPoint3x4(p.Position)).ToArray();
-            mesh.normals = outputVertices.Select(p=>outputMatrix.inverse.transpose.MultiplyVector(p.Normal).normalized).ToArray();
+            mesh.normals = outputVertices.Select(p=>outputNormal.MultiplyVector(p.Normal).normalized).ToArray();
             mesh.uv = outputVertices.Select(p=>p.UV).ToArray();
+            if(uv2.Length==v.Length)mesh.uv2=outputVertices.Select(p=>p.UV2).ToArray();
+            if(colors.Length==v.Length)mesh.colors=outputVertices.Select(p=>p.Color).ToArray();
             if(tangent.Length==v.Length)mesh.tangents=outputVertices.Select(p=>{var t=p.Tangent;var d=outputMatrix.MultiplyVector(new Vector3(t.x,t.y,t.z)).normalized;return new Vector4(d.x,d.y,d.z,t.w<0?-1:1);}).ToArray();
             mesh.subMeshCount = tris.Count;
             for (int sub = 0; sub < tris.Count; sub++) mesh.SetTriangles(tris[sub],sub);
@@ -114,6 +157,14 @@ namespace RearrangedS060
         }
         internal void BuildBody(Transform car, Transform body, Action<Transform> attachFixedBody)
         {
+            carRoot=car;nativeBody=body;
+            // These separate LMS pieces belong to the original cab-end frame,
+            // not either of the new articulated S060 front ends.
+            foreach(var r in body.GetComponentsInChildren<Renderer>(true).Where(r=>r.name=="s060_bumper"||r.name=="s060_rear_subframe_left"||r.name=="s060_rear_subframe_right"||r.name=="s060_equalizer_pipe"))
+            {retired.Add((r,r.enabled));r.enabled=false;}
+            // Retain the native boiler neck and its measured open section;
+            // replace only the lower branch with the proven articulated fit.
+            nativeBranches=S060BodyPipes.Apply(body,Vector3.zero,true,false);
             BodyRoot = Group(body,"[Fairlie rigid rear boiler - decorative]"); Objects.Add(BodyRoot);
             var rear = Group(BodyRoot.transform,"Opposed native boiler and tanks").transform;
             rear.localPosition = new Vector3(0,0,2*S060FairliePlan.CabCentre); rear.localRotation = S060FairliePlan.Facing(true);
@@ -129,29 +180,58 @@ namespace RearrangedS060
                 var matrix = car.worldToLocalMatrix * f.transform.localToWorldMatrix;
                 var b = f.sharedMesh.bounds;
                 if (matrix.MultiplyPoint3x4(b.center).z + b.extents.magnitude < S060FairliePlan.CabFront) continue;
-                var copy = Section(f,car,S060FairliePlan.CabFront,1.60f,"Fairlie rear " + f.name,true);
+                float minimumY=f.name=="s060_pilot"?-1000f:1.60f;
+                var copy = Section(f,car,S060FairliePlan.CabFront,minimumY,"Fairlie rear " + f.name,true);
                 if (copy.vertexCount == 0) { Object.DestroyImmediate(copy); continue; }
-                var r=Draw(rear,copy,renderer.sharedMaterials); paint.Add((r,renderer));
+                NativePart(rear,copy,renderer);
+                if(f.name=="s060_body")
+                {
+                    var end=Section(f,car,3.70f,-1000f,"Fairlie rear native buffer support",false,false,1.60f);
+                    if(end.vertexCount==0)Object.DestroyImmediate(end);else NativePart(rear,end,renderer);
+                    var frontEnd=Section(f,car,3.70f,-1000f,"Fairlie front native buffer support",false,false,1.60f);
+                    if(frontEnd.vertexCount==0)Object.DestroyImmediate(frontEnd);else NativePart(BodyRoot.transform,frontEnd,renderer);
+                }
+            }
+            // Native LMS keeps both source LOD roots active. Copies must join
+            // their source LOD levels, rather than rendering both at once.
+            foreach(var group in car.GetComponentsInChildren<LODGroup>(true))
+            {
+                var levels=group.GetLODs();var changed=levels.ToArray();bool found=false;
+                for(int i=0;i<changed.Length;i++)
+                {
+                    var additions=paint.Where(p=>p.renderer.transform.IsChildOf(BodyRoot.transform)&&levels[i].renderers.Contains(p.source)).Select(p=>(Renderer)p.renderer).ToArray();
+                    if(additions.Length==0)continue;changed[i].renderers=levels[i].renderers.Concat(additions).ToArray();found=true;
+                }
+                if(found){lodHomes.Add((group,levels,group.localReferencePoint,group.size));group.SetLODs(changed);group.RecalculateBounds();}
             }
             attachFixedBody(BodyRoot.transform);
             // Remove only fixed underframe and bunker geometry. Do not affect
             // live interior controls, cab windows, coal supply or fire effects.
-            foreach(var f in filters.Where(f => f.name=="s060_body" || f.name.StartsWith("s060_bunker",StringComparison.Ordinal)))
+            foreach(var f in filters.Where(f => f.name=="s060_body" || f.name=="s060_tank_l" || f.name.StartsWith("s060_bunker",StringComparison.Ordinal)))
             {
                 if (!f.sharedMesh.isReadable) throw new InvalidOperationException("Native Fairlie shell is not readable.");
                 var original=f.sharedMesh; var local=car.worldToLocalMatrix*f.transform.localToWorldMatrix;
                 var vertices=original.vertices; var copy=Object.Instantiate(original); copy.name="Fairlie local fixed-frame relief";
-                bool Retired(Vector3 p) => (p.y<1.65f && p.z>-3.45f && p.z<3.85f) || (p.z < S060FairliePlan.CabRear-.005f);
+                bool Retired(Vector3 p) => f.name!="s060_tank_l"&&((p.y<1.65f && p.z>-3.45f && p.z<4.20f) || (p.z < S060FairliePlan.CabRear-.005f));
                 for(int sub=0;sub<original.subMeshCount;sub++)
                 {var t=original.GetTriangles(sub);var output=new List<int>();for(int i=0;i<t.Length;i+=3) if(!Enumerable.Range(0,3).All(k=>Retired(local.MultiplyPoint3x4(vertices[t[i+k]])))){output.Add(t[i]);output.Add(t[i+1]);output.Add(t[i+2]);}copy.SetTriangles(output,sub);}
                 replaced.Add((f,original)); Meshes.Add(copy); f.sharedMesh=copy;
-                if(f.name=="s060_body")
+                if(f.name=="s060_body"||f.name=="s060_tank_l")
                 {
                     // The live front shell needs the same open compartment;
                     // keep its mesh in the native filter's own coordinate space.
                     var cut=Section(f,car,-1000f,-1000f,"Fairlie front fireman coal relief",true,true);
                     Meshes.Add(cut);f.sharedMesh=cut;
                 }
+            }
+            var clearance=S060FairlieClearance.CylinderSweep(car,engines);
+            if(clearance.Length>0)foreach(var filter in body.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var renderer=filter.GetComponent<Renderer>();
+                if(renderer==null||!renderer.enabled||!renderer.gameObject.activeInHierarchy||filter.sharedMesh==null||!filter.sharedMesh.isReadable||filter.name=="s060_buffer_stems")continue;
+                var trimmed=S060FairlieClearance.Trim(filter,car,clearance);if(trimmed==null)continue;
+                if(!replaced.Any(h=>h.filter==filter))replaced.Add((filter,filter.sharedMesh));
+                Meshes.Add(trimmed);filter.sharedMesh=trimmed;
             }
         }
         // Authoring entry point: only original procedural geometry is exported.
@@ -160,8 +240,7 @@ namespace RearrangedS060
             // Rigid plate and end beam; the boiler/tanks above it never yaw.
             Box(root,"Rear running plate",new Vector3(-1.30f,1.62f,-8.72f),new Vector3(1.30f,1.66f,-3.47f),dark);
             Box(root,"Front closed running plate",new Vector3(-1.30f,1.62f,-1.313f),new Vector3(1.30f,1.66f,3.90f),dark);
-            Box(root,"Front rigid beam",new Vector3(-1.20f,.90f,3.82f),new Vector3(1.20f,1.24f,3.98f),dark);
-            Box(root,"Rear end beam",new Vector3(-1.20f,.90f,-8.83f),new Vector3(1.20f,1.24f,-8.67f),dark);
+            // Both end beams/pilots now use the native S060 front-end meshes.
             // One external bunker on each boiler's fireman's side: front left
             // and rear right. Both driver-side tanks retain their native tops.
             foreach(bool rearBunker in new[]{false,true})
@@ -172,9 +251,22 @@ namespace RearrangedS060
                 foreach(float x in new[]{-1.42f,-.89f})Box(bunker,"Coal bunker side",new Vector3(x,2.38f,-1.30f),new Vector3(x+.03f,3.05f,-.05f),dark);
                 foreach(float z in new[]{-1.30f,-.08f})Box(bunker,"Coal bunker end",new Vector3(-1.42f,2.38f,z),new Vector3(-.86f,3.05f,z+.03f),dark);
             }
-            // Enclose the original live firebox bottom after its fixed frame is retired.
-            foreach (int side in new[]{-1,1})
-                Box(root,"Firebox lower cheek " + side,new Vector3(side*.42f-.02f,1.28f,-2.25f),new Vector3(side*.42f+.02f,1.72f,-.45f),dark);
+            // Same stepped exterior enclosure used by the native S060-derived
+            // XV fit. Leave the rear firedoor open, but close side/bottom FX
+            // sightlines above the wheel crowns and inside their inner faces.
+            foreach(int side in new[]{-1,1})
+            {
+                const float back=-1.95f,front=.16f,bottom=1.16f,shoulder=1.60f,top=2.88f,lower=.44f,upper=.74f;
+                var shell=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
+                shell.Quad(new Vector3(side*lower,bottom,back),new Vector3(side*lower,bottom,front),new Vector3(side*lower,shoulder,front),new Vector3(side*lower,shoulder,back),Vector3.right*side);
+                shell.Quad(new Vector3(side*upper,shoulder,back),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,top,front),new Vector3(side*upper,top,back),Vector3.right*side);
+                shell.Quad(new Vector3(side*lower,shoulder,back),new Vector3(side*lower,shoulder,front),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,shoulder,back),Vector3.down);
+                shell.Quad(new Vector3(0,bottom,front),new Vector3(side*lower,bottom,front),new Vector3(side*lower,shoulder,front),new Vector3(0,shoulder,front),Vector3.forward);
+                shell.Quad(new Vector3(0,shoulder,front),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,top,front),new Vector3(0,top,front),Vector3.forward);
+                shell.Quad(new Vector3(0,bottom,back),new Vector3(side*lower,bottom,back),new Vector3(side*lower,bottom,front),new Vector3(0,bottom,front),Vector3.down);
+                shell.Quad(new Vector3(0,top,back),new Vector3(side*upper,top,back),new Vector3(side*upper,top,front),new Vector3(0,top,front),Vector3.up);
+                Draw(root,Finish(shell,"Firebox exterior enclosure "+side),dark);
+            }
             var backhead=Group(root,"Rear backhead - no controls or simulation").transform;
             // This is an original static model, never a clone of the live Fire,
             // controller, ports, particles, controls or ignition components.
@@ -189,8 +281,9 @@ namespace RearrangedS060
                 Tube(backhead,"Blind gauge pipe " + side,new[]{new Vector3(side*.38f,2.64f,-3.38f),new Vector3(side*.38f,2.35f,-3.38f)},.014f,dark);
             }
         }
-        internal void RefitEngine(Transform frame, Material[] bodyMaterials)
+        internal void RefitEngine(Transform frame, Material[] bodyMaterials, Transform nativeBody=null)
         {
+            if(!engines.Contains(frame))engines.Add(frame);
             foreach(var animator in frame.GetComponentsInChildren<Animator>(true)) animator.enabled=false;
             foreach(var reader in frame.GetComponentsInChildren<DV.Simulation.Ports.AnimatorPortReader>(true)) Object.DestroyImmediate(reader);
             var oldAxles=frame.Cast<Transform>().Where(t=>t.name.StartsWith("[axle]",StringComparison.Ordinal)).OrderBy(t=>t.localPosition.z).ToArray();
@@ -198,14 +291,15 @@ namespace RearrangedS060
             var middle=Object.Instantiate(oldAxles[0].gameObject,frame).transform; middle.name="[axle] Fairlie middle";
             var axles=new[]{oldAxles[0],middle,oldAxles[1]};
             for(int i=0;i<3;i++){var p=axles[i].localPosition;p.z=S060FairliePlan.Axles[i];axles[i].localPosition=p;}
-            // Keep cylinders and native fitted effects. Their local datums move
-            // together; old rods/guides/frame are replaced as one mechanism.
+            // Keep existing fitted effects, but retire the donor's primitive
+            // castings/motion. Both ends now alias complete native S060 gear.
             foreach(var t in frame.Cast<Transform>().ToArray())
-                if(!axles.Contains(t) && !(t.name.StartsWith("[Round cylinders",StringComparison.Ordinal)||t.name=="[Native S060 cylinders]"||t.name=="[S060 fitted effects 0.7]"))
+                if(!axles.Contains(t) && t.name!="[S060 fitted effects 0.7]")
                     t.gameObject.SetActive(false);
-            foreach(var t in frame.Cast<Transform>().Where(t=>t.name.StartsWith("[Round cylinders",StringComparison.Ordinal)||t.name=="[Native S060 cylinders]"||t.name=="[S060 fitted effects 0.7]"))
+            foreach(var t in frame.Cast<Transform>().Where(t=>t.name=="[S060 fitted effects 0.7]"))
                 t.localPosition+=Vector3.forward*(S060FairliePlan.CylinderZ-MeyerPlan.CylinderZ);
             var root=Group(frame,"[Fairlie three-axle frame]").transform;
+            var gear=new S060FairlieNativeGear(this,nativeBody);
             var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
             foreach(int side in new[]{-1,1})
             {
@@ -224,23 +318,9 @@ namespace RearrangedS060
                 b.Box(new Vector3(-1.25f,1.22f,z-.045f),new Vector3(1.25f,1.255f,z+.045f));
             foreach(float z in new[]{-2.0f,.70f,2.70f})b.Box(new Vector3(-.58f,1.16f,z-.055f),new Vector3(.58f,1.29f,z+.055f));
             Draw(root,Finish(b,"Fairlie complete power-bogie frame"),bodyMaterials);
-            // Native boiler-height main-rod geometry and three-pin coupling rod.
-            foreach(int side in new[]{-1,1})
-            {
-                var rod=Draw(root,S060RodMesh.Build("Fairlie three-pin coupling rod",S060FairliePlan.Axles.Select(z=>new Vector2(0,z)).ToArray(),.114063f,.0595f),bodyMaterials).transform;
-                rod.name="Coupling rod " + side;
-                var main=Draw(root,S060RodMesh.Build("Fairlie main rod",new[]{Vector2.zero,new Vector2(0,S060FairliePlan.MainRodLength)},.135675f,.065f),bodyMaterials).transform;
-                main.name="Main rod " + side;
-                Box(root,"Crosshead " + side, new Vector3(-.07f,-.065f,-.08f),new Vector3(.07f,.065f,.08f),bodyMaterials);
-                Tube(root,"Piston rod " + side,new[]{Vector3.zero,Vector3.forward},.022f,bodyMaterials);
-                foreach(int edge in new[]{-1,1})Box(root,"Crosshead guide " + side + " " + edge,new Vector3(side*S060OilCupGeometry.MainRodPlaneX-.035f,S060FairliePlan.DriverRadius+edge*.105f-.02f,1.15f),new Vector3(side*S060OilCupGeometry.MainRodPlaneX+.035f,S060FairliePlan.DriverRadius+edge*.105f+.02f,2.02f),bodyMaterials);
-                foreach(float z in S060FairliePlan.Axles)
-                {
-                    var shoe=Box(root,"Fairlie brake shoe " + side + " " + z,new Vector3(side*.76f-.075f,.30f,z+.58f),new Vector3(side*.76f+.075f,.63f,z+.72f),bodyMaterials);
-                    BrakeRenderers.Add(shoe);
-                    Tube(root,"Brake hanger",new[]{new Vector3(side*1.20f,1.24f,z+.60f),new Vector3(side*1.20f,.48f,z+.65f),new Vector3(side*.76f,.48f,z+.65f)},.022f,bodyMaterials);
-                }
-            }
+            gear.Fixed(root);
+            foreach(int side in new[]{-1,1})gear.Moving(root,side);
+            paint.AddRange(gear.Paint);
         }
         internal MeshRenderer Box(Transform parent,string name,Vector3 lo,Vector3 hi,Material[] materials)
         {var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};b.Box(lo,hi);return Draw(parent,Finish(b,name),materials);}
@@ -250,7 +330,10 @@ namespace RearrangedS060
         {var m=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32,vertices=b.V.ToArray(),triangles=b.T.ToArray(),uv=b.UV.ToArray()};m.RecalculateNormals();m.RecalculateBounds();return m;}
         public void Dispose()
         {
+            foreach(var h in lodHomes)if(h.group!=null){h.group.SetLODs(h.levels);h.group.localReferencePoint=h.point;h.group.size=h.size;}lodHomes.Clear();
+            foreach(var h in retired)if(h.renderer!=null)h.renderer.enabled=h.enabled;retired.Clear();engines.Clear();
             foreach(var h in replaced)if(h.filter!=null)h.filter.sharedMesh=h.original;replaced.Clear();
+            nativeBranches?.Dispose();nativeBranches=null;
             foreach(var go in Objects)if(go!=null){go.SetActive(false);if(Application.isPlaying)Object.Destroy(go);else Object.DestroyImmediate(go);}Objects.Clear();
             foreach(var mesh in Meshes)if(mesh!=null)Object.DestroyImmediate(mesh);Meshes.Clear();paint.Clear();PaintRefresh=null;
         }
@@ -284,7 +367,7 @@ namespace RearrangedS060
                 var cross=new Vector3(pin.x,S060FairliePlan.DriverRadius,pin.z+Mathf.Sqrt(S060FairliePlan.MainRodLength*S060FairliePlan.MainRodLength-dy*dy));
                 main[i].localPosition=pin;main[i].localRotation=Quaternion.FromToRotation(Vector3.forward,cross-pin);
                 crossheads[i].localPosition=cross;
-                var piston=pistons[i];var gland=new Vector3(side*S060OilCupGeometry.PistonAxisX,S060FairliePlan.DriverRadius,2.68f);
+                var piston=pistons[i];var gland=new Vector3(side*S060FairlieNativeGear.PistonAxisX,S060FairliePlan.DriverRadius,2.68f);
                 piston.localPosition=new Vector3(gland.x,cross.y,cross.z);piston.localRotation=Quaternion.identity;piston.localScale=new Vector3(1,1,gland.z-cross.z);
             }
         }

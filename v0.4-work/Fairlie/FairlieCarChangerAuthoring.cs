@@ -38,7 +38,7 @@ public static class FairlieCarChangerAuthoring
             var runtime=Assembly.LoadFrom(runtimePath);var type=runtime.GetType("RearrangedS060.S060FairlieModel",true);model=Activator.CreateInstance(type,true);
             source=new GameObject("Source fixed Fairlie geometry");var mat=new Material(Shader.Find("Standard"));
             type.GetMethod("BuildFixedBody",All).Invoke(model,new object[]{source.transform,new[]{mat}});
-            var filters=source.GetComponentsInChildren<MeshFilter>(true);if(filters.Length!=23)throw new Exception("Expected twenty-three original fixed meshes.");
+            var filters=source.GetComponentsInChildren<MeshFilter>(true);if(filters.Length!=21)throw new Exception("Expected twenty-one original fixed meshes.");
             Directory.CreateDirectory(Folder);AssetDatabase.Refresh();
             var placeholder=new Material(Shader.Find("Standard")){name="Fairlie native material placeholder",color=Color.gray};
             string materialPath=Folder+"/NativePlaceholder.mat";if(AssetDatabase.LoadAssetAtPath<Material>(materialPath)!=null)AssetDatabase.DeleteAsset(materialPath);AssetDatabase.CreateAsset(placeholder,materialPath);
@@ -61,7 +61,7 @@ public static class FairlieCarChangerAuthoring
             if(manifest==null)throw new Exception("Fairlie export failed.");
             var pathBundle=Path.Combine(output,"fairlie_bodywork");opened=AssetBundle.LoadFromFile(pathBundle);
             var prefab=opened.LoadAsset<GameObject>("assets/fairliebodywork/fairlie_bodywork.prefab");var loaded=prefab.GetComponentsInChildren<MeshFilter>(true);
-            if(!prefab.activeSelf||loaded.Length!=23||loaded.Where((f,i)=>MeshHash(f.sharedMesh)!=hashes[i]).Any())throw new Exception("Reopened geometry differs.");
+            if(!prefab.activeSelf||loaded.Length!=21||loaded.Where((f,i)=>MeshHash(f.sharedMesh)!=hashes[i]).Any())throw new Exception("Reopened geometry differs.");
             if(opened.LoadAllAssets<Texture>().Length!=0||opened.LoadAllAssets<AudioClip>().Length!=0||opened.LoadAllAssets<Mesh>().Any(m=>!hashes.Contains(MeshHash(m)))||prefab.GetComponentsInChildren<Collider>(true).Length!=0||prefab.GetComponentsInChildren<Rigidbody>(true).Length!=0)throw new Exception("Unexpected bundled native or physical asset.");
             report.passed=report.nativeAssetsExcluded=report.geometryPreserved=true;report.meshes=loaded.Length;report.bundleSha256=Hash(pathBundle);
             File.WriteAllLines(Path.Combine(output,"geometry-hashes.txt"),filters.Select((f,i)=>f.name+" "+hashes[i]));

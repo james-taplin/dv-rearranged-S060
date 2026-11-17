@@ -106,7 +106,10 @@ namespace RearrangedS060
                     }
                     // R2 keeps the beam at the old rear beam, so the stem flanges stay on its face.
                     float flangeTarget = MeyerPlan.RearBeamCentreZ + MeyerPlan.RearBeamDepth / 2 + endShift;
-                    float flangeCorrection = flangeTarget - flangeZ;
+                    // Fairlie now uses the complete opposed native front end.
+                    // Its native rearOffset already seats these flanges; the
+                    // legacy Meyer beam correction would separate the hardware.
+                    float flangeCorrection = followCoupler ? 0 : flangeTarget - flangeZ;
                     for (int i = 0; i < rearVertices.Length; i++) if (rearMask[i]) rearVertices[i].z += flangeCorrection;
                     var rearCopy = UnityEngine.Object.Instantiate(source); rearCopy.name = source.name + " (Meyer articulated rear only)";
                     var rearObject = new GameObject("[Meyer native rear buffer stems]"); owner.added.Add(rearObject); rearObject.layer = filter.gameObject.layer; rearObject.transform.SetParent(rearFrame, false);
