@@ -13,6 +13,12 @@ namespace RearrangedS060
     {
         private TrainCar car;private GameObject external,templates;private ChangeObject placement;private bool disposed;
         private IndicatorModelChanger indicator;private object stages;
+        // Native stages 7..5 lie in the lower bunker, beneath the hopper frame.
+        // Switch on the fraction of visible hopper height each remaining stage
+        // fills (tops 2.65/3.01/3.40/3.77 m over a 2.50 m floor), so a load
+        // reads proportionally: a converted full stock bunker (40%) shows the
+        // 40% stage rather than coal hidden under the frame.
+        internal static readonly float[] SwitchPercentage={.02f,.04f,.06f,.26f,.555f,.855f};
         internal static S060XvHtvBunker Attach(TrainCar car)
         {
             var owner=car.gameObject.AddComponent<S060XvHtvBunker>();owner.car=car;
@@ -45,7 +51,7 @@ namespace RearrangedS060
                         var copy=UnityEngine.Object.Instantiate(source,templates.transform);models.Add(copy);copy.SetActive(true);
                         S060FairlieCarChanger.SetMatrix(copy.transform,pile.worldToLocalMatrix*car.transform.localToWorldMatrix*map*car.transform.worldToLocalMatrix*source.transform.localToWorldMatrix);
                     }
-                    stages=S060FairlieCarChanger.Native("IndicatorModelChangerHelper",indicator,models.ToArray(),indicator.switchPercentage);
+                    stages=S060FairlieCarChanger.Native("IndicatorModelChangerHelper",indicator,models.ToArray(),SwitchPercentage.ToArray());
                 }
                 finally{foreach(var model in models)S060FairlieCarChanger.DestroyOwned(model);}
                 // The indicator root stays native. The native helper owns its

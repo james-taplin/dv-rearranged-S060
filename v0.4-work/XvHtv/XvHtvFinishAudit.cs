@@ -5,7 +5,7 @@ using UnityEngine;
 
 public static class XvHtvFinishAudit
 {
-    public static void Geometry(GameObject template,Transform body,float shift,Action<bool,string> check)
+    public static void Geometry(GameObject template,Transform body,float shift,Action<bool,string> check,Func<float,(float x0,float x1,float z0,float z1)[]> holes=null)
     {
         var native=template.transform.Find("Native S060 fixtures");
         var donors=body.Find("s060_split_body");
@@ -40,14 +40,21 @@ public static class XvHtvFinishAudit
             int rings=(v.Length-2)/sides;check(rings>15&&mesh.normals.Length==v.Length,"HP admission uses a smooth connected sweep");
             Vector3 Centre(int ring){var sum=Vector3.zero;for(int i=0;i<sides;i++)sum+=v[ring*sides+i];return sum/sides;}
             var start=Centre(0);var end=Centre(rings-1);
-            check(Mathf.Abs(Vector3.Distance(v[0],start)-.13f)<.0001f,"Smokebox end has a substantial 260 mm connection");
+            var collarMesh=template.transform.Find("Fixed body/Native fitted smokebox collar "+side).GetComponent<MeshFilter>().sharedMesh;
+            float collarLow=collarMesh.vertices.Where(p=>p.y<collarMesh.bounds.min.y+.0005f).Max(p=>new Vector2(p.x-start.x,p.z-start.z).magnitude);
+            check(Mathf.Abs(Vector3.Distance(v[0],start)-collarLow)<.002f&&collarLow>=.093f&&collarLow<=.1335f,"Admission starts at the reducer's measured native neck radius, with no flare; r="+collarLow.ToString("F4"));
+            var neckSeat=template.transform.Find("Fixed body/Smokebox pipe seat "+side).localPosition;
+            for(int i=0;i<rings&&Centre(i).y>1.62f;i++)
+                check(Mathf.Abs(Centre(i).x-neckSeat.x)<.0005f&&Mathf.Abs(Centre(i).z-neckSeat.z)<.0005f,"Admission leaves the native neck straight down, without lateral shear");
             var middle=Centre(rings/2);check(Mathf.Abs(Vector3.Distance(v[rings/2*sides],middle)-.11f)<.0001f,"Admission tapers gently to the 220 mm main run");
             var hp=template.transform.Find("Fixed body/HP pipe seat "+side).localPosition;
-            check(Vector3.Distance(end,hp)<.009f,"Continuous admission finishes inside the actual native HP casting socket");
+            check(Mathf.Abs(end.y-1.5995f)<.0001f&&Mathf.Abs(end.z-hp.z)<.0005f,"Admission ends in the deck above the HP chest; no visible cylinder-top join");
+            check(Vector3.Dot((end-Centre(rings-2)).normalized,Vector3.up)>.999f,"Admission meets the deck squarely, without a skewed open end");
+            check(template.transform.Find("Fixed body/Native fitted LP chest collar "+side)==null,"LP chest flange/cylinder-top join is removed");
             for(int i=0;i<rings;i++)
             {
                 var centre=Centre(i);
-                if(centre.z>hp.z+.50f&&centre.z<shift+2.85f)
+                if(centre.z>hp.z+.50f&&centre.z<neckSeat.z-.55f)
                     check(Mathf.Abs(Mathf.Abs(centre.x)-1.18f)<.002f&&Mathf.Abs(centre.y-1.43f)<.002f,"Main admission hugs the body beneath the tank");
             }
             var collar=template.transform.Find("Fixed body/Native fitted smokebox collar "+side).GetComponent<MeshFilter>().sharedMesh;
@@ -55,8 +62,9 @@ public static class XvHtvFinishAudit
             foreach(string name in new[]{"Swept HP admission ","Swept LP exhaust "})
             {
                 var pipe=template.transform.Find("Fixed body/"+name+side).GetComponent<MeshFilter>().sharedMesh;
-                var clipped=pipe.vertices.Where(p=>p.y>1.6005f&&p.y<1.6595f&&Mathf.Abs(p.x)<1.2495f&&p.z>-1.313f&&p.z<4.082069f+shift)
-                    .Where(p=>!(p.z>2.98f+shift&&p.z<3.56f+shift&&((Mathf.Abs(p.x)>.30f&&Mathf.Abs(p.x)<.65f)||(Mathf.Abs(p.x)>.70f&&Mathf.Abs(p.x)<1.08f)))).ToArray();
+                var open=holes!=null?holes(shift):new (float x0,float x1,float z0,float z1)[0];
+                var clipped=pipe.vertices.Where(p=>p.y>1.6005f&&p.y<1.6595f&&Mathf.Abs(p.x)<1.2295f&&p.z>-1.313f&&p.z<4.082069f+shift)
+                    .Where(p=>!open.Any(h=>p.x>h.x0&&p.x<h.x1&&p.z>h.z0&&p.z<h.z1)).ToArray();
                 check(clipped.Length==0,"Swept pipe clears solid running plate outside its actual apertures: "+name+side+" contacts="+clipped.Length+(clipped.Length>0?" first="+clipped[0].ToString("F5"):""));
             }
         }

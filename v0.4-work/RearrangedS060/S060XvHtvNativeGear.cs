@@ -12,6 +12,10 @@ namespace RearrangedS060
     {
         internal const float NativeThrow=.33535485f;
         internal const float NativeTreadRadius=.70662403f;
+        // End wheels steer +/-2 deg with 37 mm sideplay. Their fixed crank sits
+        // on the wheel boss, offset only by that sweep at the web's 0.41 m
+        // radius (.037+.41*sin 2deg), not by a separate outboard stub.
+        internal const float EndCrankOffset=.055f;
         private readonly Transform car;
         private readonly Dictionary<string,MeshFilter> sources;
         private readonly Dictionary<string,MeshFilter> parts;
@@ -63,17 +67,17 @@ namespace RearrangedS060
                 {
                     // Keep journal diameter; extend its axial shank through the
                     // outboard coupling/main-rod bearing planes.
-                    float delta=fixedCrank!=null?0:main?.18f:.16f,sx=(b.size.x+delta)/b.size.x;
+                    float delta=fixedCrank!=null?.16f-EndCrankOffset:main?.18f:.16f,sx=(b.size.x+delta)/b.size.x;
                     m=Matrix4x4.TRS(new Vector3(b.min.x*(1-sx),NativeThrow-S060XvHtvPlan.Crank,0),Quaternion.identity,new Vector3(sx,1,1));
                 }
                 else if(b.min.x>1.06f)m=Matrix4x4.Translate(Vector3.right*.18f)*Matrix4x4.Scale(new Vector3(1,crank,crank));
                 else if(b.min.x>.82f&&b.min.y<-.25f)m=Matrix4x4.Scale(new Vector3(1,crank,crank));
                 if(fixedCrank!=null&&b.size.y<1f)
                 {
-                    // Place the crank web outside the wheel's steering sweep,
-                    // keeping its journal across the existing 1.08 m rod plane.
-                    if(b.min.x<.1f)m=Matrix4x4.Scale(new Vector3(1.04f/b.max.x,radial,radial));
-                    else m=Matrix4x4.Translate(Vector3.right*.16f)*m;
+                    // Seat the crank web on the boss just clear of the wheel's
+                    // steering sweep; its journal still crosses the 1.08 m rod plane.
+                    if(b.min.x<.1f)m=Matrix4x4.Scale(new Vector3((.90f+EndCrankOffset)/b.max.x,radial,radial));
+                    else m=Matrix4x4.Translate(Vector3.right*EndCrankOffset)*m;
                 }
                 maps[i]=mirror*phase*m;
             }
@@ -103,7 +107,12 @@ namespace RearrangedS060
             // Fit the valve chest below the running plate while keeping the
             // barrel's HP/LP external proportions. Bore calibration is separate.
             var chest=Matrix4x4.TRS(Vector3.up*.55f,Quaternion.identity,new Vector3(1,.5f,1));
-            Draw(parent,"Native cylinder "+side,Map(source.sharedMesh,j=>matrix.MultiplyPoint3x4(v[j]).y>1.10f?chest*matrix:matrix,"XV HTV native cylinder"),source);
+            // The stock branch-pipe socket ring on the chest top is unused: the
+            // XV passages are internal, so its open port is not drawn.
+            var stock=v.Select(toCar.MultiplyPoint3x4).ToArray();
+            var ids=S060MeyerClearance.Islands(stock,Enumerable.Range(0,source.sharedMesh.subMeshCount).Select(source.sharedMesh.GetTriangles).ToArray(),out var islands);
+            bool Port(int j){var b=islands[ids[j]];return b.min.y>1.46f&&b.min.z>2.95f&&b.max.z<3.35f&&b.size.x>.25f;}
+            Draw(parent,"Native cylinder "+side,Map(source.sharedMesh,j=>matrix.MultiplyPoint3x4(v[j]).y>1.10f?chest*matrix:matrix,"XV HTV native cylinder",include:j=>!Port(j)),source);
             var lip=source.sharedMesh.triangles.Distinct().Select(j=>new{p=toCar.MultiplyPoint3x4(v[j]),j})
                 .Where(q=>Mathf.Abs(q.p.y-1.56729698f)<.00002f&&q.p.z>2.95f&&q.p.z<3.35f).Select(q=>(chest*matrix).MultiplyPoint3x4(v[q.j])).ToArray();
             if(lip.Length<16)throw new InvalidOperationException("Native XV HTV cylinder inlet lip missing.");

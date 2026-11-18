@@ -22,7 +22,6 @@ namespace RearrangedS060
         private S060XvHtvBunker bunker;
         private S060XvHtvPresentation presentation;
         private S060XvHtvSkin skin;
-        private S060XvHtvHatches hatches;
         private readonly S060XvHtvMotion[] motions=new S060XvHtvMotion[2];
         private S060NativeQuartering quartering;
         private S060StockCocks stockCocks;
@@ -47,7 +46,6 @@ namespace RearrangedS060
             model=new S060XvHtvModel();var template=model.Build(Parts.Body,source.sharedMaterial,support.FrontShift);
             appearance=S060CarChangerBodywork.AttachPrefab(Parts.Car,Parts.Body,template,"XV HTV sketch DVCC");
             presentation=S060XvHtvPresentation.Attach(Parts.Car,Parts.Body,support.FrontShift);
-            hatches=S060XvHtvHatches.Attach(Parts.Car,support.FrontShift);
             skin=S060XvHtvSkin.Attach(Parts.Car,appearance.Root,source);
             renderers.AddRange(S060XvHtvFixtures.HideReplaced(Parts.Body));
             Frames=new[]{appearance.Root.Find("Rear HP fixed engine"),appearance.Root.Find("Front LP fixed engine")};
@@ -106,7 +104,6 @@ namespace RearrangedS060
             if(independent!=null&&Attempt(()=>{independent.Release();S060FairlieCarChanger.DestroyOwned(independent);}))independent=null;
             foreach(var e in effects.ToArray())if(Attempt(e.Dispose))effects.Remove(e);
             if(brakeHeat!=null&&originalBrakes!=null){brakeHeat.brakeRenderers=originalBrakes;originalBrakes=null;}
-            if(hatches!=null&&Attempt(()=>{hatches.Dispose();S060FairlieCarChanger.DestroyOwned(hatches);}))hatches=null;
             if(presentation!=null&&Attempt(presentation.Dispose))presentation=null;
             if(appearance!=null&&Attempt(appearance.Dispose))appearance=null;
             if(skin!=null&&Attempt(()=>{skin.Dispose();S060FairlieCarChanger.DestroyOwned(skin);}))skin=null;

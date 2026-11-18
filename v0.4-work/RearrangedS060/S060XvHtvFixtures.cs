@@ -41,9 +41,12 @@ namespace RearrangedS060
             if(root==null)throw new InvalidOperationException("XV HTV requires Loco Mesh Splitter's named S060 LOD0 parts.");
             return root.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f.name,StringComparer.Ordinal);
         }
-        // Keep the cab and front ladders rigid. Extend only the long tank bay,
-        // as the latest S282 section map keeps fittings away from its cuts.
-        internal static float TankZ(float z,float shift)=>z+shift*Mathf.Clamp01((z+1.10f)/3.50f);
+        // Keep the cab, the native water-filler opening and the front ladders
+        // rigid; extend only the tank bay between filler and front. Native
+        // hatch levers own jointed Rigidbodies that cannot follow a moved
+        // parent, so their opening stays at the native datum instead.
+        internal const float FillerClear=.45f,TankBayFront=2.40f;
+        internal static float TankZ(float z,float shift)=>z+shift*Mathf.Clamp01((z-FillerClear)/(TankBayFront-FillerClear));
         internal static void MoveLighting(Transform car,Transform body,float shift,List<(Transform part,Vector3 position)> homes)
         {
             var lights=car.Find("LocoS060_Headlights/FrontSide")??throw new InvalidOperationException("Native front headlight group missing.");
@@ -52,7 +55,8 @@ namespace RearrangedS060
             Move(lights,Vector3.forward*shift);
             foreach(var t in body.GetComponentsInChildren<Transform>(true))
                 if(t.name=="s060_headlight"||t.name=="s060_headlight_bracket")Move(t,Vector3.forward*shift);
-                else if(t.name=="s060_headlight_lower_left"||t.name=="s060_headlight_lower_right"||t.name=="s060_gauge_lubricator_glass")Move(t,Vector3.forward*shift);
+                else if(t.name=="s060_headlight_lower_left"||t.name=="s060_headlight_lower_right")Move(t,Vector3.forward*shift);
+                else if(t.name=="s060_gauge_lubricator_glass")Move(t,Vector3.forward*shift+Vector3.down*.020f);
         }
         internal static S060XvHtvPipes.Neck[] Build(Transform body,Transform root,float shift,List<Mesh> owned)
         {
@@ -70,7 +74,10 @@ namespace RearrangedS060
             foreach(string name in new[]{"s060_front_left_handle","s060_smokebox_bolts","s060_stack","s060_bell"})Copy(name,Front);
             var pump=Part("s060_air_pump");var pumpCentre=ReferencedBounds(pump,car).center;var pumpRotation=Quaternion.Euler(90,0,0);
             Alias(pump,car,parent,p=>new Vector3(-.38f,1.875f,4.092069f+shift-1f)+pumpRotation*((p-pumpCentre)*.70f),owned,"Front horizontal air compressor",false,false,n=>pumpRotation*n);
-            foreach(string name in new[]{"s060_lubricator","s060_air_pipes_1"})Copy(name,p=>p+Vector3.forward*shift);
+            // The lubricator's mounting face (y 1.598) would share the deck
+            // underside; hang it 20 mm lower; its 1.610 m inner face then clears the deck underside too.
+            Copy("s060_lubricator",p=>p+Vector3.forward*shift+Vector3.down*.020f);
+            Copy("s060_air_pipes_1",p=>p+Vector3.forward*shift);
             foreach(string name in new[]{"s060_whistle_l","s060_whistle_r","s060_whistle_bracket","s060_whistle_linkage"})Copy(name,p=>p);
             foreach(string name in new[]{"s060_dynamo_to_headlight","s060_dynamo_to_headlight_ctrl"})Copy(name,p=>new Vector3(p.x,p.y,TankZ(p.z,shift)));
             foreach(string name in new[]{"s060_bumper","s060_pilot"})Copy(name,p=>p+Vector3.forward*(p.z>0?shift:-S060XvHtvPlan.RearExtension));

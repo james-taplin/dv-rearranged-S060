@@ -44,10 +44,19 @@ namespace RearrangedS060
             Tube(fixedBody,"Brake air delivery",new Vector3(.38f,1.87f,end-1.55f),new Vector3(.63f,1.50f,end-2.2f),.022f,12);
             Tube(fixedBody,"Receiver drain",new Vector3(.38f,1.72f,end-.80f),new Vector3(.38f,1.64f,end-.80f),.018f,12);
             Tube(fixedBody,"Compressor steam feed",new Vector3(-.38f,2.12f,end-.68f),new Vector3(-.38f,1.98f,end-.68f),.023f,12);
-            Box(fixedBody,"Extended bunker floor",new Vector3(-1.30f,1.20f,S060XvHtvPlan.NativeBunkerRear-S060XvHtvPlan.RearExtension),new Vector3(1.30f,1.24f,S060XvHtvPlan.BunkerFront));
+            // Inset from the native bunker front face and rear beam sides so no
+            // floor face shares their planes.
+            Box(fixedBody,"Extended bunker floor",new Vector3(-1.26f,1.20f,S060XvHtvPlan.NativeBunkerRear-S060XvHtvPlan.RearExtension),new Vector3(1.26f,1.24f,S060XvHtvPlan.BunkerFront-.01f));
+            // Front frame stretcher behind the buffer beam closes the open
+            // chassis seen beneath the smokebox; the frames run forward to it.
+            float stretcher=S060XvHtvPlan.AxleZ(1,2)+.80f;
+            Box(fixedBody,"Front frame stretcher",new Vector3(-.86f,.52f,stretcher),new Vector3(.86f,S060XvHtvPipes.PlateUnderside-.002f,stretcher+.035f));
             foreach(int side in new[]{-1,1})
             {
-                Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.63f,-3.4f),new Vector3(side*.56f+.014f,1.34f,end-.75f));
+                // Under the cab the retained native body (cut at y 1.21) continues
+                // the frame; stop below it there so no faces coincide.
+                Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.63f,S060XvHtvPlan.CabFront+.07f),new Vector3(side*.56f+.014f,1.34f,stretcher));
+                Box(fixedBody,"Main plate frame under cab "+side,new Vector3(side*.56f-.014f,.63f,-3.4f),new Vector3(side*.56f+.014f,1.20f,S060XvHtvPlan.CabFront+.07f));
             }
             var gear=new S060XvHtvNativeGear(body,Meshes);
             for(int group=0;group<2;group++)BuildEngine(root,group,gear);
@@ -89,11 +98,6 @@ namespace RearrangedS060
                     Box(fixedParts,"Axlebox "+side+" "+axle,new Vector3(side*.52f-.09f,.56f,z-.13f),new Vector3(side*.52f+.09f,.84f,z+.13f));
                     Box(fixedParts,"Leaf spring "+side+" "+axle,new Vector3(side*.56f-.065f,1.50f,z-.39f),new Vector3(side*.56f+.065f,1.58f,z+.39f));
                 }
-                int outer=group==0?0:2;float oz=S060XvHtvPlan.AxleZ(group,outer);
-                // Open frame window clears the stock crank/journal sweep,
-                // including the bounded outer-axle guidance offsets.
-                foreach(float dz in new[]{-.47f,.47f})Box(fixedParts,"Klien Lindner outside frame post "+side,new Vector3(side*.98f-.010f,.48f,oz+dz-.01f),new Vector3(side*.98f+.010f,1.18f,oz+dz+.01f));
-                Box(fixedParts,"Klien Lindner outside frame crown "+side,new Vector3(side*.98f-.010f,1.12f,oz-.48f),new Vector3(side*.98f+.010f,1.18f,oz+.48f));
             }
             for(int axle=0;axle<3;axle++)
             {

@@ -53,14 +53,23 @@ public static class XvHtvExternalAudit
                 {var expected=source[i];expected.z=-3.499817f+(expected.z+3.499817f)*2.5f;check((actual[i]-expected).sqrMagnitude<.00000004f,"Actual helper-owned native coal vertices fit the extended bunker");}
             }
         }
-        foreach(float fill in new[]{0f,.05f,.10f,.22f,.25f,.40f,.50f,.55f,.70f,.85f,1f})
+        // XV stages switch on visible hopper height: native stages 7..5 sit
+        // beneath the hopper frame (tops below 2.40 m), 4..1 fill it.
+        var limits=(float[])Get(probe.Indicator,"switchPercentage");
+        check(limits.SequenceEqual(new[]{.02f,.04f,.06f,.26f,.555f,.855f}),"XV coal stages switch on the visible hopper height they fill");
+        Set(probe.Input,"Value",.40f);
+        var shown=models.Where(m=>m.activeSelf).SelectMany(m=>m.GetComponentsInChildren<MeshFilter>(true)).SelectMany(f=>f.sharedMesh.vertices.Select(v=>probe.Car.InverseTransformPoint(f.transform.TransformPoint(v)))).ToArray();
+        float top=shown.Length==0?0:shown.Max(v=>v.y);
+        check(top>2.85f&&top<3.15f,"A converted full stock load (40%) shows coal about 40% up the visible hopper, not beneath its frame; top="+top.ToString("F3"));
+        foreach(float fill in new[]{0f,.01f,.03f,.05f,.10f,.26f,.40f,.50f,.555f,.70f,.855f,1f})
         {
-            Set(probe.Input,"Value",fill);int index=fill==0?-1:fill<.10f?0:fill<.25f?1:fill<.40f?2:fill<.55f?3:fill<.70f?4:fill<.85f?5:6;
+            Set(probe.Input,"Value",fill);int index=fill==0?-1:limits.Count(l=>fill>=l);
             for(int i=0;i<models.Length;i++)check(models[i].activeSelf==(i==index),"Actual native IndicatorPortReader selects the correct finite coal stage at fill "+fill);
         }
         Set(probe.Capacity,"Value",2500f);Set(probe.Input,"Value",.5f);check(Mathf.Abs((float)Get(probe.Indicator,"NormalizedValue")-.5f)<.0001f,"Native capacity-scaled coal indicator retains finite normalized level");
         Set(probe.Capacity,"Value",5500f);Set(probe.Input,"Value",1f);
     }
+    public static void SetFill(CoalProbe probe,float fill)=>Set(probe.Input,"Value",fill);
     public static MeshFilter[] VisibleCoal(CoalProbe probe)=>((GameObject[])Get(probe.Indicator,"indicatorModels")).Where(s=>s.activeSelf).SelectMany(s=>s.GetComponentsInChildren<MeshFilter>(true)).ToArray();
     public static void ValidateCoalRestored(CoalProbe probe,Action<bool,string> check)
     {
