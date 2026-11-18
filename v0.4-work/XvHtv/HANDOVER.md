@@ -1,4 +1,6 @@
-Latest follow-up (18 November): the native brake-compressor valve and its "AirPump" label now follow the stretched tank front, with the same joint re-anchor as the dynamo valve. Core `9F34E47A…` passes 45,864 checks / 790 poses; the previous repair core `0D5EC9BF…` fails the new check. Committed locally only on the same branch. James owns the in-game check.
+Latest follow-up (18 November): collider and grab check at James's request. The native front-end walk/item surfaces (front steps and their climbing triggers, buffer-beam platform, stack, front fall safety) now move with the front shift. The XV tank walk/item boxes drop to the native 2.80 m top, beneath the hatch lids. Core `BA3270DB…` passes 45,892 checks / 790 poses; the previous core `9F34E47A…` fails the new check. Committed locally only.
+
+Earlier follow-up (18 November): the native brake-compressor valve and its "AirPump" label now follow the stretched tank front, with the same joint re-anchor as the dynamo valve. Core `9F34E47A…` passes 45,864 checks / 790 poses; the previous repair core `0D5EC9BF…` fails the new check. Committed locally only on the same branch. James owns the in-game check.
 
 Previous repair (18 November): in-game repairs from James's testing of installed 0.4.6.2-indev, on branch `codex/xvhtv-fix-20261117` (worktree `development-0.4-xvhtv-fix`, from `1ef590d`). Core `0D5EC9BF…` passes 45,845 checks / 790 poses plus engine and selection checks; the installed `E84DD93F…` core fails the new audit. Committed locally only: not integrated, version-bumped, packaged, installed, pushed or published. James owns gameplay acceptance.
 
@@ -10,7 +12,75 @@ Latest installed state (14 November): [integrated 0.4.5-indev](../docs/INTEGRATI
 
 # Saxon XV HTV sketch — 0.4 development
 
-## Current: brake-compressor valve follows the stretched tank front
+## Current: front colliders and hatch-lid clearance
+
+18 November 2026, same branch, on top of `e558289`. James asked for a check of
+the colliders and grab targets. It was checked against the actual native S060
+colliders, read from `resources.assets` with UnityPy (read-only), and against
+DV's decompiled `GrabberRaycasterDV`, `GrabHandlerHingeJoint` and
+`TrainCarColliders`.
+
+The moved dynamo and compressor valves need no change:
+- Each valve's `collider`, `GrabHandlerHingeJoint`, `ValveHandSnapper` axis and
+  model are children of the jointed `C_` control, so they move with it.
+- The grab handler works from its own transform at each interaction, not a
+  cached pose.
+- The native `[collision]` body box (Train_Big_Collider) already encloses both
+  valves on a stock S060, so that layer does not block grabs. The XV rigid-body
+  proxies are harmless for the same reason.
+- No XV walk/item box covers either valve, and both are within the grab
+  limit's 1.5 m of the front deck.
+- `[items]` (Train_Interior) hits are filtered out of the grab raycast.
+- DV reparents `[walkable]`/`[items]`/`[camera dampening]` under the persistent
+  `car.interior` holder, so the XV extensions found there do not depend on
+  the cab being loaded.
+
+Two real problems were found and fixed in `S060XvHtvSupport`:
+1. **Stale native front surfaces.** Every native walk/item collider lying wholly
+   ahead of the native tank front (car-space min z > 2.85 m) stayed at the
+   stock front, between the XV cylinders and the front engine. These are:
+   - the front step ladders (7)/(8), with their climbing triggers;
+   - `front_platform_F`, the `bumper_F` set and the step treads;
+   - the stack posts, standing 0.7 m above the boiler;
+   - the drilling disablers and the front fall-safety trigger.
+
+   The meshes for all of these move by the front shift, so
+   `MoveFrontSurfaces` now moves the colliders too. It runs before the XV
+   extensions are added, it excludes them, and it is restored by the existing
+   `moved` list. The native cylinder surfaces (from 2.72 m) stay with the
+   retained cylinders. Whole-car mesh colliders and the side fall-safety
+   strips stay.
+2. **Tank walk box over the hatch lids.** The XV walk/item tank boxes reached
+   2.83 m, over the native lid collider (2.822–2.837 m), whereas the native
+   tank surface is 2.80 m. They are now 2.80 m. The rigid-body proxy keeps
+   2.83 m.
+
+Checks: the measured stock surfaces are added to the fixture as inactive roots,
+as in game. The checks cover:
+- the move by exactly the shift;
+- the surfaces that should stay;
+- XV extensions left in place;
+- restore to the stock pose;
+- the 2.80 m and 2.83 m tops.
+
+Candidate: `build/xvhtv/colliders-20261118/runtime/RearrangedS060.dll`, SHA256
+`BA3270DB40438503FBA2B30A14845F26BCDD935EA65C6214AB9598EB4A45A96D`, with zero
+warnings and zero errors. Offline run `build/xvhtv/offline-20261118-094735`
+passes **45,892 checks / 790 poses**. The previous core `9F34E47A…` fails at
+the front ladder collider
+(`build/xvhtv/colliders-20261118/old-core-9F34E47A-model-validation.json`).
+
+Gaps:
+- `GrabberRaycasterDV.sphereCastMask` could not be read from the assets, so
+  whether Train_Walkable blocks grabs is inferred, not measured.
+- The whole-car camera-dampening mesh and the side fall-safety strips still
+  match the stock length.
+- The unlicensed-player walk/teleport blockers (±4.5 m) do not cover the
+  extended front or bunker.
+- Not tested in game: climbing the front steps, standing on the buffer-beam
+  platform, and grabbing the hatches and valves.
+
+## Previous: brake-compressor valve follows the stretched tank front
 
 18 November 2026, same branch and worktree, on top of `c003bd9`. The earlier
 repair found that the native `Interactables/BrakeCompressor` Rotary (stock root

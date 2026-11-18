@@ -420,8 +420,45 @@ public static class XvHtvNativeAudit
         var root=car.transform;var collision=Child(root,"[collision]");collision.gameObject.AddComponent<BoxCollider>();
         var field=car.GetType().GetField("carColliders",All);var colliders=FormatterServices.GetUninitializedObject(field.FieldType);Set(colliders,"collisionRoot",collision);field.SetValue(car,colliders);
         foreach(string path in new[]{"[walkable]","[items]","[camera dampening]"})Child(root,path).gameObject.AddComponent<BoxCollider>();
+        // Measured native S060 front surfaces (resources.assets, car space).
+        // DV keeps [walkable]/[items] inactive until the player is near.
+        var stock=new List<(string path,Vector3 min,Vector3 max,bool trigger,bool moves)>
+        {
+            ("[walkable]/Ladders/Ladder (7)/Collision",new Vector3(1.005f,-.01f,3.918f),new Vector3(1.301f,1.21f,4.088f),false,true),
+            ("[walkable]/Ladders/Ladder (7)/ClimbingTrigger",new Vector3(1.005f,-.01f,4.088f),new Vector3(1.301f,1.21f,4.258f),true,true),
+            ("[walkable]/[old]/Exterior/front_platform_F",new Vector3(-1.3f,.789f,3.482f),new Vector3(1.3f,1.213f,4.002f),false,true),
+            ("[walkable]/[old]/Exterior/Cube (11)",new Vector3(-.235f,2.996f,3.025f),new Vector3(.235f,3.821f,3.375f),false,true),
+            ("[walkable]/FallSafety/[fall safety] front",new Vector3(-2.55f,-.1f,3.533f),new Vector3(2.55f,.1f,4.933f),true,true),
+            ("[walkable]/FallSafety/[fall safety] side",new Vector3(-2.55f,-.1f,-1.246f),new Vector3(-1.15f,.1f,4.025f),true,false),
+            ("[walkable]/[old]/Exterior/cylinder",new Vector3(-1.325f,.387f,2.723f),new Vector3(1.325f,1.507f,3.603f),false,false),
+            ("[walkable]/[old]/Exterior/water_tank (1)",new Vector3(-1.285f,1.378f,.27f),new Vector3(1.285f,2.8f,2.784f),false,false),
+            ("[items]/[old]/Exterior/bumper_F",new Vector3(-1.3f,.789f,3.802f),new Vector3(1.3f,1.213f,4.0f),false,true),
+            ("[items]/[old]/Exterior/cylinder (2)",new Vector3(-.234f,.846f,2.765f),new Vector3(.736f,1.854f,3.487f),false,false),
+        };
+        var stockBoxes=stock.Select(s=>{var t=Child(root,s.path);var c=t.gameObject.AddComponent<BoxCollider>();c.center=(s.min+s.max)/2;c.size=s.max-s.min;c.isTrigger=s.trigger;return (c,s);}).ToArray();
+        foreach(string path in new[]{"[walkable]","[items]"})root.Find(path).gameObject.SetActive(false);
         var type=mod.GetType("RearrangedS060.S060XvHtvSupport",true);var support=type.GetMethod("For",All).Invoke(null,new object[]{car});Set(support,"FrontShift",shift);
         Call(support,"AddCollision");
+        Bounds Box(BoxCollider c){var m=root.worldToLocalMatrix*c.transform.localToWorldMatrix;return new Bounds(m.MultiplyPoint3x4(c.center),c.size);}
+        foreach(var (c,s) in stockBoxes)
+        {
+            var b=Box(c);var expected=(s.min+s.max)/2+(s.moves?Vector3.forward*shift:Vector3.zero);
+            Check((b.center-expected).sqrMagnitude<1e-8f&&(b.size-(s.max-s.min)).sqrMagnitude<1e-8f,(s.moves?"Native front-end surface follows the front shift (no invisible step/ledge between the engines): ":"Native surface outside the stretched front stays in place: ")+s.path);
+        }
+        foreach(string path in new[]{"[walkable]","[items]"})
+        {
+            var plate=root.Find(path).GetComponentsInChildren<BoxCollider>(true).Single(c=>c.name=="Extended running plate");
+            Check(Mathf.Abs(plate.center.z-(4.092069f+shift-.01f+(-1.313f))/2)<1e-4f,"XV extension surfaces are not displaced by the native front-surface move: "+path);
+            foreach(var tank in root.Find(path).GetComponentsInChildren<BoxCollider>(true).Where(c=>c.name.StartsWith("XV HTV side water tank ")))
+                Check(Mathf.Abs(tank.center.y+tank.size.y/2-2.80f)<1e-4f&&tank.center.y+tank.size.y/2<2.822f,"Tank walk/item surface matches the native 2.80 m top, beneath the native hatch lid collider (2.822 m): "+path);
+        }
+        foreach(var tank in collision.GetComponentsInChildren<BoxCollider>(true).Where(c=>c.name.StartsWith("XV HTV side water tank ")))
+            Check(Mathf.Abs(tank.center.y+tank.size.y/2-2.83f)<1e-4f,"Rigid-body tank proxy keeps its 2.83 m top");
+        // Production Restore returns every recorded part to its local pose.
+        var moved=(System.Collections.IList)type.GetField("moved",All).GetValue(support);
+        foreach(var item in moved.Cast<object>().ToArray()){var part=(Transform)item.GetType().GetField("Item1").GetValue(item);part.localPosition=(Vector3)item.GetType().GetField("Item2").GetValue(item);}
+        foreach(var (c,s) in stockBoxes)Check((Box(c).center-(s.min+s.max)/2).sqrMagnitude<1e-8f,"Native front surface returns to its stock pose on restore: "+s.path);
+        foreach(string path in new[]{"[walkable]","[items]"})root.Find(path).gameObject.SetActive(true);
         var boiler=collision.GetComponentsInChildren<BoxCollider>(true).Single(c=>c.name=="XV HTV boiler");
         Check(Mathf.Abs(boiler.center.y-2.406f)<.00001f&&boiler.center.y+boiler.size.y/2<3.18f,"Boiler collision proxy follows the lowered native jacket rather than the former raised barrel");
         foreach(string path in new[]{"[collision]","[walkable]","[items]","[camera dampening]"})
