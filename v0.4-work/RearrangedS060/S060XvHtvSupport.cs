@@ -138,9 +138,12 @@ namespace RearrangedS060
             void Box(Transform parent,string name,Vector3 centre,Vector3 size,int layer)
             {var box=new GameObject(name);box.layer=layer;box.transform.SetParent(parent,false);var c=box.AddComponent<BoxCollider>();c.center=centre;c.size=size;c.sharedMaterial=native.sharedMaterial;}
             float end=4.092069f+FrontShift;
-            void Tanks(Transform parent,int layer)
-            {foreach(int side in new[]{-1,1})Box(parent,"XV HTV side water tank "+side,new Vector3(side*1.014f,2.24f,(-1.31f+2.9158f+FrontShift)/2),new Vector3(.542f,1.18f,4.2258f+FrontShift),layer);}
-            Tanks(go.transform,go.layer);
+            // Walk/item tank tops match the native S060 tank surfaces (2.80 m),
+            // just beneath the native hatch lid colliders (2.822 m), so they
+            // never cover the lids; the rigid-body proxy keeps its 2.83 m top.
+            void Tanks(Transform parent,int layer,float top)
+            {foreach(int side in new[]{-1,1})Box(parent,"XV HTV side water tank "+side,new Vector3(side*1.014f,(1.65f+top)/2,(-1.31f+2.9158f+FrontShift)/2),new Vector3(.542f,top-1.65f,4.2258f+FrontShift),layer);}
+            Tanks(go.transform,go.layer,2.83f);
             void Bunker(Transform parent,int layer)
             {
                 float rear=S060XvHtvPlan.BunkerZ(S060XvHtvPlan.NativeBunkerRear),length=S060XvHtvPlan.BunkerFront-rear,z=(rear+S060XvHtvPlan.BunkerFront)/2;
@@ -155,12 +158,44 @@ namespace RearrangedS060
             {
                 var surface=car.transform.Find(path)??car.interior?.Find(path);if(surface==null)continue;
                 var existing=surface.GetComponentsInChildren<Collider>(true).FirstOrDefault();if(existing==null)continue;
+                // Before adding the extension, whose own front boxes must stay.
+                MoveFrontSurfaces(car.transform,surface,FrontShift,moved);
                 var extension=new GameObject("[XV HTV "+path+" extension]");added.Add(extension);extension.transform.SetParent(surface,false);extension.transform.SetPositionAndRotation(car.transform.position,car.transform.rotation);
                 Box(extension.transform,"Extended running plate",new Vector3(0,1.63f,(end-.01f+S060XvHtvPlan.CabFront)/2),new Vector3(2.50f,.06f,end-.01f-S060XvHtvPlan.CabFront),existing.gameObject.layer);
-                Tanks(extension.transform,existing.gameObject.layer);
+                Tanks(extension.transform,existing.gameObject.layer,NativeTankTop);
                 Bunker(extension.transform,existing.gameObject.layer);
                 Box(extension.transform,"Front ancillary equipment",new Vector3(0,1.875f,end-1.05f),new Vector3(1.22f,.43f,1.25f),existing.gameObject.layer);
             }
+        }
+        internal const float NativeTankTop=2.80f,FrontSurfaceZ=2.85f;
+        // Native front-end walk/item surfaces (front steps and their climbing
+        // triggers, buffer-beam platform, stack, front fall safety) lie wholly
+        // ahead of the native tank front (2.784 m). Their meshes move with the
+        // front shift, so they do too; otherwise they would stand invisibly
+        // between the engines. The native cylinder surfaces start at 2.72 m
+        // and stay with the retained cylinders. Whole-car mesh colliders span
+        // the car and stay.
+        internal static void MoveFrontSurfaces(Transform car,Transform surface,float shift,List<(Transform part,Vector3 position)> moved)
+        {
+            var parts=surface.GetComponentsInChildren<Collider>(true).Where(c=>!(c is MeshCollider)&&!c.GetComponentsInParent<Transform>(true).Any(t=>t.name.StartsWith("[XV HTV",StringComparison.Ordinal))&&CarBounds(c,car).min.z>FrontSurfaceZ).Select(c=>c.transform).Distinct().ToList();
+            foreach(var t in parts.Where(t=>!parts.Any(p=>p!=t&&t.IsChildOf(p))&&!moved.Any(m=>m.part==t)).ToArray())
+            {moved.Add((t,t.localPosition));t.position+=car.TransformVector(Vector3.forward*shift);}
+        }
+        // Car-space bounds from the collider's own shape: the surface roots are
+        // inactive away from the player, where Collider.bounds is empty.
+        internal static Bounds CarBounds(Collider c,Transform car)
+        {
+            Vector3 centre,extent;
+            switch(c)
+            {
+                case BoxCollider b:centre=b.center;extent=b.size/2;break;
+                case SphereCollider s:centre=s.center;extent=Vector3.one*s.radius;break;
+                case CapsuleCollider k:centre=k.center;extent=Vector3.one*k.radius;extent[k.direction]=Mathf.Max(k.radius,k.height/2);break;
+                default:return new Bounds(car.InverseTransformPoint(c.transform.position),Vector3.zero);
+            }
+            var matrix=car.worldToLocalMatrix*c.transform.localToWorldMatrix;var result=new Bounds(matrix.MultiplyPoint3x4(centre),Vector3.zero);
+            for(int i=0;i<8;i++)result.Encapsulate(matrix.MultiplyPoint3x4(centre+Vector3.Scale(extent,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));
+            return result;
         }
         private void Relocate(Bogie b,Vector3 position,Quaternion rotation,Vector3? anchor)
         {

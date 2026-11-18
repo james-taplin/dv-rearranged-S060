@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace RearrangedS060
 {
-    // Relocate the original native emitters, audio holders and dynamo control.
+    // Relocate the original native emitters, audio holders and the dynamo and
+    // brake-compressor controls.
     // Their readers, simulation ports and audio/particle configuration stay native.
     internal sealed class S060XvHtvPresentation : IDisposable
     {
@@ -74,11 +75,38 @@ namespace RearrangedS060
         private void ApplyExternal(GameObject value)
         {
             if(disposed||value==external)return;RestoreExternal();if(value==null)return;external=value;
-            Move(value.transform.Find("Interactables/Dynamo"),front,externalHomes);
-            Move(value.transform.Find("LocoS060_ExternalInteractables_Labels/Dynamo"),front,externalHomes);
+            // The brake-compressor valve sits on the native air pipes at the
+            // tank front; both now follow the front shift, as the dynamo does.
+            foreach(string control in Controls)
+            {
+                Move(value.transform.Find("Interactables/"+control),front,externalHomes);
+                Reanchor(value.transform.Find("Interactables/"+control));
+            }
+            foreach(string label in new[]{"Dynamo","AirPump"})Move(value.transform.Find("LocoS060_ExternalInteractables_Labels/"+label),front,externalHomes);
+        }
+        internal static readonly string[] Controls={"Dynamo","BrakeCompressor"};
+        // An initialized native Rotary/Lever owns a Rigidbody whose HingeJoint
+        // was anchored at its stock pose; moving its parent alone leaves the
+        // joint pulling the valve back there. Re-run the control's own
+        // ResetParent (connected body), then reassign the joint's unchanged
+        // anchor: with the native auto-configured connected anchor, Unity then
+        // recomputes it at the current pose. Reassigning the same connected
+        // body alone is a no-op (measured in Unity 2019.4). Uninitialized
+        // controls create their joint later from the moved pose.
+        internal static void Reanchor(Transform part)
+        {
+            if(part==null)return;
+            UnityEngine.Physics.SyncTransforms();
+            foreach(var control in part.GetComponentsInChildren<DV.CabControls.ControlImplBase>(true))control.ResetParent(false);
+            foreach(var joint in part.GetComponentsInChildren<HingeJoint>(true))if(joint.autoConfigureConnectedAnchor)joint.anchor=joint.anchor;
         }
         private void BeforeExternalUnload(GameObject value){if(value==external)RestoreExternal();}
-        private void RestoreExternal(){foreach(var home in externalHomes)home.Restore();externalHomes.Clear();external=null;}
+        private void RestoreExternal()
+        {
+            foreach(var home in externalHomes)home.Restore();
+            if(external!=null)foreach(string control in Controls)Reanchor(external.transform.Find("Interactables/"+control));
+            externalHomes.Clear();external=null;
+        }
         public void Dispose()
         {
             if(disposed)return;disposed=true;

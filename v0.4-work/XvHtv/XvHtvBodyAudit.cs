@@ -23,10 +23,10 @@ public static class XvHtvBodyAudit
         internal readonly List<Mesh> meshes=new List<Mesh>();public int Checks;
         public int Restore()
         {
-            if(owner==null)return 0;Call(owner,"Dispose");Object.DestroyImmediate((Object)owner);owner=null;int restored=0;
+            if(homes.Count==0)return 0;int restored=0;
             foreach(var h in homes)
             {Check(h.root.localPosition==h.position&&h.root.localRotation==h.rotation&&h.root.localScale==h.scale,"Native hatch assembly TRS restores exactly",ref restored);Check(h.controller!=null&&h.controller.transform.parent==h.root,"Native hatch controller identity survives resize and restoration",ref restored);}
-            return restored;
+            homes.Clear();return restored;
         }
         public void Dispose(){Restore();foreach(var mesh in meshes)if(mesh!=null)Object.DestroyImmediate(mesh);meshes.Clear();}
     }
@@ -48,22 +48,18 @@ public static class XvHtvBodyAudit
             model.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;model.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
             lease.homes.Add((root,root.localPosition,root.localRotation,root.localScale,controller));
         }
-        lease.owner=mod.GetType("RearrangedS060.S060XvHtvHatches",true).GetMethod("Attach",All).Invoke(null,new object[]{car,shift});
-        var map=Matrix4x4.TRS(Vector3.forward*(shift*1.10f/3.50f),Quaternion.identity,new Vector3(1,1,1+shift/3.50f));
+        // 18 Nov: native hatch levers carry jointed Rigidbodies in game, so a
+        // moved/scaled parent leaves the lid at its stock pose. The tank keeps
+        // the filler opening at the native datum instead; nothing moves them.
+        Check(mod.GetType("RearrangedS060.S060XvHtvHatches")==null,"No production owner relocates or scales the jointed native hatch levers",ref lease.Checks);
+        var tankZ=mod.GetType("RearrangedS060.S060XvHtvFixtures",true).GetMethod("TankZ",All);
         foreach(var h in lease.homes)
         {
-            var control=h.controller.transform;var model=control.Find("model");var mesh=model.GetComponent<MeshFilter>().sharedMesh;
-            Check(Mathf.Abs(h.root.localScale.z-(1+shift/3.5f))<.0001f,"Native complete hatch, refill and blocker assembly stretches with its tank opening",ref lease.Checks);
-            foreach(float angle in new[]{0f,45f,80f})
-            {
-                control.localRotation=Quaternion.AngleAxis(angle,Vector3.forward);
-                var old=Matrix4x4.TRS(h.position,h.rotation,h.scale)*Matrix4x4.Rotate(control.localRotation);
-                foreach(var vertex in mesh.vertices)
-                {var actual=car.transform.InverseTransformPoint(model.TransformPoint(vertex));var expected=map.MultiplyPoint3x4(old.MultiplyPoint3x4(vertex));Check((actual-expected).sqrMagnitude<.00000002f,"Native lid geometry follows the same opening map in closed and open hinge poses",ref lease.Checks);}
-                Check(h.controller.transform==control&&h.controller.GetType()==leverType,"Native controller remains the lid owner through opening poses",ref lease.Checks);
-            }
-            control.localRotation=Quaternion.identity;
-            var target=h.root.Find("WaterRefillTarget"+h.root.name.Last());Check(target.GetComponent<BoxCollider>()!=null&&target.IsChildOf(h.root),"Refill target stays in the resized native assembly",ref lease.Checks);
+            var model=h.controller.transform.Find("model");var mesh=model.GetComponent<MeshFilter>().sharedMesh;
+            var lid=mesh.vertices.Select(v=>car.transform.InverseTransformPoint(model.TransformPoint(v))).ToArray();
+            float lo=lid.Min(v=>v.z)-.12f,hi=lid.Max(v=>v.z)+.12f;
+            foreach(float z in Enumerable.Range(0,41).Select(i=>Mathf.Lerp(lo,hi,i/40f)))
+                Check(Mathf.Abs((float)tankZ.Invoke(null,new object[]{z,shift})-z)<.00001f,"Tank filler opening and its rim stay at the native hatch lid datum: "+h.root.name+" z="+z,ref lease.Checks);
         }
         return lease;
     }
@@ -77,11 +73,14 @@ public static class XvHtvBodyAudit
         Check(native.Cast<Transform>().Count(t=>t.name.StartsWith("s060_boiler_jacket_2"))>=4,"Long boiler uses clean native extension panels at near-stock texture density",ref checks);
         Check(!template.GetComponentsInChildren<Transform>(true).Any(t=>t.name.StartsWith("Oil shelf")||t.name.StartsWith("Oil seat")),"Obsolete fixed oil shelves, stays and seats are absent",ref checks);
         var enclosure=template.transform.Find("Fixed body/Enclosed native firebox and ashpan").GetComponent<MeshFilter>().sharedMesh;
+        var cab=template.transform.Find("Retained S060 cab and bunker").GetComponent<MeshFilter>().sharedMesh;
+        Check(enclosure.vertices.Where(v=>v.y>1.601f).Min(v=>v.z)>=-1.2405f&&enclosure.vertices.Where(v=>v.z< -1.2405f).All(v=>Mathf.Abs(Mathf.Abs(v.x)-.533f)>.02f),"Enclosure stops at the cab front instead of duplicating the retained native ashpan and in-cab casing",ref checks);
         var data=JsonUtility.FromJson<Data>(File.ReadAllText(Environment.GetEnvironmentVariable("XVHTV_PRESENTATION")));
         foreach(var e in data.meshes.Where(m=>m.path=="LocoS060_Interior/Indicators/I_FireboxCoal/s060_firebox"||m.path.Contains("/firebox_coal_pivot/")))
             foreach(var point in e.vertices)
                 foreach(var direction in new[]{Vector3.right,Vector3.left,Vector3.forward,Vector3.down})
-                {var ray=new Ray(point+direction*3,-direction);Check(HitsBefore(enclosure,ray,3-.0001f),"Exterior enclosure blocks side/front/underbody sightlines to actual native firebox and coal geometry",ref checks);}
+                {if(point.z<=-1.24f&&point.y>1.66f)continue; // inside the cab: visible through its native openings
+                var ray=new Ray(point+direction*3,-direction);Check(HitsBefore(enclosure,ray,3-.0001f)||point.z<=-1.24f&&HitsBefore(cab,ray,3-.0001f),"Exterior enclosure (or, behind the cab front, the retained native cab/ashpan) blocks side/front/underbody sightlines to actual native firebox and coal geometry: "+point.ToString("F3")+" from "+direction,ref checks);}
         Check(!HitsBefore(enclosure,new Ray(new Vector3(0,1.9f,-4),Vector3.forward),2.4f),"Rear native firedoor sightline remains open",ref checks);
         return checks;
     }

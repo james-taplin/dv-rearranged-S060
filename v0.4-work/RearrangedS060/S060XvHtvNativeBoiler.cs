@@ -82,20 +82,25 @@ namespace RearrangedS060
 
         internal static void EncloseFirebox(Transform parent,Material surface,List<Mesh> owned)
         {
-            // The actual native interior extends to z+.038 and y1.22. Keep its
+            // The actual native interior extends to z+.038 and y1.22. Behind the
+            // cab front (z -1.24) the retained native cab/ashpan and interior
+            // casing already enclose it; overlapping them fought in depth. Only
+            // the lower ashpan runs back under the cab, 27 mm outboard of the
+            // native ashpan sides (x .533) so no face shares their plane. Keep its
             // rear firedoor open; close every exterior sightline with a stepped
             // lower ashpan safely inside the wheel faces and upper cladding.
-            const float back=-1.95f,front=.16f,bottom=1.16f,shoulder=1.60f,top=2.88f,lower=.54f,upper=.54f;
+            const float back=-1.24f,floorBack=-1.95f,front=.16f,bottom=1.16f,shoulder=1.60f,top=2.88f,lower=.56f,upper=.54f;
             var b=new S060MeyerBodywork.Builder();
             foreach(int side in new[]{-1,1})
             {
-                b.Quad(new Vector3(side*lower,bottom,back),new Vector3(side*lower,bottom,front),new Vector3(side*lower,shoulder,front),new Vector3(side*lower,shoulder,back),Vector3.right*side);
+                b.Quad(new Vector3(side*lower,bottom,floorBack),new Vector3(side*lower,bottom,front),new Vector3(side*lower,shoulder,front),new Vector3(side*lower,shoulder,floorBack),Vector3.right*side);
                 b.Quad(new Vector3(side*upper,shoulder,back),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,top,front),new Vector3(side*upper,top,back),Vector3.right*side);
-                b.Quad(new Vector3(side*lower,shoulder,back),new Vector3(side*lower,shoulder,front),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,shoulder,back),Vector3.down);
+                // The 20 mm step between lower and upper walls lies in the deck's
+                // underside plane; the deck itself closes it.
             }
             b.Quad(new Vector3(-lower,bottom,front),new Vector3(lower,bottom,front),new Vector3(lower,shoulder,front),new Vector3(-lower,shoulder,front),Vector3.forward);
             b.Quad(new Vector3(-upper,shoulder,front),new Vector3(upper,shoulder,front),new Vector3(upper,top,front),new Vector3(-upper,top,front),Vector3.forward);
-            b.Quad(new Vector3(-lower,bottom,back),new Vector3(lower,bottom,back),new Vector3(lower,bottom,front),new Vector3(-lower,bottom,front),Vector3.down);
+            b.Quad(new Vector3(-lower,bottom,floorBack),new Vector3(lower,bottom,floorBack),new Vector3(lower,bottom,front),new Vector3(-lower,bottom,front),Vector3.down);
             b.Quad(new Vector3(-upper,top,back),new Vector3(upper,top,back),new Vector3(upper,top,front),new Vector3(-upper,top,front),Vector3.up);
             var mesh=new Mesh{name="XV HTV exterior firebox enclosure"};mesh.SetVertices(b.V);mesh.SetTriangles(b.T,0);mesh.uv=Enumerable.Repeat(new Vector2(.6868f,.8948f),b.V.Count).ToArray();mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);
             var part=S060XvHtvModel.Group(parent,"Enclosed native firebox and ashpan");part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;part.gameObject.AddComponent<MeshRenderer>().sharedMaterial=surface;

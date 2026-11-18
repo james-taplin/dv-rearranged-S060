@@ -1,3 +1,9 @@
+Latest follow-up (18 November): collider and grab check at James's request. The native front-end walk/item surfaces (front steps and their climbing triggers, buffer-beam platform, stack, front fall safety) now move with the front shift. The XV tank walk/item boxes drop to the native 2.80 m top, beneath the hatch lids. Core `BA3270DB…` passes 45,892 checks / 790 poses; the previous core `9F34E47A…` fails the new check. Committed locally only.
+
+Earlier follow-up (18 November): the native brake-compressor valve and its "AirPump" label now follow the stretched tank front, with the same joint re-anchor as the dynamo valve. Core `9F34E47A…` passes 45,864 checks / 790 poses; the previous repair core `0D5EC9BF…` fails the new check. Committed locally only on the same branch. James owns the in-game check.
+
+Previous repair (18 November): in-game repairs from James's testing of installed 0.4.6.2-indev, on branch `codex/xvhtv-fix-20261117` (worktree `development-0.4-xvhtv-fix`, from `1ef590d`). Core `0D5EC9BF…` passes 45,845 checks / 790 poses plus engine and selection checks; the installed `E84DD93F…` core fails the new audit. Committed locally only: not integrated, version-bumped, packaged, installed, pushed or published. James owns gameplay acceptance.
+
 Latest staged state (17 November): [combined 0.4.6.2-indev](../docs/INTEGRATION-0.4.6.2.md) adds XV HTV finish commit 2a0152e (level boiler, fitted pipework, native inner brakes) to the Fairlie 0.4.6 repairs; the earlier 0.4.6.1 ZIP predates it. Core E84DD93F builds cleanly; fresh offline checks on that exact core pass XV 51,046 checks / 790 poses and Fairlie 37,042 checks / 24 poses with zero contacts. Installed 17 November at James's request (payload and settings hash-verified; 0.3.7-mp backed up in build/integration-0.4.6.2). James owns gameplay/live multiplayer testing.
 
 Latest staged state (16 November): [combined 0.4.6.1-indev](../docs/INTEGRATION-0.4.6.1.md) explicitly includes XV HTV repair a5a8762 and the validated 0.4.6 Fairlie repairs. The requested commit is already an ancestor; no cherry-pick/new merge commit was needed. Version-aligned core/adapter build cleanly; fresh XV native/DVCC validation passes 41,408 checks / 790 poses. All 121 runtime C# files and six bundles match 0.4.6, retaining its Fairlie evidence with original provenance. Complete ZIP staged only; installed metadata remains 0.3.6-mp. James owns gameplay/live multiplayer testing; installation is separately authorised.
@@ -6,7 +12,193 @@ Latest installed state (14 November): [integrated 0.4.5-indev](../docs/INTEGRATI
 
 # Saxon XV HTV sketch — 0.4 development
 
-## Current: level boiler, finished pipework and native inner brakes
+## Current: front colliders and hatch-lid clearance
+
+18 November 2026, same branch, on top of `e558289`. James asked for a check of
+the colliders and grab targets. It was checked against the actual native S060
+colliders, read from `resources.assets` with UnityPy (read-only), and against
+DV's decompiled `GrabberRaycasterDV`, `GrabHandlerHingeJoint` and
+`TrainCarColliders`.
+
+The moved dynamo and compressor valves need no change:
+- Each valve's `collider`, `GrabHandlerHingeJoint`, `ValveHandSnapper` axis and
+  model are children of the jointed `C_` control, so they move with it.
+- The grab handler works from its own transform at each interaction, not a
+  cached pose.
+- The native `[collision]` body box (Train_Big_Collider) already encloses both
+  valves on a stock S060, so that layer does not block grabs. The XV rigid-body
+  proxies are harmless for the same reason.
+- No XV walk/item box covers either valve, and both are within the grab
+  limit's 1.5 m of the front deck.
+- `[items]` (Train_Interior) hits are filtered out of the grab raycast.
+- DV reparents `[walkable]`/`[items]`/`[camera dampening]` under the persistent
+  `car.interior` holder, so the XV extensions found there do not depend on
+  the cab being loaded.
+
+Two real problems were found and fixed in `S060XvHtvSupport`:
+1. **Stale native front surfaces.** Every native walk/item collider lying wholly
+   ahead of the native tank front (car-space min z > 2.85 m) stayed at the
+   stock front, between the XV cylinders and the front engine. These are:
+   - the front step ladders (7)/(8), with their climbing triggers;
+   - `front_platform_F`, the `bumper_F` set and the step treads;
+   - the stack posts, standing 0.7 m above the boiler;
+   - the drilling disablers and the front fall-safety trigger.
+
+   The meshes for all of these move by the front shift, so
+   `MoveFrontSurfaces` now moves the colliders too. It runs before the XV
+   extensions are added, it excludes them, and it is restored by the existing
+   `moved` list. The native cylinder surfaces (from 2.72 m) stay with the
+   retained cylinders. Whole-car mesh colliders and the side fall-safety
+   strips stay.
+2. **Tank walk box over the hatch lids.** The XV walk/item tank boxes reached
+   2.83 m, over the native lid collider (2.822–2.837 m), whereas the native
+   tank surface is 2.80 m. They are now 2.80 m. The rigid-body proxy keeps
+   2.83 m.
+
+Checks: the measured stock surfaces are added to the fixture as inactive roots,
+as in game. The checks cover:
+- the move by exactly the shift;
+- the surfaces that should stay;
+- XV extensions left in place;
+- restore to the stock pose;
+- the 2.80 m and 2.83 m tops.
+
+Candidate: `build/xvhtv/colliders-20261118/runtime/RearrangedS060.dll`, SHA256
+`BA3270DB40438503FBA2B30A14845F26BCDD935EA65C6214AB9598EB4A45A96D`, with zero
+warnings and zero errors. Offline run `build/xvhtv/offline-20261118-094735`
+passes **45,892 checks / 790 poses**. The previous core `9F34E47A…` fails at
+the front ladder collider
+(`build/xvhtv/colliders-20261118/old-core-9F34E47A-model-validation.json`).
+
+Gaps:
+- `GrabberRaycasterDV.sphereCastMask` could not be read from the assets, so
+  whether Train_Walkable blocks grabs is inferred, not measured.
+- The whole-car camera-dampening mesh and the side fall-safety strips still
+  match the stock length.
+- The unlicensed-player walk/teleport blockers (±4.5 m) do not cover the
+  extended front or bunker.
+- Not tested in game: climbing the front steps, standing on the buffer-beam
+  platform, and grabbing the hatches and valves.
+
+## Previous: brake-compressor valve follows the stretched tank front
+
+18 November 2026, same branch and worktree, on top of `c003bd9`. The earlier
+repair found that the native `Interactables/BrakeCompressor` Rotary (stock root
+near x -.84, y 2.60, z 3.11) stayed at its stock pose, inside the tank now
+stretched past it, so only its keyboard binding worked. The stock valve sits
+on the native air pipes just ahead of the left tank front. XV already moves
+those pipes (`s060_air_pipes_1`) and the stretched tank front by the full front
+shift, so `S060XvHtvPresentation` now moves the valve and its "AirPump" label
+by the same shift. It then re-anchors the valve's HingeJoint with the existing
+`Reanchor`, as for the dynamo. Restore and unload re-anchor both controls at
+their stock poses.
+
+Checks:
+- The emitter/control check covers the compressor valve and its label.
+- The active-joint fixture now runs for both valves.
+- The moved valve lies 0–300 mm ahead of the stretched left tank's front face
+  at its own height.
+- The audit reloads the car's external set after the joint fixtures, so the
+  renders show the moved controls: `repair-full-compressor-valve-L.png` and
+  `-front.png` (red markers).
+
+Candidate: `build/xvhtv/compressor-20261118/runtime/RearrangedS060.dll`, SHA256
+`9F34E47A38172F4B5677F4777EBEDEA52511A0A99BE44878BE53714ED6C40A7D`, with zero
+warnings and zero errors. Offline run `build/xvhtv/offline-20261118-093405`
+passes **45,864 checks / 790 poses**. The previous repair core `0D5EC9BF…`
+fails at "Native emitter/dynamo control follows its actual lowered fitting:
+BrakeCompressor" (`build/xvhtv/compressor-20261118/old-core-0D5EC9BF-model-validation.json`).
+
+Gaps: the joint re-anchor is verified in the editor only. Grabbing and turning
+the valve by hand in game, and whether its in-game collider/hover target follows
+the moved root, still need James's check. Version stays 0.4.6.2-indev. Committed
+locally only: not integrated, packaged, installed, pushed or published.
+
+## Previous: in-game repairs after James's 0.4.6.2-indev test
+
+17–18 November 2026. James tested installed 0.4.6.2-indev and reported nine
+problems (screenshots and a video). He authorised fixes with local commits
+only, in a separate worktree/branch; the integrating session handles version,
+packaging and installation. Version stays 0.4.6.2-indev. No DV launch.
+
+Root causes and fixes (each has offline checks; renders reviewed):
+
+1. **Z-fighting under the running board by the cab ladder.** The new strict
+   same-facing coplanar scan (`XvHtvRepairAudit`) found authored surfaces
+   sharing native planes. The running-plate edge sat between the native tank
+   skirt faces (x 1.242/1.253): the plate is now ±1.23. The firebox enclosure
+   duplicated the retained cab ashpan sides (x .533) and the in-cab casing
+   top (y 2.88): its upper walls stop at the cab front, and the lower ashpan
+   continues under the cab at x .56. The bunker floor met the bunker front/side
+   and rear-beam faces, and is now inset. The native lubricator's mounting face
+   lay in the deck underside, so it now hangs 20 mm lower with its gauge glass.
+   Under the cab the frames stop below the retained body's 1.21 m cut. The
+   template and the full preview (retained cab/interior) now pass with no
+   authored deck/bunker/firebox/frame coplanar pair.
+2. **"Return cranks" were the end wheels' fixed crank webs** (James confirmed
+   with a render: "short hub arm"). These sat 160 mm outboard of the wheel boss,
+   and in perspective the shaft stub read as a separate arm. The web now sits on
+   the boss, offset 55 mm: full 37 mm sideplay plus 2° yaw at the 0.41 m web
+   radius. The journal still crosses the 1.08 m rod plane. Main-driver return
+   cranks are unchanged; their eccentric rods attach (checked by render).
+3. **Warped front steam pipes.** The old sleeve sheared 175 mm sideways over a
+   100 mm drop. It is now a straight round reducer directly under the native
+   neck, using the Fairlie's working method at the measured neck radius. The
+   pipe starts flush with the sleeve wall and descends vertically through a
+   deck aperture. Apertures come from `S060XvHtvPipes.Holes`, used by both
+   production and the deck-contact check.
+4. **Water hatches not over the openings.** James's October probe report shows
+   each in-game `C_WaterHatch` Lever owns a Rigidbody and HingeJoint, so a
+   moved and scaled parent left the lid at its stock pose. Native-first fix:
+   nothing moves the hatches now (`S060XvHtvHatches` removed). `TankZ` is the
+   identity up to z 0.45 and stretches only between there and 2.40, so the
+   filler opening, native lid, refill target and water indicator coincide.
+5. **Stray red wheel mid-tank (left).** This is the dynamo Rotary, also jointed
+   in game. After its move, `S060XvHtvPresentation.Reanchor` calls the native
+   `ControlImplBase.ResetParent` and then reassigns the joint's unchanged
+   anchor. Measured in Unity 2019.4: reassigning the same connected body is a
+   no-op, but reassigning the anchor makes auto-configure recompute it. The
+   same runs on restore. This is checked on an active fixture using the actual
+   `RotaryNonVR` with a Rigidbody and HingeJoint.
+6. **Artefacts where the pipes meet the cylinders.** As James suggested, these
+   are now internal. The HP admission ends rising squarely into the deck above
+   the HP chest, and the LP return starts there, inboard. The LP chest flange
+   and the stock branch-socket ring on each native cylinder casting are no
+   longer drawn.
+7. **Coal below the hopper frame.** A converted full stock bunker is 2,200 of
+   5,500 kg (40%), which selected native stage 5, beneath the hopper frame. XV
+   stages now switch by visible hopper height ({.02,.04,.06,.26,.555,.855},
+   passed through the native DVCC helper). At 40% the coal top sits at
+   2.85–3.15 m.
+8. **Dark squares on the first and last drivers.** These were the 20 mm
+   Klien-Lindner outside-frame posts and crowns. They are removed.
+9. **Void under the front.** The open chassis behind the front buffer beam is
+   closed by a front frame stretcher (±.86 m, below the deck, clear of the end
+   wheel flange). The main frames run forward to it; front sightline rays are
+   checked.
+
+Candidate: `build/xvhtv/repair-20261118/runtime/RearrangedS060.dll`, SHA256
+`0D5EC9BF3327E69E54F252DD41709EC0893A9D21928CC8CE62B0C1AF8CD8B15C`, zero
+warnings/errors. Full offline run at `build/xvhtv/offline-20261118-021130`:
+**45,845 checks / 790 poses**, plus native engine envelope and selection/save.
+The count is below the previous 51,046 because the scaled-hatch vertex/pose
+checks and outside-frame window checks no longer apply; they were replaced by
+filler-datum, joint, coplanar, sightline, crank-sweep, pipe and coal checks.
+The installed `E84DD93F…` core fails the new audit (first failure: coal
+stages; `build/xvhtv/repair-20261118/old-core-E84DD93F-model-validation.json`).
+A worktree rebuild of the unchanged source (`792392D8…`, the path differs)
+passes the old 51,046.
+
+Notes and gaps: compiled from a separate worktree, so the DLL hash differs from
+a shared-checkout build of the same source. Only `S060XvHtv*.cs` changed, and
+`S060XvHtvHatches.cs` is deleted; Fairlie, Meyer and shared files are
+untouched. The joint re-anchoring is verified in the editor, not in game.
+Hatch lid/refill, dynamo valve use, z-fighting, coal display and all visuals
+need James's in-game check. Unreported finding at the time: the brake
+compressor Rotary (x -.85, y 2.6, z 3.11) sat inside the stretched tank and
+could not be reached by hand. Fixed in the follow-up above.
+
+## Previous: level boiler, finished pipework and native inner brakes
 
 16 November 2026. James authorised fixes and a local commit only, then specified
 lowering the forward boiler rather than raising the cab, and hiding the complete

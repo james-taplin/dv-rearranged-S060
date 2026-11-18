@@ -114,8 +114,14 @@ public static class XvHtvNativeAudit
             var effectHomes=XvHtvExternalAudit.PrepareEffects(host.transform,original.transform);
             presentation=mod.GetType("RearrangedS060.S060XvHtvPresentation",true).GetMethod("Attach",All).Invoke(null,new object[]{car,body,shift});
             XvHtvExternalAudit.ValidateEffects(effectHomes,host.transform,shift,Check);
+            XvHtvRepairAudit.DynamoJoint(game,presentation,shift,Check);
+            // The joint fixtures replaced the loaded external set; reload the
+            // car's own so renders show the moved native controls.
+            Call(presentation,"ApplyExternal",original);XvHtvExternalAudit.ValidateEffects(effectHomes,host.transform,shift,Check);
             var template=(GameObject)Call(model,"Build",body,normal,shift);
-            XvHtvFinishAudit.Geometry(template,body,shift,Check);
+            var holeMethod=mod.GetType("RearrangedS060.S060XvHtvPipes",true).GetMethod("Holes",All);
+            XvHtvFinishAudit.Geometry(template,body,shift,Check,holeMethod==null?null:(Func<float,(float,float,float,float)[]>)(z=>((float x0,float x1,float z0,float z1)[])holeMethod.Invoke(null,new object[]{z})));
+            XvHtvRepairAudit.Geometry(template,body,shift,output,Check);
             checks+=XvHtvBodyAudit.CheckBody(template);
             RunningGearClearanceChecks(template.transform);
             BodyChecks(template,body);
@@ -147,9 +153,8 @@ public static class XvHtvNativeAudit
                 Call(motion,"Bind",frame,host.transform,null,null,group);
                 var wheelZ=Enumerable.Range(0,3).Select(i=>frame.Find("Moving/Axle "+i).localPosition.z).ToArray();
                 int outer=group==0?0:2;
-                var window=frame.Find("Fixed").GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("Klien Lindner outside frame ")).Select(f=>f.sharedMesh.bounds).ToArray();
+                Check(!frame.GetComponentsInChildren<Transform>(true).Any(t=>t.name.StartsWith("Klien Lindner outside frame ")),"Thin outside-frame posts/crowns at the end wheels are removed");
                 var fixedDrive=frame.Find("Moving/Fixed drive "+outer);var driveHome=fixedDrive.localToWorldMatrix;
-                var journals=new[]{-1,1}.Select(side=>fixedDrive.Find("Crank "+side+"/Native fixed crank and shaft")).Select(t=>new{part=t,points=t.GetComponent<MeshFilter>().sharedMesh.vertices.Where(v=>Mathf.Abs(v.x)>.96f).ToArray()}).ToArray();
                 Check(frame.Find("Moving/Axle "+outer+"/Hollow axle tube")!=null,"End wheels have a separate hollow axle tube");
                 foreach(int side in new[]{-1,1})
                 {
@@ -158,7 +163,11 @@ public static class XvHtvNativeAudit
                     var donor=body.GetComponentsInChildren<MeshFilter>(true).First(f=>f.sharedMesh.name=="s060_Wheels_02").sharedMesh;
                     Check(wheel.triangles.Length+crank.triangles.Length==donor.triangles.Length,"Native wheel and fixed crank partition covers the donor exactly once");
                     Check(wheel.vertices.All(p=>Mathf.Abs(p.x)<.84f)&&crank.vertices.Any(p=>Mathf.Abs(p.x)>1.08f),"Native end crank web/journal are separated from swivelling wheel forging");
-                    Check(crank.vertices.Where(p=>new Vector2(p.y,p.z).magnitude>.15f).All(p=>Mathf.Abs(p.x)>.98f),"Fixed crank webs lie outboard of the steering wheel envelope");
+                    // The fixed web sits on the wheel boss, clear of the wheel's
+                    // own sweep at full sideplay and 2 degrees of yaw.
+                    float face=wheel.vertices.Max(p=>Mathf.Abs(p.x));
+                    Check(crank.vertices.Where(p=>new Vector2(p.y,p.z).magnitude>.12f).All(p=>Mathf.Abs(p.x)>=face+.037f+new Vector2(p.y,p.z).magnitude*Mathf.Sin(2*Mathf.Deg2Rad)-.0005f),"Fixed crank web clears the steering wheel sweep at its own radius");
+                    Check(crank.vertices.Where(p=>new Vector2(p.y,p.z).magnitude>.12f).Min(p=>Mathf.Abs(p.x))<face+.07f,"Fixed crank web sits on the wheel boss, not on a separate outboard stub");
                 }
                 Check(Mathf.Abs(wheelZ[2]-wheelZ[0]-3.30f)<.0001f,"Three coupled axles have authored 1.65 m spacing");
                 foreach(float yaw in new[]{-2f,0f,2f})for(int phase=0;phase<=128;phase++)
@@ -170,10 +179,6 @@ public static class XvHtvNativeAudit
                     foreach(float x in new[]{-.70f,.70f})for(int angle=0;angle<32;angle++)
                     {float a=angle*Mathf.PI/16;var p=frame.Find("Moving/Axle "+outer).InverseTransformPoint(fixedDrive.TransformPoint(new Vector3(x,.09891f*.7f/.70662403f*Mathf.Cos(a),.09891f*.7f/.70662403f*Mathf.Sin(a))));if(new Vector2(p.y,p.z).magnitude>=.13f)hollowClear=false;}
                     Check(hollowClear,"Native inner shaft clears the hollow bore throughout bounded steering and sideplay");
-                    bool clear=true;
-                    foreach(var sample in journals)foreach(var point in sample.points)
-                    {var p=frame.InverseTransformPoint(sample.part.TransformPoint(point));if(window.Any(b=>b.Contains(p)))clear=false;}
-                    Check(window.Length==6&&clear,"Native crank/journal vertices clear the outside-frame windows at sampled guidance and phase");
                     for(int a=0;a<3;a++)
                     {
                         var axle=frame.Find("Moving/Axle "+a);float limit=a==1?0:((group==0&&a==0)||(group==1&&a==2)?.037f:.026f);
@@ -239,20 +244,32 @@ public static class XvHtvNativeAudit
                 if(r.name.Contains("cab_window")||r.name=="s060_gutters_front")Check(r.enabled,"Retained native cab window/gutter stays visible: "+r.name);
             // Render a transparent-free original-model view. Native cab geometry
             // and atlas remain private local QA evidence, never package assets.
-            host.SetActive(false);var preview=Object.Instantiate(root.gameObject);preview.name="XV HTV offline preview";preview.SetActive(true);owned.Add(preview);
-            foreach(var behaviour in preview.GetComponentsInChildren<MonoBehaviour>(true))behaviour.enabled=false;
-            // Include retained native cab fixtures. Render-only copies avoid
-            // activating TrainCar or cloning any native functional components.
-            foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Concat(host.transform.Find("LocoS060_Headlights").GetComponentsInChildren<MeshFilter>(true)).Concat(host.transform.Find("[buffers]").GetComponentsInChildren<MeshFilter>(true)).Concat(XvHtvExternalAudit.VisibleCoal(coalProbe)).Concat(original.transform.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.transform.GetComponentsInParent<Transform>(true).Any(t=>t.name=="WaterHatchL"||t.name=="WaterHatchR"||t.name=="C_DoorL"||t.name=="C_DoorR"))))
+            host.SetActive(false);
+            GameObject Preview()
             {
-                var r=f.GetComponent<Renderer>();if(r==null||!r.enabled||f.transform.parent.name=="Native gear donors")continue;
-                if(f.transform.parent.name.Contains("LOD1"))continue;
-                var t=Child(preview.transform,"Retained native parts/"+f.name+" "+f.GetInstanceID());t.gameObject.AddComponent<MeshFilter>().sharedMesh=f.sharedMesh;t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=r.sharedMaterials;
-                var matrix=host.transform.worldToLocalMatrix*f.transform.localToWorldMatrix;
-                // Preserve LMS's reflected OBJ coordinates.
-                t.localPosition=matrix.GetColumn(3);t.localScale=f.transform.lossyScale;t.localRotation=f.transform.rotation;
+                var built=Object.Instantiate(root.gameObject);built.name="XV HTV offline preview";built.SetActive(true);owned.Add(built);
+                foreach(var behaviour in built.GetComponentsInChildren<MonoBehaviour>(true))behaviour.enabled=false;
+                // Include retained native cab fixtures. Render-only copies avoid
+                // activating TrainCar or cloning any native functional components.
+                foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Concat(host.transform.Find("LocoS060_Headlights").GetComponentsInChildren<MeshFilter>(true)).Concat(host.transform.Find("[buffers]").GetComponentsInChildren<MeshFilter>(true)).Concat(XvHtvExternalAudit.VisibleCoal(coalProbe)).Concat(original.transform.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.transform.GetComponentsInParent<Transform>(true).Any(t=>t.name=="WaterHatchL"||t.name=="WaterHatchR"||t.name=="C_DoorL"||t.name=="C_DoorR"))))
+                {
+                    var r=f.GetComponent<Renderer>();if(r==null||!r.enabled||f.transform.parent.name=="Native gear donors")continue;
+                    if(f.transform.parent.name.Contains("LOD1"))continue;
+                    var t=Child(built.transform,"Retained native parts/"+f.name+" "+f.GetInstanceID());t.gameObject.AddComponent<MeshFilter>().sharedMesh=f.sharedMesh;t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=r.sharedMaterials;
+                    var matrix=host.transform.worldToLocalMatrix*f.transform.localToWorldMatrix;
+                    // Preserve LMS's reflected OBJ coordinates.
+                    t.localPosition=matrix.GetColumn(3);t.localScale=f.transform.lossyScale;t.localRotation=f.transform.rotation;
+                }
+                XvHtvRepairAudit.Markers(built.transform,host.transform,original.transform);
+                return built;
             }
+            var preview=Preview();
             Render(preview,output);
+            XvHtvRepairAudit.Views(preview,output,"full",Check);
+            // Partial native coal stage: the same bunker at the converted stock load.
+            XvHtvExternalAudit.SetFill(coalProbe,.45f);preview.SetActive(false);
+            var partial=Preview();XvHtvRepairAudit.CoalViews(partial,output,Check);partial.SetActive(false);
+            XvHtvExternalAudit.SetFill(coalProbe,1f);preview.SetActive(true);
             XvHtvSkinAudit.Dispose(skin,root,normal,Check);skin=null;
             checks+=hatchFixture.Restore();
             Call(presentation,"Dispose");presentation=null;XvHtvExternalAudit.ValidateEffectsRestored(effectHomes,host.transform,Check);
@@ -403,8 +420,45 @@ public static class XvHtvNativeAudit
         var root=car.transform;var collision=Child(root,"[collision]");collision.gameObject.AddComponent<BoxCollider>();
         var field=car.GetType().GetField("carColliders",All);var colliders=FormatterServices.GetUninitializedObject(field.FieldType);Set(colliders,"collisionRoot",collision);field.SetValue(car,colliders);
         foreach(string path in new[]{"[walkable]","[items]","[camera dampening]"})Child(root,path).gameObject.AddComponent<BoxCollider>();
+        // Measured native S060 front surfaces (resources.assets, car space).
+        // DV keeps [walkable]/[items] inactive until the player is near.
+        var stock=new List<(string path,Vector3 min,Vector3 max,bool trigger,bool moves)>
+        {
+            ("[walkable]/Ladders/Ladder (7)/Collision",new Vector3(1.005f,-.01f,3.918f),new Vector3(1.301f,1.21f,4.088f),false,true),
+            ("[walkable]/Ladders/Ladder (7)/ClimbingTrigger",new Vector3(1.005f,-.01f,4.088f),new Vector3(1.301f,1.21f,4.258f),true,true),
+            ("[walkable]/[old]/Exterior/front_platform_F",new Vector3(-1.3f,.789f,3.482f),new Vector3(1.3f,1.213f,4.002f),false,true),
+            ("[walkable]/[old]/Exterior/Cube (11)",new Vector3(-.235f,2.996f,3.025f),new Vector3(.235f,3.821f,3.375f),false,true),
+            ("[walkable]/FallSafety/[fall safety] front",new Vector3(-2.55f,-.1f,3.533f),new Vector3(2.55f,.1f,4.933f),true,true),
+            ("[walkable]/FallSafety/[fall safety] side",new Vector3(-2.55f,-.1f,-1.246f),new Vector3(-1.15f,.1f,4.025f),true,false),
+            ("[walkable]/[old]/Exterior/cylinder",new Vector3(-1.325f,.387f,2.723f),new Vector3(1.325f,1.507f,3.603f),false,false),
+            ("[walkable]/[old]/Exterior/water_tank (1)",new Vector3(-1.285f,1.378f,.27f),new Vector3(1.285f,2.8f,2.784f),false,false),
+            ("[items]/[old]/Exterior/bumper_F",new Vector3(-1.3f,.789f,3.802f),new Vector3(1.3f,1.213f,4.0f),false,true),
+            ("[items]/[old]/Exterior/cylinder (2)",new Vector3(-.234f,.846f,2.765f),new Vector3(.736f,1.854f,3.487f),false,false),
+        };
+        var stockBoxes=stock.Select(s=>{var t=Child(root,s.path);var c=t.gameObject.AddComponent<BoxCollider>();c.center=(s.min+s.max)/2;c.size=s.max-s.min;c.isTrigger=s.trigger;return (c,s);}).ToArray();
+        foreach(string path in new[]{"[walkable]","[items]"})root.Find(path).gameObject.SetActive(false);
         var type=mod.GetType("RearrangedS060.S060XvHtvSupport",true);var support=type.GetMethod("For",All).Invoke(null,new object[]{car});Set(support,"FrontShift",shift);
         Call(support,"AddCollision");
+        Bounds Box(BoxCollider c){var m=root.worldToLocalMatrix*c.transform.localToWorldMatrix;return new Bounds(m.MultiplyPoint3x4(c.center),c.size);}
+        foreach(var (c,s) in stockBoxes)
+        {
+            var b=Box(c);var expected=(s.min+s.max)/2+(s.moves?Vector3.forward*shift:Vector3.zero);
+            Check((b.center-expected).sqrMagnitude<1e-8f&&(b.size-(s.max-s.min)).sqrMagnitude<1e-8f,(s.moves?"Native front-end surface follows the front shift (no invisible step/ledge between the engines): ":"Native surface outside the stretched front stays in place: ")+s.path);
+        }
+        foreach(string path in new[]{"[walkable]","[items]"})
+        {
+            var plate=root.Find(path).GetComponentsInChildren<BoxCollider>(true).Single(c=>c.name=="Extended running plate");
+            Check(Mathf.Abs(plate.center.z-(4.092069f+shift-.01f+(-1.313f))/2)<1e-4f,"XV extension surfaces are not displaced by the native front-surface move: "+path);
+            foreach(var tank in root.Find(path).GetComponentsInChildren<BoxCollider>(true).Where(c=>c.name.StartsWith("XV HTV side water tank ")))
+                Check(Mathf.Abs(tank.center.y+tank.size.y/2-2.80f)<1e-4f&&tank.center.y+tank.size.y/2<2.822f,"Tank walk/item surface matches the native 2.80 m top, beneath the native hatch lid collider (2.822 m): "+path);
+        }
+        foreach(var tank in collision.GetComponentsInChildren<BoxCollider>(true).Where(c=>c.name.StartsWith("XV HTV side water tank ")))
+            Check(Mathf.Abs(tank.center.y+tank.size.y/2-2.83f)<1e-4f,"Rigid-body tank proxy keeps its 2.83 m top");
+        // Production Restore returns every recorded part to its local pose.
+        var moved=(System.Collections.IList)type.GetField("moved",All).GetValue(support);
+        foreach(var item in moved.Cast<object>().ToArray()){var part=(Transform)item.GetType().GetField("Item1").GetValue(item);part.localPosition=(Vector3)item.GetType().GetField("Item2").GetValue(item);}
+        foreach(var (c,s) in stockBoxes)Check((Box(c).center-(s.min+s.max)/2).sqrMagnitude<1e-8f,"Native front surface returns to its stock pose on restore: "+s.path);
+        foreach(string path in new[]{"[walkable]","[items]"})root.Find(path).gameObject.SetActive(true);
         var boiler=collision.GetComponentsInChildren<BoxCollider>(true).Single(c=>c.name=="XV HTV boiler");
         Check(Mathf.Abs(boiler.center.y-2.406f)<.00001f&&boiler.center.y+boiler.size.y/2<3.18f,"Boiler collision proxy follows the lowered native jacket rather than the former raised barrel");
         foreach(string path in new[]{"[collision]","[walkable]","[items]","[camera dampening]"})
