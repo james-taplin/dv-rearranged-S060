@@ -48,6 +48,10 @@ public static class FairlieCarChangerAudit
             Set(window,"duplicates",Array.CreateInstance(window.GetType(),0));
         }
         var hinge=Child(root.transform,paths[0]).gameObject.AddComponent<HingeJoint>();hinge.useLimits=true;hinge.limits=new JointLimits{min=-5,max=110};
+        // Hatch grab collider and closed-lid refill blocker, so retiring the
+        // covered left hatch can be checked to keep the blocker only.
+        foreach(string side in new[]{"L","R"}){Child(root.transform,"Interactables/WaterHatch"+side+"/C_WaterHatch"+side).gameObject.AddComponent<BoxCollider>();Child(root.transform,"Interactables/WaterHatch"+side+"/C_WaterHatch"+side+"/WaterRefillBlocker"+side).gameObject.AddComponent<BoxCollider>();}
+        Child(root.transform,"Interactables/WaterHatchR/C_WaterHatchR/model").localPosition=new Vector3(1.0f,2.85f,.02f);
         Receiver(root.transform,"Interactables/WaterHatchL/WaterRefillTargetL");Receiver(root.transform,"Interactables/WaterHatchR/WaterRefillTargetR");
         Child(root.transform,"Interactables/WaterHatchL/C_WaterHatchL/WaterRefillBlockerL");Child(root.transform,"Interactables/WaterHatchR/C_WaterHatchR/WaterRefillBlockerR");
         Mesh(root.transform,"Indicators/I_WaterStorageL/scaler/water",mat);Mesh(root.transform,"Indicators/I_WaterStorageR/scaler/water",mat);
@@ -95,7 +99,9 @@ public static class FairlieCarChangerAudit
             AppDomain.CurrentDomain.AssemblyResolve+=(s,e)=>{var name=new AssemblyName(e.Name).Name+".dll";foreach(var dir in new[]{managed,Path.Combine(managed,"UnityModManager"),@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\DVCarChanger",@"B:\SteamLibrary\steamapps\common\Derail Valley\Mods\DVLangHelper"}){var p=Path.Combine(dir,name);if(File.Exists(p))return Assembly.LoadFrom(p);}return null;};
             Assembly.LoadFrom(Path.Combine(managed,"Assembly-CSharp.dll"));var runtime=Assembly.LoadFrom(Environment.GetEnvironmentVariable("FAIRLIE_RUNTIME"));
             runtime.GetType("RearrangedS060.Main",true).GetProperty("ModPath",All).GetSetMethod(true).Invoke(null,new object[]{Environment.GetEnvironmentVariable("FAIRLIE_STAGE")});
-            FairlieNativeAudit.MeasureBody(runtime,output);Run(runtime,output);passed=true;
+            FairlieNativeAudit.MeasureBody(runtime,output);Run(runtime,output);
+            if(FairlieNativeAudit.regressions.Count>0)throw new Exception("17 Nov in-game Fairlie repairs: "+string.Join("; ",FairlieNativeAudit.regressions.Distinct()));
+            passed=true;
         }
         catch(Exception e){File.WriteAllText(Path.Combine(output,"car-changer-validation.json"),JsonUtility.ToJson(new Report{passed=false,checks=checks,error=e.ToString()},true));Debug.LogException(e);}
         UnityEditor.EditorApplication.Exit(passed?0:1);
@@ -119,7 +125,9 @@ public static class FairlieCarChangerAudit
             Set(car,"loadedExternalInteractables",external);Set(car,"loadedInterior",inside);
             var body=Child(host.transform,"LocoS060_Body");var source=Mesh(body,"s060_body",normal);Lights(host.transform,body,normal);
             var nativeRigidbodies=host.GetComponentsInChildren<Rigidbody>(true);var hinges=external.GetComponentsInChildren<HingeJoint>(true);
-            var nativeCabRenderers=external.GetComponentsInChildren<MeshRenderer>(true).Where(r=>!r.transform.IsChildOf(external.transform.Find("Indicators"))).Concat(inside.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
+            // The covered front-left hatch lid is deliberately hidden (below).
+            var coveredLid=external.transform.Find("Interactables/WaterHatchL/C_WaterHatchL/model");
+            var nativeCabRenderers=external.GetComponentsInChildren<MeshRenderer>(true).Where(r=>!r.transform.IsChildOf(external.transform.Find("Indicators"))&&r.transform!=coveredLid).Concat(inside.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
             var nativeCabMaterials=nativeCabRenderers.Select(r=>r.sharedMaterials).ToArray();
             var pile=external.transform.Find("Indicators/I_CoalStorage");var pileHome=pile.localPosition;var coal=external.transform.Find("Interactables/Coal");var coalHome=coal.localPosition;
             var indicator=pile.GetComponent(game.GetType("IndicatorModelChanger",true));var originalModels=(GameObject[])indicator.GetType().GetField("indicatorModels",All).GetValue(indicator);
@@ -141,7 +149,8 @@ public static class FairlieCarChangerAudit
             foreach(var renderer in models.SelectMany(m=>m.GetComponentsInChildren<Renderer>(true)))
             {
                 var bounds=renderer.bounds;bool front=bounds.center.x<0;
-                Check((front?bounds.min.x>=-1.421f&&bounds.max.x<=-.859f&&bounds.min.z>=-1.301f&&bounds.max.z<=-.049f:bounds.min.x>=.859f&&bounds.max.x<=1.421f&&bounds.min.z>=-4.751f&&bounds.max.z<=-3.499f)&&bounds.min.y>=2.38f&&bounds.max.y<=3.05f,"Native paired coal stage fits its fireman-side external bunker.");
+                Check((front?bounds.min.x>=-1.421f&&bounds.max.x<=-.859f&&bounds.min.z>=-1.301f&&bounds.max.z<=.321f:bounds.min.x>=.859f&&bounds.max.x<=1.421f&&bounds.min.z>=-5.121f&&bounds.max.z<=-3.499f)&&bounds.min.y>=2.38f&&bounds.max.y<=3.05f,"Native paired coal stage fits its fireman-side external bunker.");
+                FairlieNativeAudit.Expect(bounds.size.z>=1.45f,"Native paired coal stage fills the extended bunker length (z "+bounds.size.z.ToString("F2")+" m).");
             }
             Set(indicator,"Value",.25f);Check(models[0].activeSelf&&!models[1].activeSelf,"Native depletion selects the low stage for both bunkers together.");
             Set(indicator,"Value",.75f);Check(!models[0].activeSelf&&models[1].activeSelf,"Native refill selects the full stage for both bunkers together.");
@@ -157,6 +166,23 @@ public static class FairlieCarChangerAudit
             Check(inside.transform.Find("Static/s060_cab").gameObject.activeSelf&&inside.transform.Find("Live primary fire sentinel")!=null,"Original native cabin and primary fire hierarchy remain in place.");
             Check(nativeCabRenderers.Select((r,i)=>r.gameObject.activeSelf&&r.sharedMaterials.SequenceEqual(nativeCabMaterials[i])).All(x=>x),"Distinct native body/interior/glass material slots and renderer visibility survive Fairlie binding.");
             Check(hinges.All(h=>h!=null&&h.limits.min==-5&&h.limits.max==110),"Original fitting joints and limits remain unchanged.");
+            // James (17 Nov): bunker covers the front-left hatch; rear-left
+            // opening needs an actual lid.
+            var leftHatch=external.transform.Find("Interactables/WaterHatchL/C_WaterHatchL");
+            FairlieNativeAudit.Expect(!coveredLid.gameObject.activeSelf,"Front-left water hatch lid is hidden under the extended bunker (CC hide-original path).");
+            FairlieNativeAudit.Expect(external.transform.Find("Interactables/WaterHatchR/C_WaterHatchR/model").gameObject.activeSelf,"Front-right native water hatch lid remains visible.");
+            FairlieNativeAudit.Expect(!leftHatch.GetComponent<BoxCollider>().enabled&&leftHatch.Find("WaterRefillBlockerL").GetComponent<BoxCollider>().enabled,"Covered hatch grab collider is disabled; its closed-lid refill blocker is retained.");
+            var donorLid=original.transform.Find("Interactables/WaterHatchR/C_WaterHatchR/model");
+            var rearLids=external.GetComponentsInChildren<MeshRenderer>(true).Where(r=>r.transform.parent!=null&&r.transform.parent.name.StartsWith("Fairlie rear decorative water hatch",StringComparison.Ordinal)).ToArray();
+            FairlieNativeAudit.Expect(rearLids.Length==1,"One closed decorative water hatch lid is added at the rear (found "+rearLids.Length+").");
+            if(rearLids.Length==1)
+            {
+                var lidPosition=host.transform.InverseTransformPoint(rearLids[0].transform.position);var donorPosition=host.transform.InverseTransformPoint(donorLid.position);
+                FairlieNativeAudit.Expect(Vector3.Distance(lidPosition,new Vector3(-donorPosition.x,donorPosition.y,-4.8f-donorPosition.z))<.0001f&&Quaternion.Angle(Quaternion.Inverse(host.transform.rotation)*rearLids[0].transform.rotation,Quaternion.Euler(0,180,0)*Quaternion.Inverse(host.transform.rotation)*donorLid.rotation)<.01f,"Rear lid sits over the opposed native right-hatch opening (rear-left).");
+                FairlieNativeAudit.Expect(rearLids[0].GetComponent<MeshFilter>().sharedMesh==donorLid.GetComponent<MeshFilter>().sharedMesh,"Rear lid reuses the native water-hatch mesh.");
+                FairlieNativeAudit.Expect(rearLids[0].sharedMaterial==source.sharedMaterial,"Rear lid takes the live body paint through CC.");
+                FairlieNativeAudit.Expect(rearLids[0].GetComponentsInParent<Collider>(true).Length==0&&rearLids[0].GetComponentsInChildren<MonoBehaviour>(true).All(c=>c.GetType().Assembly.GetName().Name=="CarChanger.Common"),"Rear lid is render-only: no collider, control or reader.");
+            }
             Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Presentation creates no rigidbodies.");
             var nativeHigh=host.transform.Find("LocoS060_Headlights/RearSide/s060_headlight_glass_R_HI");var nativeHighRenderer=nativeHigh.GetComponent<MeshRenderer>();var nativeHighMesh=nativeHigh.GetComponent<MeshFilter>().sharedMesh;
             Call(appearance,"BindLights",body);
@@ -171,10 +197,13 @@ public static class FairlieCarChangerAudit
             Call(cab,"Refresh");Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==2&&coal.GetComponentsInChildren(game.GetType("ShovelCoalPile",true),true).Length==2,"Repaint/reapply retains exactly two finite pickups and two refill receivers.");
             Check(nativeCabRenderers.Select((r,i)=>r.gameObject.activeSelf&&r.sharedMaterials.SequenceEqual(nativeCabMaterials[i])).All(x=>x),"Fairlie refresh does not replace or recolour native doors, frames, glass or interior.");
             var next=Object.Instantiate(original,host.transform);Call(cab,"ApplyExternal",next);Check(pile.localPosition==pileHome&&coal.localPosition==coalHome,"Streaming rebind restores the previous external instance.");
+            FairlieNativeAudit.Expect(coveredLid.gameObject.activeSelf&&leftHatch.GetComponent<BoxCollider>().enabled&&!external.GetComponentsInChildren<Transform>(true).Any(t=>t.name.StartsWith("Fairlie rear decorative water hatch",StringComparison.Ordinal)),"Streaming rebind restores the previous instance's hatch lids and colliders.");
+            FairlieNativeAudit.Expect(!next.transform.Find("Interactables/WaterHatchL/C_WaterHatchL/model").gameObject.activeSelf,"Streaming rebind hides the covered hatch lid on the new instance.");
             Call(cab,"ApplyExternal",external);Object.DestroyImmediate(next);
             var unloaded=Object.Instantiate(original,host.transform);Call(cab,"ApplyExternal",unloaded);Object.DestroyImmediate(unloaded);
             Call(cab,"ApplyExternal",external);Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==2,"Destroyed streamed instance does not prevent binding both next finite coal receivers.");
             Call(cab,"Dispose");Call(cab,"Dispose");Check(pile.localPosition==pileHome&&coal.localPosition==coalHome,"Repeated removal restores original supply transforms immediately.");
+            FairlieNativeAudit.Expect(coveredLid.gameObject.activeSelf&&leftHatch.GetComponent<BoxCollider>().enabled&&!external.GetComponentsInChildren<Transform>(true).Any(t=>t.name.StartsWith("Fairlie rear decorative water hatch",StringComparison.Ordinal)),"Removal restores the native left hatch lid and collider and removes the rear lid.");
             Check(ReferenceEquals(indicator.GetType().GetField("indicatorModels",All).GetValue(indicator),originalModels)&&coal.GetComponentsInChildren(game.GetType("ShovelCoalPile",true),true).Length==1,"Removal restores the original indicator stages and removes the extra shovel target.");
             Check(coal.Find("CoalRefillTarget").gameObject.activeSelf&&inside.transform.Find("Static/s060_cab").gameObject.activeSelf,"Native refill and static cabin restore on removal.");
             Check(external.GetComponentsInChildren<HingeJoint>(true).SequenceEqual(hinges),"Cab removal preserves the exact original joint instances.");

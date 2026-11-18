@@ -20,7 +20,9 @@ namespace RearrangedS060
         private object coalReceiver,coalModels;
         private IndicatorModelChanger coalIndicator;
         private GameObject rearPickup;
-        private ChangeObject coalPosition;
+        private ChangeObject coalPosition,coveredHatch,rearHatch;
+        private readonly List<Collider> coveredHatchColliders=new List<Collider>();
+        internal const string CoveredHatchPath="Interactables/WaterHatchL/C_WaterHatchL",RearHatchDonorPath="Interactables/WaterHatchR/C_WaterHatchR/model";
         private bool disposed;
         internal void Bind(TrainCar car,S060FairlieCarChanger appearance)
         {
@@ -54,8 +56,11 @@ namespace RearrangedS060
         }
         internal static Matrix4x4 CoalPlacement(Bounds bounds,bool rear)
         {
-            var front=Matrix4x4.TRS(new Vector3(-1.14f,2.74f,-.675f),Quaternion.Euler(0,90,0),
-                new Vector3(1.10f/bounds.size.x,.52f/bounds.size.y,.48f/bounds.size.z))*Matrix4x4.Translate(-bounds.center);
+            // Fill the bunker between its end plates (inner faces z -1.27 and
+            // BunkerOuterZ-.03), keeping the original .045 m end clearance.
+            const float back=-1.27f,forward=S060FairliePlan.BunkerOuterZ-.03f,length=forward-back-.09f;
+            var front=Matrix4x4.TRS(new Vector3(-1.14f,2.74f,(back+forward)/2),Quaternion.Euler(0,90,0),
+                new Vector3(length/bounds.size.x,.52f/bounds.size.y,.48f/bounds.size.z))*Matrix4x4.Translate(-bounds.center);
             return rear?Matrix4x4.TRS(new Vector3(0,0,2*S060FairliePlan.CabCentre),S060FairliePlan.Facing(true),Vector3.one)*front:front;
         }
         private void ApplyExternal(GameObject value)
@@ -114,8 +119,46 @@ namespace RearrangedS060
                 S060FairlieCarChanger.SetMatrix(rearArea.transform,oppositeLocal);
                 coalReceiver=S060FairlieCarChanger.Native("LocoResourceReceiverHelper",receiver,prefab,null);
                 S060FairlieCarChanger.DestroyOwned(prefab);
+                ApplyHatches(value);
             }
             catch{RestoreExternal();throw;}
+        }
+        private void ApplyHatches(GameObject value)
+        {
+            // The extended front-left bunker covers the native left water
+            // hatch. Hide only its lid model, as Car Changer's own S060
+            // HideOriginalHatches path does. Its grab colliders are disabled
+            // too so nothing invisible sits in the bunker; the closed-lid
+            // refill blocker stays, so water is taken through the right hatch.
+            var covered=value.transform.Find(CoveredHatchPath);var lid=covered==null?null:covered.Find("model");
+            if(lid==null)throw new InvalidOperationException("Native left water hatch lid missing.");
+            coveredHatch=new ChangeObject(covered,null,new[]{lid.gameObject},true,appearance.Materials);
+            var blocker=covered.Find("WaterRefillBlockerL");
+            foreach(var c in covered.GetComponentsInChildren<Collider>(true).Where(c=>c.enabled&&(blocker==null||!c.transform.IsChildOf(blocker))))
+            {coveredHatchColliders.Add(c);c.enabled=false;}
+            // The opposed rear tanks copy the native tank tops, including the
+            // right hatch opening (now rear-left), but not the separate lid
+            // interactable. Add a closed render-only copy of the native lid.
+            var prefab=car.carLivery.externalInteractablesPrefab;
+            var donor=prefab==null?null:prefab.transform.Find(RearHatchDonorPath);var filter=donor==null?null:donor.GetComponent<MeshFilter>();var source=donor==null?null:donor.GetComponent<MeshRenderer>();
+            if(filter==null||filter.sharedMesh==null||source==null)throw new InvalidOperationException("Native right water hatch lid model missing.");
+            var template=new GameObject("Fairlie rear decorative water hatch");template.transform.SetParent(templates.transform,false);
+            try
+            {
+                var part=new GameObject(filter.sharedMesh.name);part.transform.SetParent(template.transform,false);
+                var opposed=Matrix4x4.TRS(new Vector3(0,0,2*S060FairliePlan.CabCentre),S060FairliePlan.Facing(true),Vector3.one);
+                S060FairlieCarChanger.SetMatrix(part.transform,value.transform.worldToLocalMatrix*car.transform.localToWorldMatrix*opposed*prefab.transform.worldToLocalMatrix*donor.localToWorldMatrix);
+                part.AddComponent<MeshFilter>().sharedMesh=filter.sharedMesh;part.AddComponent<MeshRenderer>().sharedMaterials=source.sharedMaterials;
+                S060FairlieCarChanger.BodyMarkers(template);
+                rearHatch=new ChangeObject(value.transform,template,Array.Empty<GameObject>(),false,appearance.Materials);
+            }
+            finally{S060FairlieCarChanger.DestroyOwned(template);}
+        }
+        private void RestoreHatches()
+        {
+            foreach(var c in coveredHatchColliders)if(c!=null)c.enabled=true;coveredHatchColliders.Clear();
+            S060FairlieCarChanger.Clear(coveredHatch);coveredHatch=null;
+            S060FairlieCarChanger.Clear(rearHatch);rearHatch=null;
         }
         private void RestoreExternal()
         {
@@ -129,6 +172,7 @@ namespace RearrangedS060
             }
             coalIndicator=null;
             S060FairlieCarChanger.Clear(coalPosition);coalPosition=null;
+            RestoreHatches();
             external=null;
         }
         internal void Refresh()

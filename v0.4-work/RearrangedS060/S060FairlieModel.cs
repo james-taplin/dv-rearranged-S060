@@ -109,7 +109,7 @@ namespace RearrangedS060
                 }
                 return result;
             }
-            var pocketPlanes=new[]{(axis:0,edge:-.86f,above:false),(axis:1,edge:2.35f,above:true),(axis:1,edge:3.30f,above:false),(axis:2,edge:-.05f,above:false),(axis:2,edge:S060FairliePlan.CabFront,above:true)};
+            var pocketPlanes=new[]{(axis:0,edge:-.86f,above:false),(axis:1,edge:2.35f,above:true),(axis:1,edge:3.30f,above:false),(axis:2,edge:S060FairliePlan.BunkerOuterZ,above:false),(axis:2,edge:S060FairliePlan.CabFront,above:true)};
             bool reverse=!sourceSpace&&matrix.determinant<0;
             for (int sub = 0; sub < src.subMeshCount; sub++)
             {
@@ -119,7 +119,7 @@ namespace RearrangedS060
                     var a=Vertex(input[i]);var b=Vertex(input[i+(reverse?2:1)]);var c=Vertex(input[i+(reverse?1:2)]);
                     var low=Vector3.Min(a.Position,Vector3.Min(b.Position,c.Position));var high=Vector3.Max(a.Position,Vector3.Max(b.Position,c.Position));
                     if(high.z<minimumZ||high.y<minimumY||low.y>maximumY)continue;
-                    bool pocketOverlap=coalPocket&&low.x<=-.86f&&high.y>=2.35f&&low.y<=3.30f&&low.z<=-.05f&&high.z>=S060FairliePlan.CabFront;
+                    bool pocketOverlap=coalPocket&&low.x<=-.86f&&high.y>=2.35f&&low.y<=3.30f&&low.z<=S060FairliePlan.BunkerOuterZ&&high.z>=S060FairliePlan.CabFront;
                     if(low.z>=minimumZ&&low.y>=minimumY&&high.y<=maximumY&&!pocketOverlap)
                     {output.Add(Add(a));output.Add(Add(b));output.Add(Add(c));continue;}
                     // Clip only crossing faces. Transform only vertices actually
@@ -233,6 +233,18 @@ namespace RearrangedS060
                 if(!replaced.Any(h=>h.filter==filter))replaced.Add((filter,filter.sharedMesh));
                 Meshes.Add(trimmed);filter.sharedMesh=trimmed;
             }
+            // James: the rear smokebox plate needs the same steam-pipe opening
+            // as the front. Relieve both authored plates around each swinging
+            // chest collar with a curved slot following its swing path; no
+            // other native or authored part is touched.
+            var legs=S060FairlieClearance.SteamLegSlots(car,engines);
+            foreach(var filter in BodyRoot.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="Front closed running plate"||f.name=="Rear running plate"))
+            {
+                if(filter.sharedMesh==null||!filter.sharedMesh.isReadable)continue;
+                var trimmed=S060FairlieClearance.TrimPrisms(filter,car,legs);if(trimmed==null)continue;
+                if(!replaced.Any(h=>h.filter==filter))replaced.Add((filter,filter.sharedMesh));
+                Meshes.Add(trimmed);filter.sharedMesh=trimmed;
+            }
         }
         // Authoring entry point: only original procedural geometry is exported.
         internal void BuildFixedBody(Transform root, Material[] dark)
@@ -243,13 +255,16 @@ namespace RearrangedS060
             // Both end beams/pilots now use the native S060 front-end meshes.
             // One external bunker on each boiler's fireman's side: front left
             // and rear right. Both driver-side tanks retain their native tops.
+            // Each runs forward over its side's native water hatch, which is
+            // retired (front lid hidden; rear opening cut with the tank skin).
+            const float outer=S060FairliePlan.BunkerOuterZ;
             foreach(bool rearBunker in new[]{false,true})
             {
                 var bunker=Group(root,rearBunker?"Rear fireman bunker":"Front fireman bunker").transform;
                 if(rearBunker){bunker.localPosition=new Vector3(0,0,2*S060FairliePlan.CabCentre);bunker.localRotation=S060FairliePlan.Facing(true);}
-                Box(bunker,"Coal bunker bottom",new Vector3(-1.42f,2.35f,-1.30f),new Vector3(-.86f,2.38f,-.05f),dark);
-                foreach(float x in new[]{-1.42f,-.89f})Box(bunker,"Coal bunker side",new Vector3(x,2.38f,-1.30f),new Vector3(x+.03f,3.05f,-.05f),dark);
-                foreach(float z in new[]{-1.30f,-.08f})Box(bunker,"Coal bunker end",new Vector3(-1.42f,2.38f,z),new Vector3(-.86f,3.05f,z+.03f),dark);
+                Box(bunker,"Coal bunker bottom",new Vector3(-1.42f,2.35f,-1.30f),new Vector3(-.86f,2.38f,outer),dark);
+                foreach(float x in new[]{-1.42f,-.89f})Box(bunker,"Coal bunker side",new Vector3(x,2.38f,-1.30f),new Vector3(x+.03f,3.05f,outer),dark);
+                foreach(float z in new[]{-1.30f,outer-.03f})Box(bunker,"Coal bunker end",new Vector3(-1.42f,2.38f,z),new Vector3(-.86f,3.05f,z+.03f),dark);
             }
             // Same stepped exterior enclosure used by the native S060-derived
             // XV fit. Leave the rear firedoor open, but close side/bottom FX
@@ -264,6 +279,13 @@ namespace RearrangedS060
                 shell.Quad(new Vector3(0,bottom,front),new Vector3(side*lower,bottom,front),new Vector3(side*lower,shoulder,front),new Vector3(0,shoulder,front),Vector3.forward);
                 shell.Quad(new Vector3(0,shoulder,front),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,top,front),new Vector3(0,top,front),Vector3.forward);
                 shell.Quad(new Vector3(0,bottom,back),new Vector3(side*lower,bottom,back),new Vector3(side*lower,bottom,front),new Vector3(0,bottom,front),Vector3.down);
+                // The native ember bed (LocoS060_firebox_coal, y1.22-1.32 to
+                // z-1.828) hangs below the interior firebox shell (y1.328).
+                // With the native cab underframe retired it showed through
+                // this open back from beside the cab steps. Close the back
+                // only below the cab floor pit, under the native firedoor.
+                const float ashpanTop=1.34f;
+                shell.Quad(new Vector3(0,bottom,back),new Vector3(side*lower,bottom,back),new Vector3(side*lower,ashpanTop,back),new Vector3(0,ashpanTop,back),Vector3.back);
                 shell.Quad(new Vector3(0,top,back),new Vector3(side*upper,top,back),new Vector3(side*upper,top,front),new Vector3(0,top,front),Vector3.up);
                 Draw(root,Finish(shell,"Firebox exterior enclosure "+side),dark);
             }
@@ -291,6 +313,7 @@ namespace RearrangedS060
             var middle=Object.Instantiate(oldAxles[0].gameObject,frame).transform; middle.name="[axle] Fairlie middle";
             var axles=new[]{oldAxles[0],middle,oldAxles[1]};
             for(int i=0;i<3;i++){var p=axles[i].localPosition;p.z=S060FairliePlan.Axles[i];axles[i].localPosition=p;}
+            RemoveReturnCranks(axles);
             // Keep existing fitted effects, but retire the donor's primitive
             // castings/motion. Both ends now alias complete native S060 gear.
             foreach(var t in frame.Cast<Transform>().ToArray())
@@ -322,6 +345,43 @@ namespace RearrangedS060
             foreach(int side in new[]{-1,1})gear.Moving(root,side);
             paint.AddRange(gear.Paint);
         }
+        // Native s060_Wheels_01 carries two Walschaerts return-crank islands.
+        // The Fairlie drives only native rods (no outside valve gear), so they
+        // were left hanging on every wheel using that forging. These are the
+        // same measured island bounds S060MeyerGearMounts removes for the
+        // Meyer/Dockside main-rod wheels; the native journal/crankpin stays.
+        internal static bool ReturnCrank(Bounds b) =>
+            (b.min.x > 1.07f && b.min.x < 1.09f && b.max.x > 1.11f && b.max.x < 1.13f && b.min.y > -.48f && b.min.y < -.45f && b.max.y > 0 && b.max.y < .02f && b.min.z > -.20f && b.min.z < -.18f && b.max.z > .12f && b.max.z < .14f) ||
+            (b.min.x > 1.06f && b.min.x < 1.08f && b.max.x > 1.16f && b.max.x < 1.19f && b.min.y > -.06f && b.max.y < 0 && b.min.z > -.17f && b.max.z < -.12f);
+        private readonly Dictionary<Mesh,Mesh> cranklessWheels=new Dictionary<Mesh,Mesh>();
+        private void RemoveReturnCranks(IEnumerable<Transform> axles)
+        {
+            foreach(var filter in axles.SelectMany(a=>a.GetComponentsInChildren<MeshFilter>(true)))
+            {
+                var source=filter.sharedMesh;if(source==null)continue;
+                if(!cranklessWheels.TryGetValue(source,out var copy))
+                {
+                    copy=null;
+                    if(source.isReadable)
+                    {
+                        var triangles=Enumerable.Range(0,source.subMeshCount).Select(source.GetTriangles).ToArray();
+                        var ids=S060MeyerClearance.Islands(source.vertices,triangles,out var bounds);
+                        var remove=bounds.Select(ReturnCrank).ToArray();int found=remove.Count(x=>x);
+                        if(found!=0&&found!=2)throw new InvalidOperationException("Native Fairlie wheel has an incomplete return-crank pair: "+source.name);
+                        if(found==2)
+                        {
+                            copy=Object.Instantiate(source);copy.name=source.name+" (Fairlie, no return crank)";Meshes.Add(copy);
+                            for(int sub=0;sub<triangles.Length;sub++)copy.SetTriangles(Enumerable.Range(0,triangles[sub].Length/3).Where(i=>!remove[ids[triangles[sub][3*i]]]).SelectMany(i=>new[]{triangles[sub][3*i],triangles[sub][3*i+1],triangles[sub][3*i+2]}).ToArray(),sub);
+                        }
+                    }
+                    else if(source.name.StartsWith("s060_Wheels_01",StringComparison.Ordinal))
+                        throw new InvalidOperationException("Readable native01 wheel required to retire its unused return crank.");
+                    cranklessWheels.Add(source,copy);
+                }
+                if(copy==null)continue;
+                replaced.Add((filter,source));filter.sharedMesh=copy;
+            }
+        }
         internal MeshRenderer Box(Transform parent,string name,Vector3 lo,Vector3 hi,Material[] materials)
         {var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};b.Box(lo,hi);return Draw(parent,Finish(b,name),materials);}
         internal MeshRenderer Tube(Transform parent,string name,Vector3[] points,float radius,Material[] materials)
@@ -332,7 +392,7 @@ namespace RearrangedS060
         {
             foreach(var h in lodHomes)if(h.group!=null){h.group.SetLODs(h.levels);h.group.localReferencePoint=h.point;h.group.size=h.size;}lodHomes.Clear();
             foreach(var h in retired)if(h.renderer!=null)h.renderer.enabled=h.enabled;retired.Clear();engines.Clear();
-            foreach(var h in replaced)if(h.filter!=null)h.filter.sharedMesh=h.original;replaced.Clear();
+            foreach(var h in replaced)if(h.filter!=null)h.filter.sharedMesh=h.original;replaced.Clear();cranklessWheels.Clear();
             nativeBranches?.Dispose();nativeBranches=null;
             foreach(var go in Objects)if(go!=null){go.SetActive(false);if(Application.isPlaying)Object.Destroy(go);else Object.DestroyImmediate(go);}Objects.Clear();
             foreach(var mesh in Meshes)if(mesh!=null)Object.DestroyImmediate(mesh);Meshes.Clear();paint.Clear();PaintRefresh=null;

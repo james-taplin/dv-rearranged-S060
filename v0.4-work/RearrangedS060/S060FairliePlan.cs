@@ -6,6 +6,9 @@ namespace RearrangedS060
     public static class S060FairliePlan
     {
         public const float CabCentre = -2.4f, CabFront = -1.313f, CabRear = -3.487f;
+        // Outer end of each fireman bunker, past the native water-hatch lid
+        // (z -.248..+.292) that James asked the bunker to cover (17 Nov 2026).
+        public const float BunkerOuterZ = .35f;
         public const float FrontCentre = .1498f, RearCentre = -4.9498f;
         public const float DriverRadius = .712128f, CrankRadius = .33535485f;
         public const float InnerAxle = -1.5476f, OuterAxle = 1.5508f;
