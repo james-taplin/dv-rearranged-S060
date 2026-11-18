@@ -80,6 +80,16 @@ public static class XvHtvRepairAudit
         }
         // Clears the front end wheels at full flange radius and the native beam.
         check(stretcher.GetComponent<MeshFilter>().sharedMesh.bounds.min.z>6.45f+1.65f+.76f,"Stretcher clears the front end wheel flange");
+        // The brake-compressor valve (moved with the front shift) stays in front
+        // of the stretched left tank's front face, reachable by hand as on stock.
+        var tank=root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f=>f.name=="s060_tank_l");check(tank!=null,"Stretched native left tank is present");
+        if(tank!=null)
+        {
+            var valve=XvHtvExternalAudit.BrakeCompressorHome+Vector3.forward*shift;var m=root.worldToLocalMatrix*tank.transform.localToWorldMatrix;
+            var near=tank.sharedMesh.vertices.Select(m.MultiplyPoint3x4).Where(p=>Mathf.Abs(p.x-valve.x)<.12f&&Mathf.Abs(p.y-valve.y)<.12f).ToArray();
+            check(near.Length>0&&valve.z>near.Max(p=>p.z),"Brake-compressor valve sits ahead of the stretched tank front, not inside it");
+            check(near.Length>0&&valve.z-near.Max(p=>p.z)<.30f,"Brake-compressor valve stays mounted at the tank front");
+        }
     }
     // Pairs that were reported as z-fighting under the running board/cab.
     static void ZFight(List<string> report,Action<bool,string> check,string scope)
@@ -105,25 +115,30 @@ public static class XvHtvRepairAudit
     // probe found in game. The production owner must move it and re-anchor.
     public static void DynamoJoint(System.Reflection.Assembly game,object presentation,float shift,Action<bool,string> check)
     {
+        ControlJoint(game,presentation,shift,"Dynamo",new Vector3(-.5676674f,3.013545f,2.909274f),"dynamo valve",check);
+        ControlJoint(game,presentation,shift,"BrakeCompressor",XvHtvExternalAudit.BrakeCompressorHome,"brake-compressor valve",check);
+    }
+    static void ControlJoint(System.Reflection.Assembly game,object presentation,float shift,string name,Vector3 stock,string label,Action<bool,string> check)
+    {
         const System.Reflection.BindingFlags All=System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Static;
         var root=new GameObject("[active external interactables fixture]");
         try
         {
             var body=root.AddComponent<Rigidbody>();body.isKinematic=true;body.useGravity=false;
             var interactables=new GameObject("Interactables").transform;interactables.SetParent(root.transform,false);
-            var dynamo=new GameObject("Dynamo").transform;dynamo.SetParent(interactables,false);dynamo.localPosition=new Vector3(-.5676674f,3.013545f,2.909274f);
-            var control=new GameObject("C_Dynamo");control.SetActive(false);control.transform.SetParent(dynamo,false);
+            var dynamo=new GameObject(name).transform;dynamo.SetParent(interactables,false);dynamo.localPosition=stock;
+            var control=new GameObject("C_"+name);control.SetActive(false);control.transform.SetParent(dynamo,false);
             var rb=control.AddComponent<Rigidbody>();rb.useGravity=false;var hinge=control.AddComponent<HingeJoint>();hinge.connectedBody=body;
             var type=game.GetType("DV.CabControls.NonVR.RotaryNonVR",true);var impl=control.AddComponent(type);
             var baseType=game.GetType("DV.CabControls.RotaryBase",true);baseType.GetField("isInitialized",All).SetValue(impl,true);baseType.GetField("hj",All).SetValue(impl,hinge);baseType.GetField("rb",All).SetValue(impl,rb);
             control.SetActive(true);Physics.SyncTransforms();
             Vector3 Connected()=>body.transform.TransformPoint(hinge.connectedAnchor);Vector3 Anchor()=>control.transform.TransformPoint(hinge.anchor);
-            var home=Anchor();check((Connected()-home).sqrMagnitude<1e-8f,"Fixture hinge starts anchored at the stock dynamo valve");
+            var home=Anchor();check((Connected()-home).sqrMagnitude<1e-8f,"Fixture hinge starts anchored at the stock "+label);
             presentation.GetType().GetMethod("ApplyExternal",All).Invoke(presentation,new object[]{root});
-            check((Anchor()-home-Vector3.forward*shift).sqrMagnitude<1e-8f,"Dynamo valve parent follows the shifted dynamo");
-            check((Connected()-Anchor()).sqrMagnitude<1e-8f,"Native jointed dynamo valve is re-anchored at the shifted dynamo, not pulled back mid-tank");
+            check((Anchor()-home-Vector3.forward*shift).sqrMagnitude<1e-8f,"Native "+label+" parent follows the shifted tank front");
+            check((Connected()-Anchor()).sqrMagnitude<1e-8f,"Native jointed "+label+" is re-anchored at the shifted tank front, not pulled back inside the tank");
             presentation.GetType().GetMethod("BeforeExternalUnload",All).Invoke(presentation,new object[]{root});
-            check((Anchor()-home).sqrMagnitude<1e-8f&&(Connected()-home).sqrMagnitude<1e-8f,"Restoring re-anchors the native dynamo valve at its stock pose");
+            check((Anchor()-home).sqrMagnitude<1e-8f&&(Connected()-home).sqrMagnitude<1e-8f,"Restoring re-anchors the native "+label+" at its stock pose");
         }
         finally{Object.DestroyImmediate(root);}
     }
@@ -180,6 +195,8 @@ public static class XvHtvRepairAudit
             ("end-wheel-persp-L2",new Vector3(-.95f,.75f,8.10f),new Vector3(-1.5f,.25f,-.6f),-42f),
             ("end-wheel-persp-L-rear",new Vector3(-.95f,.75f,-2.95f),new Vector3(-1.6f,-.05f,.35f),-42f),
             ("dynamo-L",new Vector3(-.6f,3.0f,5.4f),new Vector3(-5,3.0f,0),3.6f),
+            ("compressor-valve-L",new Vector3(-.85f,2.5f,5.6f),new Vector3(-2.2f,.8f,4.5f),1.2f),
+            ("compressor-valve-front",new Vector3(-.6f,2.4f,5.6f),new Vector3(-.4f,.3f,6f),1.6f),
         };
         foreach(int group in new[]{0,1})for(int axle=0;axle<3;axle++)
         {float z=(group==0?-1.35f:6.45f)+(axle-1)*1.65f;views.Add(("wheel-L-g"+group+"a"+axle,new Vector3(-1.2f,.75f,z),new Vector3(-4,.6f,1.0f),.85f));views.Add(("wheel-R-g"+group+"a"+axle,new Vector3(1.2f,.75f,z),new Vector3(4,.6f,1.0f),.85f));}

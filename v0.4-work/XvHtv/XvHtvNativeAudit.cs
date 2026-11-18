@@ -115,6 +115,9 @@ public static class XvHtvNativeAudit
             presentation=mod.GetType("RearrangedS060.S060XvHtvPresentation",true).GetMethod("Attach",All).Invoke(null,new object[]{car,body,shift});
             XvHtvExternalAudit.ValidateEffects(effectHomes,host.transform,shift,Check);
             XvHtvRepairAudit.DynamoJoint(game,presentation,shift,Check);
+            // The joint fixtures replaced the loaded external set; reload the
+            // car's own so renders show the moved native controls.
+            Call(presentation,"ApplyExternal",original);XvHtvExternalAudit.ValidateEffects(effectHomes,host.transform,shift,Check);
             var template=(GameObject)Call(model,"Build",body,normal,shift);
             var holeMethod=mod.GetType("RearrangedS060.S060XvHtvPipes",true).GetMethod("Holes",All);
             XvHtvFinishAudit.Geometry(template,body,shift,Check,holeMethod==null?null:(Func<float,(float,float,float,float)[]>)(z=>((float x0,float x1,float z0,float z1)[])holeMethod.Invoke(null,new object[]{z})));

@@ -1,4 +1,6 @@
-Latest repair (18 November): in-game repairs from James's testing of installed 0.4.6.2-indev, on branch `codex/xvhtv-fix-20261117` (worktree `development-0.4-xvhtv-fix`, from `1ef590d`). Core `0D5EC9BF…` passes 45,845 checks / 790 poses plus engine and selection checks; the installed `E84DD93F…` core fails the new audit. Committed locally only: not integrated, version-bumped, packaged, installed, pushed or published. James owns gameplay acceptance.
+Latest follow-up (18 November): the native brake-compressor valve and its "AirPump" label now follow the stretched tank front, with the same joint re-anchor as the dynamo valve. Core `9F34E47A…` passes 45,864 checks / 790 poses; the previous repair core `0D5EC9BF…` fails the new check. Committed locally only on the same branch. James owns the in-game check.
+
+Previous repair (18 November): in-game repairs from James's testing of installed 0.4.6.2-indev, on branch `codex/xvhtv-fix-20261117` (worktree `development-0.4-xvhtv-fix`, from `1ef590d`). Core `0D5EC9BF…` passes 45,845 checks / 790 poses plus engine and selection checks; the installed `E84DD93F…` core fails the new audit. Committed locally only: not integrated, version-bumped, packaged, installed, pushed or published. James owns gameplay acceptance.
 
 Latest staged state (17 November): [combined 0.4.6.2-indev](../docs/INTEGRATION-0.4.6.2.md) adds XV HTV finish commit 2a0152e (level boiler, fitted pipework, native inner brakes) to the Fairlie 0.4.6 repairs; the earlier 0.4.6.1 ZIP predates it. Core E84DD93F builds cleanly; fresh offline checks on that exact core pass XV 51,046 checks / 790 poses and Fairlie 37,042 checks / 24 poses with zero contacts. Installed 17 November at James's request (payload and settings hash-verified; 0.3.7-mp backed up in build/integration-0.4.6.2). James owns gameplay/live multiplayer testing.
 
@@ -8,7 +10,41 @@ Latest installed state (14 November): [integrated 0.4.5-indev](../docs/INTEGRATI
 
 # Saxon XV HTV sketch — 0.4 development
 
-## Current: in-game repairs after James's 0.4.6.2-indev test
+## Current: brake-compressor valve follows the stretched tank front
+
+18 November 2026, same branch and worktree, on top of `c003bd9`. The earlier
+repair found that the native `Interactables/BrakeCompressor` Rotary (stock root
+near x -.84, y 2.60, z 3.11) stayed at its stock pose, inside the tank now
+stretched past it, so only its keyboard binding worked. The stock valve sits
+on the native air pipes just ahead of the left tank front. XV already moves
+those pipes (`s060_air_pipes_1`) and the stretched tank front by the full front
+shift, so `S060XvHtvPresentation` now moves the valve and its "AirPump" label
+by the same shift. It then re-anchors the valve's HingeJoint with the existing
+`Reanchor`, as for the dynamo. Restore and unload re-anchor both controls at
+their stock poses.
+
+Checks:
+- The emitter/control check covers the compressor valve and its label.
+- The active-joint fixture now runs for both valves.
+- The moved valve lies 0–300 mm ahead of the stretched left tank's front face
+  at its own height.
+- The audit reloads the car's external set after the joint fixtures, so the
+  renders show the moved controls: `repair-full-compressor-valve-L.png` and
+  `-front.png` (red markers).
+
+Candidate: `build/xvhtv/compressor-20261118/runtime/RearrangedS060.dll`, SHA256
+`9F34E47A38172F4B5677F4777EBEDEA52511A0A99BE44878BE53714ED6C40A7D`, with zero
+warnings and zero errors. Offline run `build/xvhtv/offline-20261118-093405`
+passes **45,864 checks / 790 poses**. The previous repair core `0D5EC9BF…`
+fails at "Native emitter/dynamo control follows its actual lowered fitting:
+BrakeCompressor" (`build/xvhtv/compressor-20261118/old-core-0D5EC9BF-model-validation.json`).
+
+Gaps: the joint re-anchor is verified in the editor only. Grabbing and turning
+the valve by hand in game, and whether its in-game collider/hover target follows
+the moved root, still need James's check. Version stays 0.4.6.2-indev. Committed
+locally only: not integrated, packaged, installed, pushed or published.
+
+## Previous: in-game repairs after James's 0.4.6.2-indev test
 
 17–18 November 2026. James tested installed 0.4.6.2-indev and reported nine
 problems (screenshots and a video). He authorised fixes with local commits
@@ -88,10 +124,9 @@ a shared-checkout build of the same source. Only `S060XvHtv*.cs` changed, and
 `S060XvHtvHatches.cs` is deleted; Fairlie, Meyer and shared files are
 untouched. The joint re-anchoring is verified in the editor, not in game.
 Hatch lid/refill, dynamo valve use, z-fighting, coal display and all visuals
-need James's in-game check. Unreported finding left alone: the brake
-compressor Rotary (x -.85, y 2.6, z 3.11) sits inside the stretched tank and
-cannot be reached by hand (its keyboard binding remains). Treat it as a
-follow-up.
+need James's in-game check. Unreported finding at the time: the brake
+compressor Rotary (x -.85, y 2.6, z 3.11) sat inside the stretched tank and
+could not be reached by hand. Fixed in the follow-up above.
 
 ## Previous: level boiler, finished pipework and native inner brakes
 

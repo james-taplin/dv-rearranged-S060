@@ -78,13 +78,18 @@ public static class XvHtvExternalAudit
         Set(probe.Input,"Value",1f);check(probe.Originals[6].activeSelf&&probe.Originals.Take(6).All(s=>!s.activeSelf),"Full native coal state returns after stock restore");
         Call(probe.Reader,"Deinit");
     }
+    public static readonly Vector3 BrakeCompressorHome=new Vector3(-.8445f,2.5955f,3.1105f);
     public static Dictionary<Transform,Vector3> PrepareEffects(Transform car,Transform external)
     {
         var homes=new Dictionary<Transform,Vector3>();
         foreach(var item in new[]{(name:"SteamSafetyRelease",p:new Vector3(.1071f,3.9135f,.699f)),(name:"DynamoSteam",p:new Vector3(-.546f,3.309f,3.2906f)),(name:"SteamSmoke",p:new Vector3(0,3.6f,3.22f)),(name:"Whistle",p:new Vector3(.3f,3.48f,-.061f))})
         {var t=Child(car,"LocoS060_Particles/"+item.name);t.localPosition=item.p;homes.Add(t,item.p);}
         var dynamo=Child(external,"Interactables/Dynamo");dynamo.localPosition=new Vector3(-.5676674f,3.013545f,2.909274f);homes.Add(dynamo,car.InverseTransformPoint(dynamo.position));
-        var label=Child(external,"LocoS060_ExternalInteractables_Labels/Dynamo");label.localPosition=new Vector3(-.479f,2.9221f,2.7849f);homes.Add(label,car.InverseTransformPoint(label.position));return homes;
+        var label=Child(external,"LocoS060_ExternalInteractables_Labels/Dynamo");label.localPosition=new Vector3(-.479f,2.9221f,2.7849f);homes.Add(label,car.InverseTransformPoint(label.position));
+        // Stock brake-compressor valve and its "AirPump" label (extracted bounds centres).
+        var valve=Child(external,"Interactables/BrakeCompressor");valve.localPosition=BrakeCompressorHome;homes.Add(valve,car.InverseTransformPoint(valve.position));
+        var pumpLabel=Child(external,"LocoS060_ExternalInteractables_Labels/AirPump");pumpLabel.localPosition=new Vector3(-.8955f,2.4415f,3.1105f);homes.Add(pumpLabel,car.InverseTransformPoint(pumpLabel.position));
+        return homes;
     }
     public static void ValidateEffects(Dictionary<Transform,Vector3> homes,Transform car,float frontShift,Action<bool,string> check)
     {

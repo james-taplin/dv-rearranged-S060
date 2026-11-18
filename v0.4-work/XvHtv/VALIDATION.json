@@ -3,16 +3,16 @@
   "version": "0.4.6.2-indev",
   "branch": "codex/xvhtv-fix-20261117",
   "baseCommit": "1ef590da5d3f975cb2867daae73b3a534b79a71b",
-  "runtimeSha256": "0D5EC9BF3327E69E54F252DD41709EC0893A9D21928CC8CE62B0C1AF8CD8B15C",
-  "candidatePath": "build/xvhtv/repair-20261118/runtime/RearrangedS060.dll",
-  "modelChecks": 45845,
+  "runtimeSha256": "9F34E47A38172F4B5677F4777EBEDEA52511A0A99BE44878BE53714ED6C40A7D",
+  "candidatePath": "build/xvhtv/compressor-20261118/runtime/RearrangedS060.dll",
+  "modelChecks": 45864,
   "modelPoses": 790,
   "installed": false,
   "pushed": false,
   "gameLaunched": false,
   "buildReceipt": {
-    "path": "build/xvhtv/repair-20261118/runtime/build-receipt.json",
-    "sha256": "CF2276D11626911BCF720889D2189DAF4C7A144ADDA1F508EE166D87BDD039C7"
+    "path": "build/xvhtv/compressor-20261118/runtime/build-receipt.json",
+    "sha256": "51043A6789F8F5AAE22DBAD443AF7A13BC7F701BF8D4DBE5EF76DAAB478E1A5D"
   },
   "baseline": {
     "runtimeSha256": "E84DD93F15318D7A8AA9F9523B72F2EB6497F59366F46E364BEAB046069A9444",
@@ -74,7 +74,7 @@
     },
     {
       "path": "RearrangedS060/S060XvHtvPresentation.cs",
-      "sha256": "BD8C9FF864BE674D9119E250F07D5F806C25DF17A3355F8B1DA7304BAC3B8A6E"
+      "sha256": "376D95793691CFF110C5B4A14EF34188E0BF6255D6D966E1B7C775367EB6985D"
     },
     {
       "path": "RearrangedS060/S060XvHtvSkin.cs",
@@ -100,7 +100,7 @@
     },
     {
       "path": "XvHtv/XvHtvExternalAudit.cs",
-      "sha256": "BE1BA309B7C4B89DAABF0724D5875DD5E29DB45618CBAF6E4B70F155B57E0ACB"
+      "sha256": "2E7D9F06BBCF3FD2B26056F9E26F638BEF353E9C0F82828CD75CC970A443E303"
     },
     {
       "path": "XvHtv/XvHtvFinishAudit.cs",
@@ -108,7 +108,7 @@
     },
     {
       "path": "XvHtv/XvHtvNativeAudit.cs",
-      "sha256": "FB2AEF28AD15DB90DF598E64AD475EAA7B07ADF59E930002804CEBBDE603E0D8"
+      "sha256": "3FB30501C63606484012EAC2BABFD5997EA5FC4322C23E135E453B191A4FAD1A"
     },
     {
       "path": "XvHtv/XvHtvOilAudit.cs",
@@ -116,7 +116,7 @@
     },
     {
       "path": "XvHtv/XvHtvRepairAudit.cs",
-      "sha256": "FAC52329A90F8C183355CA489A1E19A321A8912C385B96BA761398BB90179395"
+      "sha256": "44818ACDE1D484B6B497CB00B98E274685EE9E6F4BA1911B5818091129E2BC39"
     },
     {
       "path": "XvHtv/XvHtvSkinAudit.cs",
@@ -137,252 +137,268 @@
   ],
   "evidence": [
     {
-      "path": "build/xvhtv/offline-20261118-021130/engine-envelope.json",
-      "sha256": "24C58AC60B7DEB693719F8A2107C363C37875E637A3BA7FE0F19AD11D5BAF059"
-    },
-    {
-      "path": "build/xvhtv/offline-20261118-021130/engine.txt",
+      "path": "build/xvhtv/offline-20261118-093405/engine.txt",
       "sha256": "C5EC4B56898F99DCD8E5372EB372F2F160FE6FEE8F2FC0EEA3315E677E1A79A8"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/gear-pick.txt",
+      "path": "build/xvhtv/offline-20261118-093405/engine-envelope.json",
+      "sha256": "24C58AC60B7DEB693719F8A2107C363C37875E637A3BA7FE0F19AD11D5BAF059"
+    },
+    {
+      "path": "build/xvhtv/offline-20261118-093405/gear-pick.txt",
       "sha256": "665148265F7439F98A62006686B047EB39ADA8931C4F859E3DA29E77051AC8F5"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/model-validation.json",
-      "sha256": "B54ADF3135B70CC4EA002170A996DAB363BD535515C044A30688033C8C9DDD76"
+      "path": "build/xvhtv/offline-20261118-093405/model-validation.json",
+      "sha256": "C8657927C837C32B0814ADB28B742E18237F2BDA1FEA0E137302CC1348000F1E"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/native-lms-parts.txt",
+      "path": "build/xvhtv/offline-20261118-093405/native-lms-geometry.json",
+      "sha256": "E95F1E59269A7BE74C7A9D113B07F07E9EEE227C92A5840D06EAE334852027CC"
+    },
+    {
+      "path": "build/xvhtv/offline-20261118-093405/native-lms-parts.txt",
       "sha256": "D0197F820F1A66717CF2D79112D94AC212CF120473DA897DE493A0B5B42FAE8F"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/oilcup-extraction.txt",
+      "path": "build/xvhtv/offline-20261118-093405/oilcup-extraction.txt",
       "sha256": "AFCD7FA8CA25393549B057F87BAF43E38985CE8E21B2E01FF948B94E23B2CADE"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/oilcup-marker-validation.json",
+      "path": "build/xvhtv/offline-20261118-093405/oilcup-marker-validation.json",
       "sha256": "52526FC822E4FA407674EB42E04DD7E9D582C2D1A9A9D8F49F1E431BC548E984"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/plant-extraction.txt",
+      "path": "build/xvhtv/offline-20261118-093405/plant-extraction.txt",
       "sha256": "94A6F841EC119AA148010BB1BE9CAB519916259060BD74E154E7B4B140C56F9B"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/presentation-extraction.txt",
+      "path": "build/xvhtv/offline-20261118-093405/presentation-extraction.txt",
       "sha256": "1A2A41CFA9813AF286560901EE5E4AC1FF31201C44FE687C1F4C0E4040E70546"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-coal45-angle.png",
-      "sha256": "A0092E018E6D7E7DF579445DC3377233B3B5B017AA8B5162FA4B6E055CA354A5"
+      "path": "build/xvhtv/offline-20261118-093405/repair-coal45-angle.png",
+      "sha256": "13A224F2362E24BF4C129D06C1394C56C7B3908EE3FE3C5EED1ED8F555BF9953"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-coal45-section.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-coal45-section.png",
       "sha256": "798D76769152B32129143DAED566882CA26C2A33FFCD93B4AD9DF3B68142715F"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-coal45-top.png",
-      "sha256": "B17AA3C86EB7983BABCB3AE5134381EFB8C0470853BAA8086824FDD683D6E638"
+      "path": "build/xvhtv/offline-20261118-093405/repair-coal45-top.png",
+      "sha256": "76EA0396B57E8E8BDA57691BDA528FF0554E235E6C229FCA20FF25C2D9058E1F"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-coplanar-preview.txt",
-      "sha256": "B3D56DE3251C19D844BDA6BCE5EB08CE7FDA211538413E6AA093E965C24F35EA"
-    },
-    {
-      "path": "build/xvhtv/offline-20261118-021130/repair-coplanar.txt",
+      "path": "build/xvhtv/offline-20261118-093405/repair-coplanar.txt",
       "sha256": "166B9DB31A643542EC6710CB527AC7DEB8740D73517D8B1FF71F8AD663745DFC"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-dynamo-L.png",
-      "sha256": "5BA20DE9A6327874849E5F1858D9753620A75B420AB9559D2C37EF135CD1D490"
+      "path": "build/xvhtv/offline-20261118-093405/repair-coplanar-preview.txt",
+      "sha256": "E05270DB54A132C16DBDCC420C19623FFC3E88EC8D517D5A3652D75C8604F272"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-end-wheel-persp-L-rear.png",
-      "sha256": "80B5C58F732353B19E50F5AA17028346F13B8D2ABD689750E3AC0143A63BB75D"
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-compressor-valve-front.png",
+      "sha256": "9DEB7A4059CC9E0768AA26AD989BCA2409191290EB830E4018E47C1A8D62658B"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-end-wheel-persp-L.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-compressor-valve-L.png",
+      "sha256": "A9B22D4E995C96A8083C971405C6C3C1C7BAD3E1F6EA87068E83BE1CA5350F37"
+    },
+    {
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-dynamo-L.png",
+      "sha256": "8793A8409D805F0C93DD67F09DBE7F45F999A84B0981A7B79BC5FD09A514988C"
+    },
+    {
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-end-wheel-persp-L.png",
       "sha256": "5135E1076FA36D7B16D6CE14F47EE54FFBF1602D57554AA4520880ADC3A1972F"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-end-wheel-persp-L2.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-end-wheel-persp-L2.png",
       "sha256": "8A805BE576269631EDE8B025485AFF47219FF64692D2A344F33E33BD8E401DC8"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-front-low-persp-high.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-end-wheel-persp-L-rear.png",
+      "sha256": "80B5C58F732353B19E50F5AA17028346F13B8D2ABD689750E3AC0143A63BB75D"
+    },
+    {
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-front-low-persp.png",
+      "sha256": "50484EBE727D76179157CDE30FB608C00C18B33AFEAD4096219012F3F6BDB6F8"
+    },
+    {
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-front-low-persp-high.png",
       "sha256": "F803D775CB62606B3163E78692FB92BAA68BCCD6774313B4720A09215B8B7CA3"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-front-low-persp.png",
-      "sha256": "1CDC33236CB93B3D61DF99669FC8ECA9D3265673F4C2309D802D1522C002FEF5"
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-hatches-top.png",
+      "sha256": "C910535CF89E74DFDB52E046B9EF7BE6D090349286D48924E146B41421536A1B"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-hatches-top.png",
-      "sha256": "C28D82EA546D6569B14634EECE848F68E8987D0A21A2FD7B921DA23B7A30DC21"
-    },
-    {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-pipe-cylinder-R.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-pipe-cylinder-R.png",
       "sha256": "8C5CFC1CD17316AAAAA192D5242530DC2525F090737F69F94828EA961D5B6F14"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-pipe-cylinder-top-R.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-pipe-cylinder-top-R.png",
       "sha256": "B17FEC1069F96FDA50A5C0A21ADD42DA54F50F2D36EE5692E5807D58F4143AA8"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-pipe-front-L.png",
-      "sha256": "BF2D20FF78E6E9FBEFF786F2F4A43990C8306A09B2E143165E556FB0F15D13C3"
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-pipe-front-L.png",
+      "sha256": "9FEF766506BF14C9CF4CD6A96B362B3DB8B4B36DC5D3EED394019F11352D3912"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-pipe-front-R.png",
-      "sha256": "FAE61E5BF507C6A630240C511EFAC344C8516CEEFE42FD76D97F6826C943A359"
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-pipe-front-R.png",
+      "sha256": "F2CA3B2EC110E97C00B6E42AB99FCD6A95B88F5807F1AF206EB248B908B1786C"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-under-cylinder-R.png",
-      "sha256": "B22BADCE34C62C80F4DAF49B7F5E95C4CD10743BAED0291D6B620F334CDB7A76"
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-under-cylinder-below.png",
+      "sha256": "13DE5623693E77FAA5C71FC021B1F6FC0ABF150BE281A864C5D6C5B0A71333AA"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-under-cylinder-below.png",
-      "sha256": "F01AB44AB15747340BBABCED3214CF9D3D5618BB6F898ABE05A154517DF6C75B"
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-under-cylinder-R.png",
+      "sha256": "3C536AB7F985BAC5F83934D70673E7AB342A53C4C04C8AF8ED8212037A48F379"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-under-cylinder-side-R.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-under-cylinder-side-R.png",
       "sha256": "6C347C1172DE48A0AC536D4B663926175C5A88EB08239C7B893BE309025E46B9"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-under-plate-L.png",
-      "sha256": "DC488BC9CE2D496FE7AB7823715B52B6D3637D40AD7ECD81EC18AB957AC61300"
-    },
-    {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-under-plate-R.png",
-      "sha256": "A22CDB52F0E87CD7BB943108A0119ECCE8A1BE3A70B1088A4AF4D646B746F82F"
-    },
-    {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-under-plate-front-R.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-under-plate-front-R.png",
       "sha256": "47D7024BD4663DD894630A7D1E1485A3DF13D28606B618D7A4A10403B1AB7446"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-L-g0a0.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-under-plate-L.png",
+      "sha256": "DC488BC9CE2D496FE7AB7823715B52B6D3637D40AD7ECD81EC18AB957AC61300"
+    },
+    {
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-under-plate-R.png",
+      "sha256": "A22CDB52F0E87CD7BB943108A0119ECCE8A1BE3A70B1088A4AF4D646B746F82F"
+    },
+    {
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-L-g0a0.png",
       "sha256": "9D40A61ACB1DA6CD9F5C587F60760C1F4DFF5372D9400A629AE9D329A70A70F6"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-L-g0a1.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-L-g0a1.png",
       "sha256": "DBF2926567742E0035BCE79D15992574D4D7D1DE7F991435BC98C509E9E256DD"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-L-g0a2.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-L-g0a2.png",
       "sha256": "8C0F098E1BD9962CDDF9CFB6E719460DF8C3766FA07A8FAB30242AE6CA8209C7"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-L-g1a0.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-L-g1a0.png",
       "sha256": "FBE1EFB7F04F2795F6469E665268E07023C38AFEAAAED913A7BEBEA9574FF1D0"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-L-g1a1.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-L-g1a1.png",
       "sha256": "0E6A16A63F2D44E11E90F3C92E4B463948FC6F9F10006D149543336FD88A2B75"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-L-g1a2.png",
-      "sha256": "0C3CD683A8BBDBF5DD3C03E66DA26346AB8273FBD543BE1AD072F6B230ADAD05"
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-L-g1a2.png",
+      "sha256": "2113AEFB19793FDEBE3921AEF7111B2DD978B57151A4D1E3B9A2C1A59DCF6D50"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-R-g0a0.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-R-g0a0.png",
       "sha256": "F5A9696C38E138414722DF766DA582205E66833B82DEBF7E70C86993469FA11D"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-R-g0a1.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-R-g0a1.png",
       "sha256": "2F7BA307E6E2E7DAE1E279DE845A735B5BDA9E08759C27E97411069B19A3574A"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-R-g0a2.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-R-g0a2.png",
       "sha256": "49055D9DDB7E568F640E80B3D4D9281F20D378E63BA971B05F47DEDAC828A69A"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-R-g1a0.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-R-g1a0.png",
       "sha256": "97BAC649CAF336C14CED46C16D79CE30EDE69A841218B2ECD6D4D854891B5132"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-R-g1a1.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-R-g1a1.png",
       "sha256": "A9102EB0A7875FCB9D014D66F594229E2C1A695D35359F6BDEEEE13FA46F05CA"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/repair-full-wheel-R-g1a2.png",
+      "path": "build/xvhtv/offline-20261118-093405/repair-full-wheel-R-g1a2.png",
       "sha256": "81898BEFD76E15BF6266512028BF6B5863F85F7F24B747F241435FA11387B6C9"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/saxon-skin-s060_bunker.png",
+      "path": "build/xvhtv/offline-20261118-093405/saxon-skin-s060_bunker.png",
       "sha256": "0038EF62B8195F9225FEAE791CAABB654628DEC0477FABDA0989FAB10705E393"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/saxon-skin-s060_tank_l.png",
+      "path": "build/xvhtv/offline-20261118-093405/saxon-skin-s060_tank_l.png",
       "sha256": "D323D13E485BF220C7E0672E1BED18118ECF4EFBFC57466FFC1881CD47249A47"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/saxon-skin-s060_tank_r.png",
+      "path": "build/xvhtv/offline-20261118-093405/saxon-skin-s060_tank_r.png",
       "sha256": "C33D26C5468FDC26CEA50961B4EB3240B7ED8DF92330A1E9F7318D1AFCA42232"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/selection.txt",
+      "path": "build/xvhtv/offline-20261118-093405/selection.txt",
       "sha256": "93401242F43A8C5367110BB318EDC4AB2286AADFE9339F6F47C665F63D0E82D9"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/track-guidance.csv",
+      "path": "build/xvhtv/offline-20261118-093405/track-guidance.csv",
       "sha256": "800A7DABA4445703E317E68CFC6F4C307AD10096B8D7B89CF4DC0ECBE3C05021"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-boiler-level.png",
-      "sha256": "73300451444168BACA90209F859865843CB6B24DDA2166423815E19D3C06540A"
+      "path": "build/xvhtv/offline-20261118-093405/unity.log",
+      "sha256": "CE4C1BB701FA2410515305BD94AE02AFA38757F54A6957A44AD6072075BA815D"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-bunker-close.png",
-      "sha256": "8A1A8E2E9811A8A61A8F7A51A84335EA9FD9FC3DA42319846CCDF6B56637F89D"
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-boiler-level.png",
+      "sha256": "8F90E07FAEFCD3CA65EC1CA22A2813FE65CE49613DDD92287311809A3D3E097A"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-cab-boiler.png",
-      "sha256": "FF41B8F08F5765AEA3F687BE7C9E8D122D4BB3C3B28E70CFD568E82F476F176A"
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-bunker-close.png",
+      "sha256": "F38B86F65D77987843F5AB5FBEC82E3A65B13D744EE953BD93D7ABBBC51F2A20"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-front-equipment.png",
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-cab-boiler.png",
+      "sha256": "16C37EAC71632753D550694F07DE6EF2307E1DFE9725673AEA7F27B28B336109"
+    },
+    {
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-front-equipment.png",
       "sha256": "04C70B69420245C4C66D641B35F90B1A8A485E3D8CCFFF8A8EF093C65BE63EDB"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-front-finish.png",
-      "sha256": "B6E19F1A555B51D82A0AE1441394260C369ACFE0C4694B2D9FD61D4FD89F442D"
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-front-finish.png",
+      "sha256": "4BD352336EB279C0683FEFB67156F3CFAF5B687999F6F464D8E4498EB5392DAF"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-front-steering.png",
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-front-steering.png",
       "sha256": "BF02FACBDEF3CBEC6F31D37162C874996267E2A001F615FD74F8EFE32A4E69D1"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-hp-close.png",
-      "sha256": "0096590E33978E055B88A30CAC36AA86AE2EBB8F48F75E5A0FD8C2C51C2F3610"
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-hp-close.png",
+      "sha256": "D9325E73CEFBBA82CB042AD555B5ACD8CE54AE1EF55C4578C5B6A378FDD3F55C"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-left.png",
-      "sha256": "E259DCEA38567EFACE8E8C3434158C2C196E0F7A3C7E6E8A2AC425763FF05835"
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-left.png",
+      "sha256": "5CC541331CBE8EFF89AF1CC128FF3E986B08B89C22D73D161D392051B0297089"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-lp-close.png",
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-lp-close.png",
       "sha256": "947A4FE87E98E94D5225A015F8FC57A557D46A3C67F63366746C88AA7938F1F7"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-native-brakes.png",
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-native-brakes.png",
       "sha256": "E4A56982A2F2827CCE84A6BF47FAE7A9A81BE2332A701DB727959489EF9DA974"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-pipe-run.png",
-      "sha256": "8FE589C17E594604665E6F7DF4C1DF53EE3F29617AC39F11104D92343988B324"
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-pipe-run.png",
+      "sha256": "F5600C63308DA96DE23E22F4DEE8A5CA82C843E5E965B1DB3EFA31EEAF8E8FCB"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-rear-steering.png",
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-rear-steering.png",
       "sha256": "8231F025EECB73978EF1E08A9E64896B40B7D2D60D47620C03B7CA9B6D48296B"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-side.png",
-      "sha256": "6E25BEB9EB8E1DF1C34BD676453C1ABF5EA17F03935B279199A804E172E43301"
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-side.png",
+      "sha256": "28B55A73269A58907678B264EACC8B42FF2E949D91BC6AC7535198C5DE72E1D9"
     },
     {
-      "path": "build/xvhtv/offline-20261118-021130/xv-htv-sketch.png",
-      "sha256": "44020A24B5C6FB8D3769853DCA1491AD0F60CF92D5AC0933519FBFEB00ABF26B"
+      "path": "build/xvhtv/offline-20261118-093405/xv-htv-sketch.png",
+      "sha256": "EE12BE3F4D747F931276770D163C8C024A450929F9C697B96CF5F9AA83E1C41F"
     }
   ],
   "priorValidation": {
@@ -534,5 +550,14 @@
     "coal": "XV switchPercentage {.02,.04,.06,.26,.555,.855} by visible hopper height; 40% shows coal top 2.85-3.15 m.",
     "outsideFramePosts": "Removed.",
     "frontVoid": "Front frame stretcher behind the buffer beam; frames run forward to it; front sightline rays blocked."
+  },
+  "previousRepair": {
+    "commit": "c003bd9",
+    "runtimeSha256": "0D5EC9BF3327E69E54F252DD41709EC0893A9D21928CC8CE62B0C1AF8CD8B15C",
+    "modelChecks": 45845,
+    "failsCompressorAudit": {
+      "evidence": "build/xvhtv/compressor-20261118/old-core-0D5EC9BF-model-validation.json",
+      "firstFailure": "Native emitter/dynamo control follows its actual lowered fitting: BrakeCompressor"
+    }
   }
 }
