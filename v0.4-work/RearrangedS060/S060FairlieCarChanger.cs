@@ -117,6 +117,7 @@ namespace RearrangedS060
                     throw new InvalidOperationException("Fairlie bodywork must contain only its twenty-one original fixed meshes.");
                 if(prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(c=>!(c is UseDefaultMaterial)&&!(c is SwapMaterialOnExplosion)))
                     throw new InvalidOperationException("Unexpected script in decorative Fairlie bodywork.");
+                S060StereoShaders.Apply(prefab);
                 return prefab;
             }
             catch{prefab=null;bundle.Unload(true);bundle=null;throw;}

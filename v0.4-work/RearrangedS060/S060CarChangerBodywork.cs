@@ -80,6 +80,7 @@ namespace RearrangedS060
                     if (!(component is UseDefaultMaterial) && !(component is SwapMaterialOnExplosion))
                         throw new InvalidOperationException("Meyer prototype contains a missing or non-bodywork marker.");
                 prefab = candidate;
+                S060StereoShaders.Apply(prefab);
             }
             catch { bundle.Unload(true); bundle = null; throw; }
             return prefab;
