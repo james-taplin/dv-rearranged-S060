@@ -99,3 +99,19 @@ Receipts: `build/integration-0.4.6.4/package-receipt.json`,
 `validation-steps*.txt` and `runtime-audits-final.txt`.
 
 VR in a headset, gameplay and live multiplayer are James's to test.
+
+## Installation — 19 November 2026
+
+James then asked to install 0.4.6.4-indev for testing. Derail Valley was
+closed. The installed 0.4.6.3-indev folder was first copied, with its hashes
+verified, to `build/integration-0.4.6.4/installed-backup-0.4.6.3-indev`.
+That copy has 94 files, including one UMM runtime cache
+(`RearrangedS060.dll.39040.cache`), which was removed after the backup.
+All 18 payload files match the receipt, including the new
+`assets/Shared/s060_stereo_standard`. `Settings.xml`, the 75 diagnostics files
+and 176 other mod manifests are unchanged.
+Receipt: `build/integration-0.4.6.4/install-receipt.json`.
+
+No DV launch or gameplay check was performed. James owns VR, gameplay and
+live multiplayer testing. Player.log should show
+"S060 VR shaders: N bundle materials now use the single-pass stereo Standard shader."
