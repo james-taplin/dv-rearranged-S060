@@ -25,6 +25,8 @@ public static class ConventionalNativeAudit
     private static Assembly runtime;
     private static Material material;
     private static string output;
+    public static Action<object,GameObject> OilCupAudit;
+    public static void RunRodBatch() { Environment.SetEnvironmentVariable("S060_CONVENTIONAL_RODS_ONLY","1"); RunBatch(); }
     public static void RunBatch()
     {
         output = Environment.GetEnvironmentVariable("S060_CONVENTIONAL_OUTPUT"); Directory.CreateDirectory(output);
@@ -37,13 +39,15 @@ public static class ConventionalNativeAudit
             var texture = new Texture2D(2, 2); texture.LoadImage(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Environment.GetEnvironmentVariable("S060_NATIVE_PREVIEW")), "native-preview-atlas.png"))); owned.Add(texture);
             material = new Material(Shader.Find("Standard")); material.mainTexture = texture; owned.Add(material);
             if(Environment.GetEnvironmentVariable("S060_ONLY_SHAY")!="1")foreach (bool ten in new[] { false, true }) Validate(data, bodyData, ten);
-            if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("S060_SHAY_AUDIT_BUNDLE"))) ValidateShay(data,bodyData);
-            if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("S060_MEYER_AUDIT_BUNDLE"))) if(Environment.GetEnvironmentVariable("S060_ONLY_SHAY")!="1")ValidateMeyerBody(data,bodyData);
-            if(Environment.GetEnvironmentVariable("S060_ONLY_SHAY")!="1")ValidateFixedValveGear(bodyData);
+            bool rodsOnly=Environment.GetEnvironmentVariable("S060_CONVENTIONAL_RODS_ONLY")=="1";
+            if(!rodsOnly&&!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("S060_SHAY_AUDIT_BUNDLE"))) ValidateShay(data,bodyData);
+            if(!rodsOnly&&!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("S060_MEYER_AUDIT_BUNDLE"))) if(Environment.GetEnvironmentVariable("S060_ONLY_SHAY")!="1")ValidateMeyerBody(data,bodyData);
+            if(!rodsOnly&&Environment.GetEnvironmentVariable("S060_ONLY_SHAY")!="1")ValidateFixedValveGear(bodyData);
+            if(rodsOnly) SteamNormalRodAudit.Validate(output);
             bool preview=Environment.GetEnvironmentVariable("S060_SHAY_PREVIEW_ONLY")=="1",shayOnly=Environment.GetEnvironmentVariable("S060_ONLY_SHAY")=="1";
             File.WriteAllText(Path.Combine(output, "conventional-validation.json"), JsonUtility.ToJson(new Report { passed = true, checks = checks,
                 actualNativeMeshes = true, candidateGeometry = true, fiveDrivenAxles = !shayOnly, fullSizeCylinders = !preview, tenOilSites = !shayOnly, cleanup = true, crankSweep = !preview, tyreClearance = !shayOnly, previewOnly=preview, runtimeSha256 = Hash(dll),
-                shayNativeWheelReuse = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("S060_SHAY_AUDIT_BUNDLE")),
+                shayNativeWheelReuse = !rodsOnly&&!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("S060_SHAY_AUDIT_BUNDLE")),
                 shayBundleSha256 = Hash(Environment.GetEnvironmentVariable("S060_SHAY_AUDIT_BUNDLE")) }, true));
             EditorApplication.Exit(0);
         }
@@ -200,9 +204,12 @@ public static class ConventionalNativeAudit
                 var filter=rod.GetComponent<MeshFilter>();var vertices=filter.sharedMesh.vertices;
                 for(int i=0;i<wheels.Length;i++)
                 {
-                    var boss=Vector3.zero;for(int v=i*512;v<(i+1)*512;v++)boss+=vertices[v]/512f;var centre=filter.transform.TransformPoint(boss);
                     var pin=wheels[i].TransformPoint(new Vector3(.98730177f,-crank,0));
-                    Check(Mathf.Abs(centre.y-pin.y)<.00003f&&Mathf.Abs(centre.z-pin.z)<.00003f,"Every fitted coupling boss stays on its driven pin through crank motion.");
+                    var local=filter.transform.InverseTransformPoint(pin);
+                    var cap=vertices.Where(v=>new Vector2(v.y-local.y,v.z-local.z).sqrMagnitude<.000001f).ToArray();
+                    Check(cap.Length>=2,"Each native bearing eye retains both original cap centres");
+                    var centre=filter.transform.TransformPoint(cap.Aggregate(Vector3.zero,(sum,v)=>sum+v)/cap.Length);
+                    Check(Mathf.Abs(centre.y-pin.y)<.00015f&&Mathf.Abs(centre.z-pin.z)<.00015f,"Native coupling-eye centres follow their pins within the retained source-mesh precision.");
                 }
             }
             foreach(var wheel in wheels)wheel.localRotation=originals[wheel];rod.localPosition=rest;
@@ -265,6 +272,7 @@ public static class ConventionalNativeAudit
         var returned=(Array)Call(owner,"BuildModels",prefab,pony);
         Check(nativeDoor.sharedMesh==doorMesh&&nativeDoor.gameObject.activeInHierarchy&&nativeDoor.GetComponent<MeshRenderer>().enabled,"Shay conversion preserves the separate native smokebox door");
         Check(returned.Length==4,"Shay geometry returns four real native PoweredWheel objects");
+        OilCupAudit?.Invoke(owner,root);
         var markers=(Transform[])owner.GetType().GetProperty("Markers",All).GetValue(owner,null);
         var model=(GameObject)owner.GetType().GetProperty("Root",All).GetValue(owner,null);
         var aliases=markers.SelectMany(t=>t.GetComponents<MeshFilter>()).Where(f=>f.name.Contains("_NATIVE_")).ToArray();
@@ -308,6 +316,14 @@ public static class ConventionalNativeAudit
         Check(nativeWheelHomes.All(p=>p.Key.sharedMaterial==p.Value),"Finish recovery preserves native wheel UVs and wheel materials");
         if(Environment.GetEnvironmentVariable("S060_SHAY_PREVIEW_ONLY")=="1")
         {
+            if(Environment.GetEnvironmentVariable("S060_PIPE_SWEEP_PREVIEW")=="1")
+            {
+                ValidateShayPipes(root.transform,model.transform,bodyFilter,markers);
+                if(model.transform.Find("Shay compressor exhaust branch")!=null) ValidateShayCompressorBranch(root.transform,model.transform);
+            }
+            RenderWide(root,"shay-pipe-profile",new Vector3(9,2.85f,2.4f),new Vector3(1.0f,2.65f,2.4f),1.05f);
+            RenderWide(root,"shay-pipe-front-quarter",new Vector3(4.5f,1.6f,6.3f),new Vector3(1.05f,2.65f,2.75f),.95f);
+            RenderWide(root,"shay-pipe-top-quarter",new Vector3(4,6,4.3f),new Vector3(1.0f,2.65f,2.5f),1.10f);
             File.WriteAllText(Path.Combine(output,"shay-fitted-body.json"),JsonUtility.ToJson(new Entry{name="Fitted native Shay body",vertices=bodyFilter.sharedMesh.vertices.Select(v=>root.transform.InverseTransformPoint(bodyFilter.transform.TransformPoint(v))).ToArray(),triangles=bodyFilter.sharedMesh.triangles}));
             RenderWide(root,"shay-offside",new Vector3(-9,1.7f,.3f),new Vector3(0,1.7f,.3f),2.7f);
             RenderWide(root,"shay-front-low",new Vector3(-5,.7f,8),new Vector3(0,1.0f,2.8f),1.6f);
@@ -318,10 +334,7 @@ public static class ConventionalNativeAudit
         }
         ValidateShayPipes(root.transform,model.transform,bodyFilter,markers);
         var exhaustReturn=model.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name=="Shay single-chimney exhaust return");
-        var pumpJoin=new Bounds(new Vector3(1.31f,2.85f,3.45f),Vector3.one*.16f);
-        Check(model.transform.Find("Trucks/BODY_ROOT/SHAY_FRAME_DETAILS").GetComponentsInChildren<MeshFilter>(true)
-            .Where(f=>f.name.EndsWith("LOD0")).Any(f=>new SteamMeshContact.Shell(f,root.transform,pumpJoin)
-                .Intersects(new SteamMeshContact.Shell(exhaustReturn,root.transform,pumpJoin))),"Broader Shay elbow retains the actual compressor exhaust tee");
+        ValidateShayCompressorBranch(root.transform,model.transform);
         // Native TrainCarPlate prefab: 10 x 320 x 1300 mm at the measured
         // S060 anchors (+/-1.30, 2.065, 1.871). Include it in this fixture:
         // it is generated separately and was absent from the body-only check.
@@ -379,6 +392,16 @@ public static class ConventionalNativeAudit
         Object.DestroyImmediate(root);bundle.Unload(true);
     }
 
+    private static void ValidateShayCompressorBranch(Transform space,Transform model)
+    {
+        var main=model.Find("Shay single-chimney exhaust return").GetComponent<MeshFilter>();
+        var branch=model.Find("Shay compressor exhaust branch")?.GetComponent<MeshFilter>() ?? main;
+        var pumpJoin=new Bounds(new Vector3(1.31f,2.85f,3.45f),Vector3.one*.16f);
+        Check(model.Find("Trucks/BODY_ROOT/SHAY_FRAME_DETAILS").GetComponentsInChildren<MeshFilter>(true)
+            .Where(f=>f.name.EndsWith("LOD0")).Any(f=>new SteamMeshContact.Shell(f,space,pumpJoin)
+                .Intersects(new SteamMeshContact.Shell(branch,space,pumpJoin))),"Shay exhaust remains connected to the original compressor takeoff");
+        if(branch!=main)Check(new SteamMeshContact.Shell(branch,space).Intersects(new SteamMeshContact.Shell(main,space)),"Swept compressor branch joins the main exhaust pipe");
+    }
     private static void ValidateShayPipes(Transform space,Transform model,MeshFilter body,Transform[] markers)
     {
         // Exact triangle clipping keeps the rest of each long pipe in the test;
@@ -398,7 +421,7 @@ public static class ConventionalNativeAudit
         }
         var targets=new[]{body}.Concat(model.Find("Engine/LOD0/FIXED").GetComponentsInChildren<MeshFilter>(true))
             .Concat(model.Find("Trucks/BODY_ROOT/SHAY_FRAME_DETAILS").GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.EndsWith("LOD0"))).ToArray();
-        foreach(var f in model.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("Shay ")&&(f.name.EndsWith("feed")||f.name.EndsWith("riser")||f.name.EndsWith("return"))))
+        foreach(var f in model.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("Shay ")&&(f.name.EndsWith("feed")||f.name.EndsWith("riser")||f.name.EndsWith("return")||f.name=="Shay compressor exhaust branch")))
         {
             Debug.Log("Checking main Shay pipe: "+f.name);
             var v=f.sharedMesh.vertices.Select(p=>space.InverseTransformPoint(f.transform.TransformPoint(p))).ToArray();var t=f.sharedMesh.triangles;

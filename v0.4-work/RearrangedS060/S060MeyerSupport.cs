@@ -127,13 +127,14 @@ namespace RearrangedS060
         }
         private void MoveRearCoupling()
         {
-            // Keep the native hook, hose and physical anchor together at the
-            // R2 hook pocket. Buffer heads are retained at their fixed beam by
-            // S060MeyerLights when it binds the native buffer anchors.
+            // The physical anchor must retain the stock offset from the buffer
+            // rig: native coupling joints use it to set the vehicle spacing.
+            // The visible hook and hose need a separate R2 pocket correction.
             var anchor = rearAnchor;
-            anchor.z = MeyerPlan.RearCouplerZ + MeyerPlan.RearCouplingCorrectionZ;
+            anchor.z = MeyerPlan.RearCouplerZ;
             car.RearCouplerAnchor.localPosition = anchor;
-            MoveCouplingVisuals(car.transform.TransformVector(anchor - rearAnchor));
+            MoveCouplingVisuals(car.transform.TransformVector(anchor - rearAnchor +
+                new Vector3(0, 0, MeyerPlan.RearCouplingCorrectionZ)));
         }
         private void MoveCouplingVisuals(Vector3 delta)
         {
@@ -146,11 +147,15 @@ namespace RearrangedS060
             var chain = visual.chain != null ? visual.chain.GetComponent<ChainCouplerInteraction>() : null;
             if (chain == null) throw new InvalidOperationException("Native rear chain interaction is not ready.");
             chainHomes.Add((chain, chain.originalLocalPosition));
-            foreach (var part in parts.Where(t => !parts.Any(parent => parent != t && t.IsChildOf(parent))))
-            {
-                couplingVisuals.Add((part, part.localPosition));
-                part.position += delta;
-            }
+            var positions = parts.Select(part => (part, world: part.position)).ToArray();
+            foreach (var part in parts) couplingVisuals.Add((part, part.localPosition));
+            // The native buffer controller, scanner and anchors share this rig.
+            // Keep that complete datum at the beam; only the chain and hose
+            // follow the additional coupling-pocket correction.
+            visual.transform.position += delta - car.transform.TransformVector(
+                new Vector3(0, 0, MeyerPlan.RearCouplingCorrectionZ));
+            foreach (var item in positions.Where(item => item.part != visual.transform))
+                item.part.position = item.world + delta;
             // Native visibility enable restores this cached local pose after
             // DV has reparented the chain into the interior.
             chain.originalLocalPosition = chain.transform.localPosition;

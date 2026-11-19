@@ -9,7 +9,7 @@ $env:S060_AUDIT_MANAGED = Join-Path $config.GamePath 'DerailValley_Data\Managed'
 $env:S060_AUDIT_MODS = Join-Path $config.GamePath 'Mods'
 $output = Join-Path $PSScriptRoot ("build\radio-$($config.Version)\runtime-audits-" + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 $project = Join-Path $PSScriptRoot 'Meyer\UnityProject'
-foreach ($source in @('MeyerSmoothSteamAudit.cs','MeyerRearUnderframeAudit.cs','MeyerRunningGearAudit.cs','NativeCouplingPreview.cs','DocksideSleeveNativeAudit.cs','ExhaustNativeAudit.cs','ExhaustFailureNativeAudit.cs','PipeRuntimeAudit.cs','MeyerRefillNativeAudit.cs','MeyerRearCouplingNativeAudit.cs','CockNativeAudit.cs','CleanupNativeAudit.cs','TransactionsNativeAudit.cs','MeyerCollisionAudit.cs','ConventionalNativeAudit.cs','SteamNativePreview.cs','SteamMeshContact.cs','MeyerInwardBodyAudit.cs','MeyerInwardPhaseAudit.cs','InwardPipeRuntimeAudit.cs')) {
+foreach ($source in @('FourCoupledBrakeNativeAudit.cs','MeyerLightsAudit.cs','MeyerSmoothSteamAudit.cs','MeyerRearUnderframeAudit.cs','MeyerRunningGearAudit.cs','NativeCouplingPreview.cs','DocksideSleeveNativeAudit.cs','ExhaustNativeAudit.cs','ExhaustFailureNativeAudit.cs','PipeRuntimeAudit.cs','MeyerRefillNativeAudit.cs','MeyerRearCouplingNativeAudit.cs','CockNativeAudit.cs','CleanupNativeAudit.cs','TransactionsNativeAudit.cs','MeyerCollisionAudit.cs','ConventionalNativeAudit.cs','SteamNativePreview.cs','SteamMeshContact.cs','MeyerInwardBodyAudit.cs','MeyerInwardPhaseAudit.cs','InwardPipeRuntimeAudit.cs')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Meyer\Authoring\$source") -Destination (Join-Path $project 'Assets\Editor') -Force
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS060\S060MeyerCollision.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
@@ -28,6 +28,7 @@ $env:S060_CONTACT_AUDIT_RUNTIME = $runtime
 $env:S060_NATIVE_PREVIEW = Join-Path $config.QAPath 'native-preview.json'
 $env:S060_DOCKSIDE_SUPPORTS = Join-Path $config.QAPath 's060-support-pivots.json'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Meyer\Authoring\SteamBogiePoseAudit.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Meyer\Authoring\SteamNormalRodAudit.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 $env:S060_COUPLING_FIXTURE = Join-Path $config.QAPath 'meyer-rear-coupling-native.json'
 $env:S060_COUPLING_BASELINE = '0'
 $env:S060_DETAIL_NATIVE = Join-Path $config.QAPath 'meyer-running-gear-native.json'
@@ -44,6 +45,7 @@ $meyerBundle=Get-ChildItem (Join-Path $PSScriptRoot 'build\meyer') -ErrorAction 
 $env:S060_MEYER_AUDIT_BUNDLE=if($meyerBundle){Join-Path $meyerBundle.FullName 'RS060_Meyer_0440\ccl_bundle'}else{Join-Path $config.GamePath 'Mods\RearrangedS060\assets\Meyer\ccl_bundle'}
 $env:S060_DOCKSIDE_AUDIT_BUNDLE=if ($DocksideBundle) { (Resolve-Path -LiteralPath $DocksideBundle).Path } else { Join-Path $PSScriptRoot 'build\dockside\authoring-20261022-223705\RS060_Franklin_Dockside_0440\ccl_bundle' }
 $entries = @(
+    @{ name='040-brakes'; method='FourCoupledBrakeNativeAudit.RunBatch'; env='S060_040_BRAKE_OUTPUT'; report='validation.json' },
     @{ name='dockside-sleeves'; method='DocksideSleeveNativeAudit.RunBatch'; env='S060_DOCKSIDE_SLEEVE_OUTPUT'; report='dockside-sleeve-validation.json' },
     @{ name='meyer-rear-coupling'; method='MeyerRearCouplingNativeAudit.RunBatch'; env='S060_COUPLING_OUTPUT'; report='rear-coupling-validation.json' },
     @{ name='meyer-inward-pipes'; method='MeyerSmoothSteamAudit.RunBatch'; env='S060_SMOOTH_STEAM_OUTPUT'; report='smooth-steam-validation.json' },
@@ -58,6 +60,7 @@ $entries = @(
     @{ name='collision'; method='MeyerCollisionAudit.RunBatch'; env='S060_COLLISION_AUDIT_OUTPUT'; report='meyer-collision-validation.json' },
     @{ name='contacts'; method='CollisionContactPlayMode.RunBatch'; env='S060_CONTACT_AUDIT_OUTPUT'; report='native-contact-delivery.json' },
     @{ name='conventional'; method='ConventionalNativeAudit.RunBatch'; env='S060_CONVENTIONAL_OUTPUT'; report='conventional-validation.json' },
+    @{ name='conventional-rods'; method='ConventionalNativeAudit.RunRodBatch'; env='S060_CONVENTIONAL_OUTPUT'; report='conventional-validation.json' },
     @{ name='quartering'; method='QuarteringPlayMode.RunBatch'; env='S060_QUARTERING_AUDIT_OUTPUT'; report='quartering-validation.json' },
     @{ name='shay-effects'; method='ShayEffectsPlayMode.RunBatch'; env='S060_SHAY_EFFECTS_AUDIT_OUTPUT'; report='shay-effects-validation.json' }
 )
