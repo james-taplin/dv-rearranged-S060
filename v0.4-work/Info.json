@@ -1,6 +1,6 @@
 {
   "Id": "RearrangedS060",
-  "Version": "0.4.6.4-indev",
+  "Version": "0.4.6.5-indev",
   "DisplayName": "Rearranged S060",
   "Author": "james-taplin, forked from SatiricRug's Rearranged S282",
   "EntryMethod": "RearrangedS060.Main.Load",
