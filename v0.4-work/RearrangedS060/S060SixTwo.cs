@@ -11,6 +11,9 @@ namespace RearrangedS060
     {
         private readonly List<GameObject> added = new List<GameObject>();
         private WheelRotationViaCode rotation;
+#if B99_S060_ARTICULATED
+        private S060SixTwoBunker bunker;
+#endif
         internal override string Name => "0-6-2 (stock drivers, unpowered rear pony axle)";
 
         protected override void Apply()
@@ -48,6 +51,10 @@ namespace RearrangedS060
                 new[] { Parts.PoweredFor(1), Parts.PoweredFor(2), Parts.PoweredFor(3) },
                 S060TrailingLayout.TotalAxles, ConventionalPhysics.RatedDriverWeightFraction(
                     S060TrailingLayout.PoweredAxles, S060TrailingLayout.TotalAxles));
+#if B99_S060_ARTICULATED
+            // 20% longer native bunker with matching coal (docs/HANDOVER.md).
+            bunker = S060SixTwoBunker.Attach(Parts.Car, IsRestoring);
+#endif
             Main.Logger.Log("S060 0-6-2 donor: " + donor.Axle.name + ", native pony radius " + donor.Radius +
                 ", rear centre Z " + S060TrailingLayout.CentreZ + ". In-game truck/frame clearance remains unverified.");
         }
@@ -67,6 +74,14 @@ namespace RearrangedS060
 
         protected override void Undo()
         {
+            Exception bunkerError = null;
+#if B99_S060_ARTICULATED
+            // Retain the owner on failure so a later cleanup can retry it;
+            // the rest of the stock restoration still runs.
+            if (bunker != null)
+                try { bunker.Dispose(); UnityEngine.Object.Destroy(bunker); bunker = null; }
+                catch (Exception ex) { bunkerError = ex; }
+#endif
             try { Physics.Restore(); }
             finally
             {
@@ -86,6 +101,7 @@ namespace RearrangedS060
                 added.Clear();
                 Parts.RearBogie.axles = null;
             }
+            if (bunkerError != null) throw bunkerError;
         }
     }
 }
