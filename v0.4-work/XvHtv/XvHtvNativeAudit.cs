@@ -107,7 +107,7 @@ public static class XvHtvNativeAudit
             var pile=original.transform.Find("Indicators/I_CoalStorage");var coalHomes=pile.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh.vertices.Select(f.transform.TransformPoint).ToArray());
             var supply=Child(original.transform,"Interactables/Coal/CoalRefillTarget");var refill=supply.gameObject.AddComponent<BoxCollider>();refill.center=new Vector3(0,2.5f,-3.85f);refill.size=new Vector3(1.4f,1.5f,.65f);
             var coalProbe=XvHtvExternalAudit.PrepareCoal(game,sim,host.transform,original.transform);
-            bunker=mod.GetType("RearrangedS060.S060XvHtvBunker",true).GetMethod("Attach",All).Invoke(null,new object[]{car});
+            bunker=mod.GetType("RearrangedS060.S060XvHtvBunker",true).GetMethods(All).Single(m=>m.Name=="Attach"&&m.GetParameters().Length==1).Invoke(null,new object[]{car});
             XvHtvExternalAudit.ValidateCoal(coalProbe,Check);
             Check(Mathf.Abs(refill.transform.lossyScale.z-2.5f)<.0001f,"Finite supply/refill area follows enlarged coal geometry");
             hatchFixture=XvHtvBodyAudit.AttachHatches(mod,car,body,original,shift);checks+=hatchFixture.Checks;

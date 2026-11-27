@@ -1,3 +1,5 @@
+Latest installed state (27 November): [0.4.6.6-indev](INTEGRATION-0.4.6.6.md) adds the 0-6-2 bunker, 20% longer with coal 1,440 kg (1.2x native 1,200), to 0.4.6.5. Core C4262CA2; bunker audit 3,345, XV 45,892 and Fairlie 37,593 pass. Installed; James owns in-game checks.
+
 Latest installed state (27 November): [0.4.6.5-indev](INTEGRATION-0.4.6.5.md): VR shader swap regression fix plus native valve-gear material on new steel meshes (core F5229F87). Installed over 0.3.8-mp (backed up). The 0-6-2 20% bunker is in a separate builder (codex/bunker-062-20261127). James owns in-game checks.
 **0-6-2 longer bunker checkpoint (27 November, branch `codex/bunker-062-20261127`, not integrated):** [details](../SixTwo/HANDOVER.md). The bunker is 1.2x native (+0.142 m rearward). Native body/LOD/interior meshes are fitted, rear beam equipment and coupler datum move as one, and coal stages and refill area are fitted; all of it restores exactly. Coal is 1.2x the native container: **1,440 kg** (native is 1,200 kg, not the 2,200 kg assumed). Core 78575522; new bunker audit 3,345 checks pass, base core fails it. Not packaged, installed or seen in game.
 
