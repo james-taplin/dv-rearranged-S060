@@ -26,6 +26,14 @@ namespace RearrangedS060
         private GameObject servicingRoot;
 
         internal static S060MeyerCapacity Apply(SimulationFlow flow, bool restoring, GameObject servicingRoot) => ApplyFor(flow,restoring,servicingRoot,Water,Coal);
+        // Coal-only resize relative to the container's own native capacity;
+        // water keeps its native capacity and amount exactly.
+        internal static S060MeyerCapacity ScaleCoal(SimulationFlow flow, bool restoring, GameObject servicingRoot, float factor)
+        {
+            float Native(string id) => (flow?.OrderedSimComps.OfType<ResourceContainer>().SingleOrDefault(c => c.id == id)
+                ?? throw new InvalidOperationException("Native S060 " + id + " container is missing.")).capacity;
+            return ApplyFor(flow, restoring, servicingRoot, Native("water"), Native("coal") * factor);
+        }
         internal static S060MeyerCapacity ApplyFor(SimulationFlow flow, bool restoring, GameObject servicingRoot, float water, float coal)
         {
             if (CapacityField == null) throw new InvalidOperationException("Native resource capacity field is unavailable.");
