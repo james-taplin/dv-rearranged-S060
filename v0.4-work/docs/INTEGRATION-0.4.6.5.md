@@ -68,3 +68,70 @@ Offline fixtures cannot reproduce the world-texture symptom; that needs a loaded
 game. Check in game: load a Meyer and a Dockside, then look at fences and
 buildings in and out of VR. Player.log should show "S060 VR shaders: N bundle
 materials…" with N around the bundles' own material count, not thousands.
+
+## Native valve-gear finish for new meshes — 27 November 2026
+
+James asked that new meshes use the actual model's valve-gear material,
+not default shiny metal. The native S060 rods, crossheads and links all use
+`LocoS060Green_Body`; a game-file read of the S060 renderers confirmed this.
+`S060NativeSteel` gives new steel parts that live material. Their UVs are
+placed on the native coupling rod's own side face in `LocoS060_Body_01d`, at
+(0.716, 0.753): the flattest valve-gear steel patch, about RGB 41/39/37.
+
+- **Bundle parts.** At each bundle load, before the VR shader swap, any
+  renderer using an untextured metallic bundle material (metallic ≥ 0.2,
+  with no metallic or normal map) is re-pointed. Mesh copies carry the rod
+  UVs on the affected submeshes. This covers:
+  - Shay: all nine steels and paints;
+  - Meyer and Dockside: RodSteel, MachinedSteel, CastIron, Buffer,
+    SpringSteel, BogieFrame, FranklinGunmetal and the pipe and frame previews;
+  - Dryope: ShaySteel.
+
+  Brass and copper (CockBrass, pipe_copper), hoses, cables, handles, plates
+  and placeholders keep their own colours. CCL-grabbed game materials are
+  already native and are left alone.
+- **Generated parts.** Shay plumbing and Dockside boiler sleeves no longer use
+  the `S060ShayFinish` gunmetal/steel copies. They take the native material
+  with rod-steel UVs.
+- **Outside a loaded game** (editor fixtures) the native material can't be
+  read, so the previous finishes remain. The sleeve UV line is excluded from
+  editor compilation.
+
+The offline fixtures therefore confirm that nothing regressed; they can't show
+the new finish. Player.log reports "S060 native steel: N bundle parts now use
+the S060 valve-gear material".
+
+**Not done: the 0-6-2 bunker.** Lengthening the 0-6-2 bunker by 20% needs a
+native body stretch and moving the rear equipment back, which no conventional
+layout does yet. James chose to install now. A separate builder session is
+doing the bunker on `codex/bunker-062-20261127`, from `aee273c6`.
+
+### Build, validation and installation
+
+Core `F5229F87420C449E1DDB9F3718B76DC2B5DE14182A6E2DCE5ADB5DCB57DF920B`,
+adapter `C50862C090A3BE2AD24FA1FFB5B53CEC605A250CB8B78745694578CE456AA279`,
+zero warnings. Offline results on this exact core, all passing:
+- managed multiplayer 219/61/32;
+- independent slip 323;
+- Fairlie 37,593;
+- XV HTV 45,892 / 790 poses;
+- articulated oil cups 1,774 / 75 poses;
+- conventional oil/rods 4,794;
+- native audits: Shay effects, pipes, Dockside sleeves, Meyer rear coupling,
+  cleanup, exhaust and 0-4-0 brakes.
+
+An earlier run timed out because `Test.Runtime.ps1` copies `S060SteamPipes.cs`
+into the editor project, where `S060NativeSteel` was not available. The fix is
+editor-only; a stale editor copy then failed four fixtures until the copy was
+refreshed.
+
+Staged ZIP `8D3B2DE6D4108360ECDB9935F3688E1200491A376DE14980AA371ADAB4263411`
+(18 entries).
+
+**Installed 27 November at James's request.** Derail Valley was closed. The
+installed copy was **0.3.8-mp** (from the separate 0.3.x line), and was backed
+up with verified hashes to `build/integration-0.4.6.5/installed-backup-0.3.8-mp`
+(91 files, including a UMM cache, removed after the backup). All 18 payload
+files are verified. Settings, diagnostics and 158 other mod manifests are
+unchanged. Receipt: `build/integration-0.4.6.5/install-receipt.json`.
+No game launch.

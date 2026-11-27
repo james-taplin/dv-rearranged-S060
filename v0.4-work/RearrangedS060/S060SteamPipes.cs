@@ -185,7 +185,9 @@ namespace RearrangedS060
                     var fitted = m.Work.Select(matrix.MultiplyPoint3x4).ToArray(); var triangles = m.Owned.triangles;
                     S060SteamSleeve.Fit(m.Sleeve, m.NativeTop, m.NativeCut,
                         S060SteamSleeve.Section(fitted, triangles, m.Mount.y-.095f), S060SteamSleeve.Section(fitted, triangles, m.Mount.y-.110f));
+#if !UNITY_EDITOR
                     if (S060NativeSteel.Material != null && sleeveMaterial == S060NativeSteel.Material) S060NativeSteel.Map(m.Sleeve);
+#endif
                 }
             }
             foreach (var s in spans)
