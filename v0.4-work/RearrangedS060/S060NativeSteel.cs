@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DV.ThingTypes;
+using DV.ThingTypes.TransitionHelpers;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RearrangedS060
+{
+    // New meshes wear the stock S060 valve-gear finish rather than flat, shiny
+    // Standard metal (James, 2026-11-27). The native rods, crossheads and links
+    // use LocoS060Green_Body; generated and bundle-authored steel parts take the
+    // same live material, with their UVs on the native coupling rod's own side
+    // face in LocoS060_Body_01d. That is the atlas's flattest valve-gear steel,
+    // measured at about RGB 41/39/37 across an 11-pixel window.
+    internal static class S060NativeSteel
+    {
+        internal const float U = .7163f, V = .7526f, SpanU = .0004f, SpanV = .012f;
+        private static Material material;
+        private static readonly HashSet<GameObject> applied = new HashSet<GameObject>();
+        private static readonly Dictionary<string, Mesh> copies = new Dictionary<string, Mesh>();
+
+        // The stock coupling rod's live material. Null outside a loaded game
+        // (editor fixtures), where callers keep their previous finish.
+        internal static Material Material
+        {
+            get
+            {
+                if (material != null && material.shader != null) return material;
+                try
+                {
+                    var prefab = TrainCarType.LocoS060.ToV2()?.prefab;
+                    var rod = prefab == null ? null : prefab.GetComponentsInChildren<MeshFilter>(true)
+                        .FirstOrDefault(f => f.sharedMesh != null && f.sharedMesh.name == "s060_mech_wheels_connect");
+                    material = rod != null ? rod.GetComponent<Renderer>()?.sharedMaterial : null;
+                }
+                catch (Exception) { material = null; }
+                return material;
+            }
+        }
+
+        internal static Vector2 Uv(Vector3 p) =>
+            new Vector2(U - SpanU / 2 + Mathf.Repeat(p.x * .15f + p.y * .15f, SpanU), V - SpanV / 2 + Mathf.Repeat(p.z * .15f, SpanV));
+
+        // Generated meshes: every vertex on the native rod steel.
+        internal static void Map(Mesh mesh)
+        {
+            if (mesh == null) return;
+            mesh.uv = mesh.vertices.Select(Uv).ToArray();
+            mesh.RecalculateTangents();
+        }
+
+        // Untextured metallic Standard materials authored in our bundles. Brass,
+        // copper, coloured equipment and placeholders keep their own finish.
+        internal static bool IsFlatMetal(Material m)
+        {
+            if (m == null || m.shader == null || m.shader.name != "Standard") return false;
+            string name = m.name.ToLowerInvariant();
+            if (name.Contains("brass") || name.Contains("copper") || name.Contains("placeholder") || name.StartsWith("locos060", StringComparison.Ordinal)) return false;
+            if (!m.HasProperty("_Metallic") || m.GetFloat("_Metallic") < .2f) return false;
+            if (m.HasProperty("_MetallicGlossMap") && m.GetTexture("_MetallicGlossMap") != null) return false;
+            if (m.HasProperty("_BumpMap") && m.GetTexture("_BumpMap") != null) return false;
+            return true;
+        }
+
+        // Once per loaded prefab: re-point flat metal submeshes to the native
+        // valve-gear material, on mesh copies whose affected UVs sit on the
+        // rod steel. Runs before the VR shader swap, so these parts leave the
+        // bundle shader entirely. Copies live as long as the prefab.
+        internal static void ApplyToPrefab(GameObject root)
+        {
+            if (root == null || applied.Contains(root)) return;
+            var native = Material;
+            if (native == null) { Main.Logger?.Log("S060 native steel skipped: the stock S060 valve-gear material could not be read."); return; }
+            applied.Add(root);
+            int parts = 0, skipped = 0;
+            foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var filter = renderer.GetComponent<MeshFilter>(); var mesh = filter != null ? filter.sharedMesh : null;
+                var materials = renderer.sharedMaterials;
+                if (mesh == null || materials == null) continue;
+                var metal = Enumerable.Range(0, Math.Min(materials.Length, mesh.subMeshCount)).Where(i => IsFlatMetal(materials[i])).ToArray();
+                if (metal.Length == 0) continue;
+                if (!mesh.isReadable) { skipped++; continue; }
+                string key = mesh.GetInstanceID() + ":" + string.Join(",", metal);
+                if (!copies.TryGetValue(key, out var copy) || copy == null)
+                {
+                    copy = Object.Instantiate(mesh); copy.name = mesh.name + " [S060 native valve-gear steel]";
+                    var vertices = copy.vertices; var uv = copy.uv;
+                    if (uv == null || uv.Length != vertices.Length) uv = new Vector2[vertices.Length];
+                    foreach (int sub in metal) foreach (int index in copy.GetTriangles(sub)) uv[index] = Uv(vertices[index]);
+                    copy.uv = uv; copy.RecalculateTangents();
+                    copies[key] = copy;
+                }
+                filter.sharedMesh = copy;
+                foreach (int i in metal) materials[i] = native;
+                renderer.sharedMaterials = materials; parts++;
+            }
+            Main.Logger?.Log("S060 native steel: " + parts + " bundle parts now use the S060 valve-gear material" +
+                (skipped > 0 ? "; " + skipped + " unreadable meshes kept their finish." : "."));
+        }
+    }
+}

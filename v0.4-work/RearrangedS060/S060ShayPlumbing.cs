@@ -151,7 +151,7 @@ namespace RearrangedS060
         }
         private void Render(string name,Mesh mesh,Material material)
         {
-            meshes.Add(mesh);mesh.name=name;var part=new GameObject(name);objects.Add(part);part.transform.SetParent(root,false);
+            meshes.Add(mesh);mesh.name=name;if(S060NativeSteel.Material!=null&&material==S060NativeSteel.Material)S060NativeSteel.Map(mesh);var part=new GameObject(name);objects.Add(part);part.transform.SetParent(root,false);
             part.AddComponent<MeshFilter>().sharedMesh=mesh;part.AddComponent<MeshRenderer>().sharedMaterial=material;
         }
         public void Dispose()

@@ -46,6 +46,7 @@ namespace RearrangedS060
 #if UNITY_EDITOR
         private Material sleevePreviewMaterial;
 #endif
+        private Material sleeveMaterial;
         private bool disposed, destroying;
         internal static S060SteamPipes Bind(Transform body, Transform front, Transform rear, Transform nativeShell)
         {
@@ -143,6 +144,7 @@ namespace RearrangedS060
 #else
             var material = S060ShayFinish.Gunmetal(template);
 #endif
+            sleeveMaterial = material;
             foreach (var manifold in fronts)
             {
                 manifold.NativeTop = oldBranches.BoilerSection(manifold.Side, S060PipeGeometry.BoilerCutY + .012f)
@@ -183,6 +185,7 @@ namespace RearrangedS060
                     var fitted = m.Work.Select(matrix.MultiplyPoint3x4).ToArray(); var triangles = m.Owned.triangles;
                     S060SteamSleeve.Fit(m.Sleeve, m.NativeTop, m.NativeCut,
                         S060SteamSleeve.Section(fitted, triangles, m.Mount.y-.095f), S060SteamSleeve.Section(fitted, triangles, m.Mount.y-.110f));
+                    if (S060NativeSteel.Material != null && sleeveMaterial == S060NativeSteel.Material) S060NativeSteel.Map(m.Sleeve);
                 }
             }
             foreach (var s in spans)

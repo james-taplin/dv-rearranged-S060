@@ -32,7 +32,7 @@ namespace RearrangedS060
             if(bundle==null)bundle=AssetBundle.LoadFromFile(Path.Combine(Main.ModPath,"assets","Dryope","dryope_machinery"));
             if(bundle==null)throw new InvalidOperationException("Dryope authored machinery bundle is missing.");
             var prefab=bundle.LoadAsset<GameObject>("assets/dryope/dryope.prefab")??throw new InvalidOperationException("Dryope prefab is missing.");
-            S060StereoShaders.Apply(prefab);
+            S060NativeSteel.ApplyToPrefab(prefab); S060StereoShaders.Apply(prefab);
             return prefab;
         }
     }
