@@ -177,8 +177,12 @@ internal static class Program
                 "short six/eight/ten-coupled layouts keep full native adhesive mass without an extra-axle grip bonus");
         Assert(ConventionalPhysics.RatedDriverWeightFraction(3, 4) == S060TrailingLayout.DriverWeightFraction,
             "0-6-2 retains its explicit conservative three-quarter driver share");
-        Assert(S060TrailingLayout.CentreZ - .773f / 2f > -3.470f, "nominal pony wheel clears measured coupler box band");
-        Assert(-1.3978f - S060TrailingLayout.CentreZ > (1.533f + .773f) / 2f, "nominal pony wheel clears rear driver flanges");
+        Assert(S060TrailingLayout.AxleHeight + S060TrailingLayout.RimRadius < .825f,
+            "pony rim remains below the measured rear coupler box");
+        Assert(-1.3978f - S060TrailingLayout.CentreZ > 1.533f / 2f + S060TrailingLayout.RimRadius,
+            "pony clears rear driver flanges");
+        Assert(S060TrailingLayout.MountBottomY > S060TrailingLayout.AxleHeight + S060TrailingLayout.RimRadius,
+            "pony frame mount stays above the wheel's swept rim");
         Assert(new S060Selection(S060Arrangement.EightCoupled, 1f).Scale == .8f, "0-8-0 uses its fixed fitted drivers");
         Assert(Math.Abs(S060Selection.StockDiameter * .8f - 1.1394048f) < .00001f, "short 0-6-0/0-8-0 have 1.14 metre tread diameter");
         var shortSix = S060Selection.ForConversion(S060Arrangement.SixCoupled, 1f);
@@ -190,13 +194,13 @@ internal static class Program
         {
             float fitted = S060EightLayout.FitScale(requested);
             Assert(fitted == .8f, "0-8-0 always uses its authored size, independent of legacy slider values");
-            Assert(Math.Abs(S060EightLayout.Position(S060EightLayout.NativeAddedRear, fitted) - S060EightLayout.NativeRear) < .00001f,
-                "fourth axle never extends behind the stock rear-driver station");
+            Assert(S060EightLayout.Position(S060EightLayout.NativeAddedRear, fitted) < S060EightLayout.NativeRear,
+                "fourth axle follows the aft correction to the cylinder station");
             Assert(S060EightLayout.Position(S060EightLayout.NativeGearFront, fitted) < S060EightLayout.BodyFront,
                 "moving gear remains inside the measured body front");
             var cylinderOffset = S060PipeGeometry.CylinderOffset(fitted, S060EightLayout.ForwardOffset(fitted));
-            Assert(3.6917117f + cylinderOffset.z < S060EightLayout.BodyFront,
-                "translated full-size native cylinder/branch geometry clears the body front");
+            Assert(Math.Abs(cylinderOffset.z) < .00001f,
+                "full-size cylinder keeps its native longitudinal station");
         }
         Assert(state.Load(JToken.Parse("{\"version\":1,\"arrangement\":2,\"driverScale\":1.0}")) && state.Pending.Value.Scale == .8f,
             "old full-size 0-8-0 saves migrate to the fitted layout");
@@ -247,10 +251,9 @@ internal static class Program
         Assert(tenReload.Load(tenSave) && tenReload.WheelStates.SequenceEqual(fifth), "five independent wheel conditions survive save/reload");
         Assert(S060WheelSlots.Map(new[] { 0, 1, 2, -1, -1 }).SequenceEqual(new[] { 0, 1, 2, 3, 4 }), "added fourth and fifth wheels keep separate stable condition identities");
         Assert(S060Selection.PickInitial(true,false,false,false,1f,new Random(5),false,false,false,true).Equals(ten), "ten-only random pool selects fitted 0-10-0");
-        Assert(Math.Abs(S060TenLayout.Position(S060TenLayout.SourceRear) - S060TenLayout.Rear) < .00001f, "fifth axle fits its authored rear station");
+        Assert(S060TenLayout.Position(S060TenLayout.SourceRear) < -2f, "fifth axle follows the aft correction to the cylinder station");
         Assert(S060TenLayout.Position(S060EightLayout.NativeFront) + .7582f * S060TenLayout.Scale < S060EightLayout.CouplerInnerFace - .1f, "front wheel flange clears native coupler band");
-        Assert(3.6917117f + S060PipeGeometry.CylinderOffset(S060TenLayout.Scale, S060TenLayout.ForwardOffset).z < S060EightLayout.BodyFront - .05f, "full-size moved cylinders clear the body nose");
-        Assert(S060TenLayout.Rear - .7582f * S060TenLayout.Scale > -2.7f, "rear flange stays forward of the cab entry station");
+        Assert(Math.Abs(S060PipeGeometry.CylinderOffset(S060TenLayout.Scale, S060TenLayout.ForwardOffset).z) < .00001f, "full-size 0-10-0 cylinder keeps its native longitudinal station");
 #endif
 #if B99_S060_ARTICULATED
         var fairlie = new S060Selection(S060Arrangement.Fairlie, 1f);

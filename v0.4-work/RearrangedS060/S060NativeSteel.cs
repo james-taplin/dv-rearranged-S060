@@ -17,9 +17,11 @@ namespace RearrangedS060
     internal static class S060NativeSteel
     {
         internal const float U = .7163f, V = .7526f, SpanU = .0004f, SpanV = .012f;
+        private const string MeshSuffix = " [S060 native valve-gear steel]";
         private static Material material;
         private static readonly HashSet<GameObject> applied = new HashSet<GameObject>();
         private static readonly Dictionary<string, Mesh> copies = new Dictionary<string, Mesh>();
+        private static readonly Dictionary<Material, Material> docksideFinishes = new Dictionary<Material, Material>();
 
         // The stock coupling rod's live material. Null outside a loaded game
         // (editor fixtures), where callers keep their previous finish.
@@ -51,6 +53,9 @@ namespace RearrangedS060
             mesh.RecalculateTangents();
         }
 
+        internal static bool UsesMappedMesh(MeshFilter filter) =>
+            filter != null && filter.sharedMesh != null && filter.sharedMesh.name.Contains(MeshSuffix);
+
         // Untextured metallic Standard materials authored in our bundles. Brass,
         // copper, coloured equipment and placeholders keep their own finish.
         internal static bool IsFlatMetal(Material m)
@@ -59,6 +64,7 @@ namespace RearrangedS060
             string name = m.name.ToLowerInvariant();
             if (name.Contains("brass") || name.Contains("copper") || name.Contains("placeholder") || name.StartsWith("locos060", StringComparison.Ordinal)) return false;
             if (!m.HasProperty("_Metallic") || m.GetFloat("_Metallic") < .2f) return false;
+            if (m.mainTexture != null) return false;
             if (m.HasProperty("_MetallicGlossMap") && m.GetTexture("_MetallicGlossMap") != null) return false;
             if (m.HasProperty("_BumpMap") && m.GetTexture("_BumpMap") != null) return false;
             return true;
@@ -68,25 +74,57 @@ namespace RearrangedS060
         // valve-gear material, on mesh copies whose affected UVs sit on the
         // rod steel. Runs before the VR shader swap, so these parts leave the
         // bundle shader entirely. Copies live as long as the prefab.
-        internal static void ApplyToPrefab(GameObject root)
+        internal static void ApplyToPrefab(GameObject root) => Apply(root, false);
+        internal static void ApplyToDockside(GameObject root) => Apply(root, true);
+
+        private static void Apply(GameObject root, bool dockside)
+        {
+            try { ApplyCore(root, dockside); }
+            catch (Exception ex) { Main.Logger?.LogException("S060 native steel could not finish applying", ex); }
+        }
+
+        private static void ApplyCore(GameObject root, bool dockside)
         {
             if (root == null || applied.Contains(root)) return;
             var native = Material;
             if (native == null) { Main.Logger?.Log("S060 native steel skipped: the stock S060 valve-gear material could not be read."); return; }
             applied.Add(root);
-            int parts = 0, skipped = 0;
+            int parts = 0, skipped = 0, brass = 0;
             foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
             {
                 var filter = renderer.GetComponent<MeshFilter>(); var mesh = filter != null ? filter.sharedMesh : null;
                 var materials = renderer.sharedMaterials;
                 if (mesh == null || materials == null) continue;
-                var metal = Enumerable.Range(0, Math.Min(materials.Length, mesh.subMeshCount)).Where(i => IsFlatMetal(materials[i])).ToArray();
+                // The baked Dockside still uses its authoring placeholder on
+                // the guide frame and other real moving parts. Native aliases
+                // have their own CCL material grabbers and remain excluded.
+                bool DocksideSteel(Material candidate) => dockside && candidate != null &&
+                    candidate.name == "DocksidePlaceholder" && !renderer.name.EndsWith("(native alias)", StringComparison.Ordinal);
+                var metal = Enumerable.Range(0, Math.Min(materials.Length, mesh.subMeshCount))
+                    .Where(i => IsFlatMetal(materials[i]) || DocksideSteel(materials[i])).ToArray();
+                if (dockside)
+                {
+                    bool changed = false;
+                    for (int i = 0; i < materials.Length; i++)
+                    {
+                        var finish = materials[i];
+                        if (finish == null || finish.name != "CockBrass") continue;
+                        if (!docksideFinishes.TryGetValue(finish, out var brassMaterial) || brassMaterial == null || brassMaterial.shader != native.shader)
+                        {
+                            brassMaterial = new Material(finish) { name = "S060 Dockside cock brass" };
+                            S060StereoShaders.Rebind(brassMaterial, native.shader);
+                            docksideFinishes[finish] = brassMaterial;
+                        }
+                        materials[i] = brassMaterial; changed = true;
+                    }
+                    if (changed) { renderer.sharedMaterials = materials; brass++; }
+                }
                 if (metal.Length == 0) continue;
                 if (!mesh.isReadable) { skipped++; continue; }
                 string key = mesh.GetInstanceID() + ":" + string.Join(",", metal);
                 if (!copies.TryGetValue(key, out var copy) || copy == null)
                 {
-                    copy = Object.Instantiate(mesh); copy.name = mesh.name + " [S060 native valve-gear steel]";
+                    copy = Object.Instantiate(mesh); copy.name = mesh.name + MeshSuffix;
                     var vertices = copy.vertices; var uv = copy.uv;
                     if (uv == null || uv.Length != vertices.Length) uv = new Vector2[vertices.Length];
                     foreach (int sub in metal) foreach (int index in copy.GetTriangles(sub)) uv[index] = Uv(vertices[index]);
@@ -99,6 +137,7 @@ namespace RearrangedS060
             }
             Main.Logger?.Log("S060 native steel: " + parts + " bundle parts now use the S060 valve-gear material" +
                 (skipped > 0 ? "; " + skipped + " unreadable meshes kept their finish." : "."));
+            if (dockside) Main.Logger?.Log("S060 Dockside: " + brass + " brass outlet renderers use the native Standard shader.");
         }
     }
 }

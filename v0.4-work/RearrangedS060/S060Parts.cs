@@ -108,7 +108,10 @@ namespace RearrangedS060
                 foreach (var axle in bogie.Axles)
                 {
                     if (axle.transform == null) continue;
-                    var position = car.transform.InverseTransformPoint(axle.transform.position);
+                    // Resolve the native axle in its authored support frame so a
+                    // live bogie's yaw or suspension cannot change its identity.
+                    var position = S060AxleGeometry.FromSupport(bogie.startingLocalPosition,
+                        bogie.startingLocalRotation, bogie.transform.InverseTransformPoint(axle.transform.position));
 #if B99_S060_ARTICULATED
                     var support = car.GetComponent<S060MeyerSupport>();
                     if (support != null && support.Active) position = support.OriginalAxlePosition(bogie, axle.transform);

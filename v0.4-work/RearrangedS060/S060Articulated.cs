@@ -50,7 +50,9 @@ namespace RearrangedS060
             if (Globals.G?.Types == null || !Globals.G.Types.TryGetLivery(id, out var donor) || donor.prefab == null)
                 throw new InvalidOperationException((meyer ? "Meyer" : "Dockside") + " assets not loaded. Check Custom Car Loader (CCL) and its dependencies, including DV Language Helper, in UMM; restart the game. Packs are bundled. See Player.log for CCL errors.");
             donorRoot = donor.prefab.transform;
-            S060NativeSteel.ApplyToPrefab(donor.prefab); S060StereoShaders.Apply(donor.prefab);
+            if (meyer) S060NativeSteel.ApplyToPrefab(donor.prefab);
+            else S060NativeSteel.ApplyToDockside(donor.prefab);
+            S060StereoShaders.Apply(donor.prefab);
             var frames = donor.prefab.GetComponentsInChildren<Transform>(true).Where(t => t.name == "bogie_car").OrderBy(t => donor.prefab.transform.InverseTransformPoint(t.position).z).ToArray();
             if (frames.Length != 2) throw new InvalidOperationException("Articulated donor must have exactly two bogie frames.");
             if (frames.Any(f => f.Find("[S060 fitted effects 0.7]") == null))
@@ -72,6 +74,9 @@ namespace RearrangedS060
                 if (Mathf.Abs(donor.prefab.transform.InverseTransformPoint(frames[0].position).z - MeyerPlan.RearCentre) > .01f)
                     throw new InvalidOperationException("Meyer needs the attached rear steam-bogie asset pack 0.6.0.");
             }
+            else if (frames[1].Find("[Dockside smokebox sleeve L]")?.GetComponent<MeshFilter>()?.sharedMesh == null ||
+                frames[1].Find("[Dockside smokebox sleeve R]")?.GetComponent<MeshFilter>()?.sharedMesh == null)
+                throw new InvalidOperationException("Dockside needs the bundled pack with prebuilt steam-pipe sleeves.");
             return frames;
         }
 

@@ -174,6 +174,7 @@ namespace RearrangedS060
     internal class B99PhysicsState { internal B99PhysicsState(TrainCar _, int __) {} }
     internal class S060DriverScale
     {
+        internal void RetireFixedValveGear() {}
         internal float Factor = 1; internal S060DriverScale(S060Parts _) {}
         internal void Apply(float scale) => Factor = scale;
         internal void PositionFittings(float shift) {}
@@ -193,7 +194,7 @@ namespace RearrangedS060
         internal static void Refresh(TrainCar _) => Faults.Throw(ref Faults.CupRefreshFailures, "injected cup refresh");
         internal static void Release(TrainCar _) => Faults.Throw(ref Faults.CupReleaseFailures, "injected cup release");
     }
-    internal class S060MeyerSupport { internal bool Active = false; internal static void RequireRearFree(TrainCar _) {} internal void Restore() {} }
+    internal class S060MeyerSupport { internal bool Active = false; internal static void RequireRearFree(TrainCar _) {} internal void PreflightRestore() {} internal void Restore() {} }
     internal enum S060EngineMode { Simple }
     internal class S060ArticulatedSimulation { internal TrainCar.Flow Flow = null; internal static void Ensure(TrainCar _) {} internal void Select(S060EngineMode _) {} }
     internal static class S060Articulated { internal static void Preflight(bool _) => Faults.Throw(ref Faults.PreflightFailures, "injected donor preflight"); }
@@ -206,10 +207,35 @@ namespace RearrangedS060
         { Faults.UndoCalls++; if (Faults.FailUndoAfter == Faults.UndoCalls) throw new Exception("injected rollback");
           Faults.Throw(ref Faults.UndoFailures, "injected undo"); Faults.Resources.Remove(Parts.Car); }
     }
+    internal sealed class S060BufferStems : IDisposable
+    {
+        internal static S060BufferStems Bind(TrainCar car) => null;
+        public void Dispose() {}
+    }
+    internal static class S060ConventionalStretch
+    {
+        internal static void Preflight(TrainCar car, S060Arrangement arrangement, bool extending) {}
+    }
     internal class S060TenCoupled : ProbeConversion {}
     internal class S060FourCoupled : ProbeConversion {} internal class S060EightCoupled : ProbeConversion {}
     internal class S060SixTwo : ProbeConversion {} internal class S060Rescaled : ProbeConversion {}
     internal class S060Meyer : ProbeConversion {} internal class S060Dockside : ProbeConversion {}
     internal class S060Shay : ProbeConversion {}
+    internal class S060XvHtvSupport
+    {
+        internal bool Active => false;
+        internal static void RequireFree(TrainCar car) {}
+        internal void Restore() {}
+    }
+    internal class S060FairlieSupport
+    {
+        internal bool Active => false;
+        internal static void RequireRearFree(TrainCar car) {}
+        internal void Restore() {}
+    }
+    internal static class S060DryopeAssets { internal static void Resolve() {} }
+    internal class S060XvHtv : ProbeConversion {}
+    internal class S060Fairlie : ProbeConversion {}
+    internal class S060Dryope : ProbeConversion {}
     internal static class S060ShayAssets { internal static void Resolve() {} }
 }

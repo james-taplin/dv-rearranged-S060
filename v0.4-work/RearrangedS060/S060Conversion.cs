@@ -43,6 +43,7 @@ namespace RearrangedS060
         protected virtual float CylinderShift => 0;
 
         private S060CouplingRods fittedCouplingRods;
+        private S060BufferStems bufferStems;
 
         private readonly List<(Transform axle, Vector3 position)> axleHome =
             new List<(Transform, Vector3)>();
@@ -118,6 +119,7 @@ namespace RearrangedS060
                 if(state is S060Dockside || state is S060FourCoupled)state.Scale.RetireFixedValveGear();
 #endif
                 state.AlignAxlesToWheels();
+                state.bufferStems = S060BufferStems.Bind(car);
                 S060Oiling.Select(car, state.Selection);
                 S060OilCups.Refresh(car);
             }
@@ -148,6 +150,12 @@ namespace RearrangedS060
             if (!active.TryGetValue(car, out var state))
                 throw new InvalidOperationException(car.ID + " is not converted.");
             RequireStationary(car);
+            S060ConventionalStretch.Preflight(car, state.Selection.Arrangement, false);
+#if B99_S060_ARTICULATED
+            var meyerSupport = car.GetComponent<S060MeyerSupport>();
+            if (!state.CleanupPending && !S060MultiplayerSync.ApplyingRemote && meyerSupport?.Active == true)
+                meyerSupport.PreflightRestore();
+#endif
             state.CleanupPending = true;
             try
             {
@@ -176,8 +184,7 @@ namespace RearrangedS060
                 throw new InvalidOperationException("The native simulation is not ready yet.");
             if (sim.simFlow.TryGetPort("throttle.EXT_IN", out var throttle) && throttle.Value > 0.001f)
                 throw new InvalidOperationException("Close the regulator first.");
-            if (sim.drivingForce != null && Mathf.Abs(sim.drivingForce.generatedForce) > 500f)
-                throw new InvalidOperationException("Wait for the driving force to settle.");
+            // DV can retain static cylinder torque after the regulator closes.
 #if B99_S060_ARTICULATED
             var independent = S060IndependentDrive.For(car);
             if (independent != null && !independent.Settled)
@@ -194,6 +201,7 @@ namespace RearrangedS060
             CleanupPending = true;
             var errors = new List<Exception>();
             void Attempt(Action action) { try { action(); } catch (Exception ex) { errors.Add(ex); } }
+            Attempt(() => { bufferStems?.Dispose(); bufferStems = null; });
             Attempt(() => { fittedCouplingRods?.Dispose(); fittedCouplingRods = null; });
             Attempt(Undo);
             Attempt(Scale.Restore);
@@ -227,12 +235,17 @@ namespace RearrangedS060
             active.Remove(car);
             // Unity may already have destroyed child components. Release only
             // owned resources here, never restore physics or move native parts.
-            try { state.fittedCouplingRods?.Dispose(); }
+            try { state.bufferStems?.Dispose(); }
             finally
             {
-                state.fittedCouplingRods = null;
-                try { state.Scale?.ReleaseResources(); }
-                finally { state.ReleasePresentationMeshes(); }
+                state.bufferStems = null;
+                try { state.fittedCouplingRods?.Dispose(); }
+                finally
+                {
+                    state.fittedCouplingRods = null;
+                    try { state.Scale?.ReleaseResources(); }
+                    finally { state.ReleasePresentationMeshes(); }
+                }
             }
         }
 
@@ -288,6 +301,7 @@ namespace RearrangedS060
             if (selection.Arrangement == S060Arrangement.Dryope) { S060ArticulatedSimulation.Ensure(car); S060DryopeAssets.Resolve(); S060Articulated.Preflight(false); }
             if (selection.Arrangement == S060Arrangement.Shay) { S060ArticulatedSimulation.Ensure(car); S060ShayAssets.Resolve(); S060Articulated.Preflight(false); }
             if (selection.Arrangement == S060Arrangement.SixTwo) S060PonyAssets.Resolve();
+            if (!restoring) S060ConventionalStretch.Preflight(car, selection.Arrangement, true);
             if (Current(car) != null) Restore(car);
             try { ApplySelection(car, selection, restoring); }
             catch

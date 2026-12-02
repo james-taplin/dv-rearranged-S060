@@ -67,7 +67,7 @@ namespace RearrangedS060
                 owner.BodyJoint = owner.Marker(owner.BodyRoot, "[LP body union]", BodyBallPosition);
                 owner.Render(owner.BodyRoot, "Single cab-roof steam trunk", OpenEnds(SmoothPathMesh(new[] {
                     BodyBallPosition, new Vector3(1.47f,3.05f,-3.80f),
-                    new Vector3(1.47f,3.55f,-3.60f),new Vector3(1.32f,4.03f,-3.05f),
+                    new Vector3(1.47f,3.55f,-3.60f),
                     new Vector3(.85f,4.03f,-2.35f),new Vector3(.85f,4.03f,-.70f),
                     new Vector3(1.12f,3.08f,-.12f),new Vector3(1.12f,3.08f,1.85f),
                     SmokeboxSurface+SmokeboxNormal*.38f,SmokeboxPosition },Radius,.38f),true,false));

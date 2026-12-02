@@ -631,7 +631,9 @@ public static class XvHtvNativeAudit
             var plan=mod.GetType("RearrangedS060.S060XvHtvPlan",true);float coalCapacity=(float)plan.GetField("Coal",All).GetRawConstantValue(),dryMass=(float)plan.GetField("EmptyMass",All).GetRawConstantValue();
             float expectedSteel=(2.60f+1.15f+2*2.64f)*((-3.499817f+4.211569f)*1.5f)*.006f*7850f;
             Check(coalCapacity==5500&&Mathf.Abs(dryMass-74600f-expectedSteel)<.1f,"Bunker stats include 2.5x coal and documented added plate steel");
-            var ct=mod.GetType("RearrangedS060.S060MeyerCapacity",true);capacity=ct.GetMethod("ApplyFor",All).Invoke(null,new object[]{flow,false,null,8500f,coalCapacity});
+            var ct=mod.GetType("RearrangedS060.S060MeyerCapacity",true);
+            var applyCapacity=ct.GetMethod("ApplyFor",All,null,new[]{flow.GetType(),typeof(bool),typeof(GameObject),typeof(float),typeof(float)},null);
+            capacity=applyCapacity.Invoke(null,new object[]{flow,false,null,8500f,coalCapacity});
             Check(Value(water,"capacity")==8500&&Value(coal,"capacity")==5500&&PortValue(water,"amountReadOut")==4500&&PortValue(coal,"amountReadOut")==1200,"Capacity change preserves actual carried stores");
             SetPort(water,"amountReadOut",8500);SetPort(coal,"amountReadOut",5500);
             // Put the native vessel at the declared cold design inventory; this
@@ -662,7 +664,7 @@ public static class XvHtvNativeAudit
                 plant=plantType.GetMethod("Apply",All).Invoke(null,new object[]{car});
                 Check((float)volumeField.GetValue(boiler)>oldVolume,"Guest configures matching XV HTV vessel dimensions");
                 Check(ReferenceEquals(replicaVessel,vesselField.GetValue(boiler))&&replicaValues.SequenceEqual(replicaPorts.Select(p=>Value(p,"Value"))),"Guest plant does not resize native contents or publish over host ports");
-                capacity=ct.GetMethod("ApplyFor",All).Invoke(null,new object[]{flow,false,null,8500f,5500f});
+                capacity=applyCapacity.Invoke(null,new object[]{flow,false,null,8500f,5500f});
                 var guestAmounts=new[]{PortValue(water,"amountReadOut"),PortValue(coal,"amountReadOut")};
                 Call(capacity,"Dispose");capacity=null;
                 Check(guestAmounts.SequenceEqual(new[]{PortValue(water,"amountReadOut"),PortValue(coal,"amountReadOut")}),"Guest capacity restoration preserves host amounts");

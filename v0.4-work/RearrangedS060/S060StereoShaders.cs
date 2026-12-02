@@ -76,6 +76,12 @@ namespace RearrangedS060
         // the given asset roots. The game's own shaders are never touched.
         internal static void Apply(params GameObject[] roots)
         {
+            try { ApplyCore(roots); }
+            catch (Exception ex) { Main.Logger?.LogException("S060 VR shaders skipped after an error", ex); }
+        }
+
+        private static void ApplyCore(GameObject[] roots)
+        {
             var shader = Stereo;
             if (shader == null) return;
             var game = Vanilla();

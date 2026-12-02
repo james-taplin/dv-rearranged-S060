@@ -1,3 +1,48 @@
+## 0.4.0 release integration — 2 December 2026
+
+Release source is on `0.4.0-release`, based on `65b4be9c` (0.4.6.6-indev).
+The 0.4 arrangements, save IDs, Car Changer integration and optional multiplayer
+adapter are retained. The 0.3.9 runtime source snapshot was verified against all
+101 entries in its 2 December build receipt.
+
+- 0-6-2 uses the 290 mm pony setback, native support mount and fixed reverser
+  cleanup. The bunker is 1.4× stock with 1,680 kg coal. The shared conventional
+  fitter also supplies the 0-8-0 and 0-10-0 bunkers at 1.5× and 1.9×. The
+  final 0.3.9 stock body and hatch positions are retained, with the 410 and
+  460 mm driver setbacks and fitted motion.
+- The final Meyer roof return, retracting buffer stems and Dockside material
+  corrections are included. Dockside uses the verified baked sleeve and
+  manifold bundle from the 0.3.9 build. Its donor ID is unchanged. The other
+  six binary assets match 0.4.6.6.
+- The existing 0.3.x stopped-arrangement fix carries forward native axle
+  identity and Meyer track interpolation, including the track check before
+  manual restoration. Idle cylinder torque no longer blocks a stopped switch
+  with the regulator closed. Actual motion and slip checks remain in force.
+
+`build/release-0.4.0/RearrangedS060-0.4.0-UMM.zip` is the complete package.
+The 0.3.9 motion audit and native geometry fixture were reused against the
+exact 0.4.0 DLL. See `build/release-0.4.0/motion-audit`. The older
+`SixTwo/Test.Bunker.ps1` targets the archived 0.4.6.6 runtime and its 1.2×
+bunker. The release's integrated audit covers the new 1.4× 0-6-2 and both
+long coupled layouts.
+Core SHA-256 `D88BE380F2F7A50E913BA7EE619ACD46AD2136BF10B55F2098AFEE848E7F7A7E`.
+The runtime and adapter compiled with zero warnings or errors. On this core
+the conventional motion audit passed 364, native switch 61, Dockside 4,634,
+rear coupling 280, cleanup 145, Fairlie 37,593 and XV HTV 45,892 checks.
+The XV fixture selects the five-parameter capacity entry point explicitly.
+The managed functional, transition and multiplayer suites passed. Actual UMM
+passed 79 assertions and Unity passed 51 extracted-bundle checks.
+
+Installed locally on 2 December over 0.3.9-mp. All 18 payload files were
+hash-verified, and settings, 93 diagnostics files and unrelated mod manifests
+were preserved. The install receipt is `build/release-0.4.0/install-receipt-latest.json`.
+Derail Valley stayed closed. James owns in-game motion, servicing, VR and
+live multiplayer acceptance. Include saved-spawn/reload of XV HTV in the
+gameplay check because the geometry fixture does not exercise that path.
+No push or publication.
+
+Historical handover entries follow.
+
 Latest installed state (27 November): [0.4.6.6-indev](INTEGRATION-0.4.6.6.md) adds the 0-6-2 bunker, 20% longer with coal 1,440 kg (1.2x native 1,200), to 0.4.6.5. Core C4262CA2; bunker audit 3,345, XV 45,892 and Fairlie 37,593 pass. Installed; James owns in-game checks.
 
 Latest installed state (27 November): [0.4.6.5-indev](INTEGRATION-0.4.6.5.md): VR shader swap regression fix plus native valve-gear material on new steel meshes (core F5229F87). Installed over 0.3.8-mp (backed up). The 0-6-2 20% bunker is in a separate builder (codex/bunker-062-20261127). James owns in-game checks.
