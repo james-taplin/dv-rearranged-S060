@@ -1,0 +1,389 @@
+#if B99_S060_ARTICULATED
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RearrangedS060
+{
+    internal sealed class S060TenderConversion : S060Conversion
+    {
+        private S060TenderBody body;
+        private S060TenderFuel fuel;
+
+        internal override string Name => "0-6-0 Tender";
+
+        internal static void RequireRearFree(TrainCar car)
+        {
+            if (S060MultiplayerSync.ApplyingRemote) return;
+            var rear = car.rearCoupler;
+            if (rear == null || rear.coupledTo != null || rear.rigidCJ != null ||
+                (rear.hoseAndCock != null && rear.hoseAndCock.IsHoseConnected))
+                throw new InvalidOperationException("Uncouple and disconnect the rear hose before changing the S060 tender arrangement.");
+        }
+
+        protected override void Apply()
+        {
+            body = new S060TenderBody(Parts.Car);
+            body.Apply(Parts.Body);
+            fuel = new S060TenderFuel(Parts.Car);
+            fuel.Apply();
+        }
+
+        internal void Commit() => fuel.Commit();
+
+        protected override void Undo() => ReleasePresentationMeshes();
+
+        protected override void ReleasePresentationMeshes()
+        {
+            try { fuel?.Dispose(); fuel = null; }
+            finally { body?.Dispose(); body = null; }
+        }
+    }
+
+    internal sealed class S060TenderBody : IDisposable
+    {
+        private static readonly Bounds[] BodyCuts =
+        {
+            // The rear grab handles stop at Z -3.466. End the cladding
+            // just behind them and keep the centre clear below the roof.
+            Box(-2f, 2f, 1.22f, 4.4f, -5f, -3.47f),
+            Box(-1.21f, 1.21f, 1.625f, 3.52f, -3.48f, -3.32f),
+            Box(-.98f, .98f, 3.52f, 3.795f, -3.48f, -3.32f),
+            Box(-2f, 2f, -.5f, 1.39f, -5f, -3.795f)
+        };
+
+        private static readonly Bounds[] RearGlassCut =
+        {
+            Box(-2f, 2f, -.5f, 4.4f, -5f, -3.38f)
+        };
+
+        private readonly TrainCar car;
+        private readonly Edits fixedParts = new Edits(), cabParts = new Edits(), exteriorParts = new Edits();
+        private Mesh drawgear;
+        private GameObject drawgearObject;
+        private GameObject interior, exterior;
+
+        internal S060TenderBody(TrainCar car) { this.car = car; }
+
+        internal void Apply(Transform body)
+        {
+            var shell = body.Find("Static");
+            var lod = shell.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == "s060_body_LOD2");
+            var filters = shell.GetComponentsInChildren<MeshFilter>(true);
+            var shells = shell.Find("body");
+            foreach (var f in filters.Where(f => f.transform.IsChildOf(shells) || f.name == "s060_buffer_stems"))
+                Cut(f, BodyCuts, fixedParts);
+            var cab = ReplaceCabLods();
+
+            var windows = body.Find("windows");
+            foreach (var f in windows.GetComponentsInChildren<MeshFilter>(true).Where(f =>
+                f.name == "s060_cab_window_RL" || f.name == "s060_cab_window_RR"))
+                fixedParts.Hide(f.GetComponent<Renderer>());
+            fixedParts.Hide(car.transform.Find("LocoS060_Headlights/RearSide"));
+            var wipers = car.transform.Find("StuffThatCanBeDisabledWhenNotClose/Wipers");
+            foreach (string path in new[] { "WiperDriver_RL", "WiperDriver_RR" })
+                if (wipers != null) fixedParts.Hide(wipers.Find(path));
+            var brokenWindows = body.Find("broken_windows");
+            if (brokenWindows != null) fixedParts.Hide(brokenWindows.GetComponent<Renderer>());
+            var bufferRoot = car.transform.Find("[buffers]");
+            foreach (var child in bufferRoot.Cast<Transform>().Where(t => t.name == "Buffer_RL" ||
+                t.name == "Buffer_RR" || t.name == "HookPlate_R"))
+                foreach (var r in child.GetComponentsInChildren<Renderer>(true)) fixedParts.Hide(r);
+            var rearChain = car.rearCoupler.visualCoupler?.chain;
+            if (rearChain == null) throw new InvalidOperationException("Native S060 rear chain is unavailable.");
+            foreach (var r in rearChain.GetComponentsInChildren<Renderer>(true)) fixedParts.Hide(r);
+
+            FitColliders(lod, cab, windows);
+            AddDrawgear(filters.First(f => f.GetComponent<Renderer>()?.sharedMaterial != null)
+                .GetComponent<Renderer>().sharedMaterial);
+            car.InteriorLoaded += LoadInterior;
+            car.InteriorAboutToBeUnloaded += UnloadInterior;
+            car.ExternalInteractableLoaded += LoadExterior;
+            car.ExternalInteractableAboutToBeUnloaded += UnloadExterior;
+            LoadInterior(car.loadedInterior);
+            LoadExterior(car.loadedExternalInteractables);
+        }
+
+        private void FitColliders(MeshFilter shell, MeshFilter cab, Transform windows)
+        {
+            var colliderRoot = car.transform.Find("[colliders]");
+            foreach (var collider in colliderRoot.GetComponentsInChildren<MeshCollider>(true))
+            {
+                var source = collider.sharedMesh;
+                if (source == null) continue;
+                Mesh copy = null;
+                switch (source.name)
+                {
+                    case "s060_body_player_collider":
+                    case "s060_body_item_collider":
+                        // B99's player/item meshes are unreadable. Combine the
+                        // trimmed native shell with the native cab deck and fittings.
+                        copy = source.isReadable
+                            ? S060FairlieClearance.TrimBoxes(source, collider.transform, car.transform, BodyCuts, " (tender)")
+                            : CombineCollider(collider.transform, "S060 open cab collision", new[] { shell, cab });
+                        break;
+                    case "s060_body_LOD2":
+                        copy = S060FairlieClearance.TrimBoxes(source, collider.transform, car.transform, BodyCuts, " (tender)");
+                        break;
+                    case "s060_cab_LOD2":
+                        copy = CombineCollider(collider.transform, "S060 open cab camera collision", new[] { cab });
+                        break;
+                    case "s060_windows_collider":
+                        copy = source.isReadable
+                            ? S060FairlieClearance.TrimBoxes(source, collider.transform, car.transform, RearGlassCut, " (tender)")
+                            : WindowCollider(windows, collider.transform);
+                        break;
+                    case "s060_headlight_glass_R_HI":
+                    case "s060_headlight_glass_R_LO":
+                        fixedParts.Disable(collider);
+                        break;
+                }
+                if (copy != null) fixedParts.Replace(collider, copy);
+            }
+
+            var collision = car.carColliders?.collisionRoot;
+            if (collision == null) return;
+            foreach (var box in collision.GetComponentsInChildren<BoxCollider>(true))
+            {
+                var frame = car.transform.worldToLocalMatrix * box.transform.localToWorldMatrix;
+                var forward = frame.MultiplyVector(Vector3.forward);
+                if (Mathf.Abs(forward.z) < .99f) continue;
+                var center = frame.MultiplyPoint3x4(box.center);
+                if (box.name != "body" && center.z >= -3.34f) continue;
+                float halfLength = box.size.z * Mathf.Abs(forward.z) * .5f;
+                float hi = center.z + halfLength;
+                float lo = center.z - halfLength;
+                float limit = box.name == "body" ? -3.795f : center.y > 1.54f ? -3.47f : -3.795f;
+                if (hi <= limit) fixedParts.Disable(box);
+                else if (lo < limit)
+                {
+                    float length = hi - limit;
+                    fixedParts.Shorten(box, box.center + Vector3.forward * ((limit - lo) / (2f * forward.z)),
+                        new Vector3(box.size.x, box.size.y, length / Mathf.Abs(forward.z)));
+                }
+            }
+        }
+
+        private static Mesh WindowCollider(Transform windows, Transform target)
+        {
+            var source = windows.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.name.StartsWith("s060_cab_window_") && f.name != "s060_cab_window_RL" &&
+                    f.name != "s060_cab_window_RR" && f.sharedMesh != null);
+            return CombineCollider(target, "S060 tender front and side window collision", source);
+        }
+
+        private static Mesh CombineCollider(Transform target, string name, IEnumerable<MeshFilter> filters)
+        {
+            var source = filters.SelectMany(f => Enumerable.Range(0, f.sharedMesh.subMeshCount)
+                .Select(section => new CombineInstance
+                {
+                    mesh = f.sharedMesh, subMeshIndex = section,
+                    transform = target.worldToLocalMatrix * f.transform.localToWorldMatrix
+                })).ToArray();
+            if (source.Length == 0) throw new InvalidOperationException("Native geometry is missing for " + name + ".");
+            var copy = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            copy.CombineMeshes(source);
+            return copy;
+        }
+
+        private MeshFilter ReplaceCabLods()
+        {
+            var root = car.transform.Find("[interior LOD]");
+            var targets = root.GetComponentsInChildren<MeshFilter>(true);
+            var target = targets.Single(f => f.name == "s060_cab_LOD1");
+            var distant = targets.Single(f => f.name == "s060_cab_LOD2");
+            var original = target.sharedMesh;
+            var donor = car.carLivery.interiorPrefab?.transform.Find("Static/s060_cab")?.GetComponent<MeshFilter>();
+            // The stock cab LOD1 is unreadable in B99. The readable donor uses
+            // the same cab-local origin and adds the deck for player/item collision.
+            var source = original != null && original.isReadable ? original : donor?.sharedMesh;
+            if (source == null || !source.isReadable)
+                throw new InvalidOperationException("Readable native S060 cab is unavailable.");
+            var copy = S060FairlieClearance.TrimBoxes(source, target.transform, car.transform,
+                BodyCuts, " (open tender cab LOD)");
+            if (copy == null) throw new InvalidOperationException("Native S060 cab LOD could not be opened.");
+            fixedParts.Replace(target, copy);
+            // At the last interior LOD, the outside shell provides the silhouette.
+            fixedParts.Hide(distant.GetComponent<Renderer>());
+            return target;
+        }
+
+        private void CutRenderers(Transform root, Edits owner)
+        {
+            if (root == null) return;
+            foreach (var f in root.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name.StartsWith("s060_cab")))
+                Cut(f, BodyCuts, owner);
+        }
+
+        private void Cut(MeshFilter filter, Bounds[] cuts, Edits owner)
+        {
+            var source = filter.sharedMesh;
+            if (source == null || !source.isReadable) return;
+            var copy = S060FairlieClearance.TrimBoxes(source, filter.transform, car.transform, cuts, " (open tender cab)");
+            if (copy != null) owner.Replace(filter, copy);
+        }
+
+        private void AddDrawgear(Material material)
+        {
+            // The pin sits at the rear native coupling-joint datum. The stock
+            // joint and brake hose carry the connection to the separate tender.
+            float pinZ = car.RearCouplerAnchor.localPosition.z + .10f;
+            const float pinY = 1.05f;
+            var gear = new S060MeyerBodywork.Builder { Paint = new Vector2(.6868f, .8948f) };
+            gear.Box(new Vector3(-.29f, .93f, pinZ + .22f), new Vector3(.29f, 1.19f, -3.64f));
+            foreach (float y in new[] { pinY - .090f, pinY + .045f })
+            {
+                gear.EyeY(pinZ, .145f, .055f, y, y + .035f);
+                gear.Box(new Vector3(-.11f, y, pinZ + .09f), new Vector3(.11f, y + .035f, pinZ + .31f));
+            }
+            gear.CylinderY(new Vector3(0, pinY - .13f, pinZ), .050f, .265f, 24);
+            gear.CylinderY(new Vector3(0, pinY + .13f, pinZ), .075f, .030f, 12);
+            gear.Box(new Vector3(-.085f, pinY - .13f, pinZ - .014f), new Vector3(.085f, pinY - .115f, pinZ + .014f));
+            drawgear = new Mesh { name = "S060 tender locomotive drawgear" };
+            drawgear.SetVertices(gear.V);
+            drawgear.SetUVs(0, gear.UV);
+            drawgear.SetTriangles(gear.T, 0);
+            drawgear.RecalculateNormals();
+            drawgear.RecalculateTangents();
+            drawgearObject = new GameObject("[S060 tender locomotive drawgear]");
+            drawgearObject.transform.SetParent(car.transform, false);
+            drawgearObject.AddComponent<MeshFilter>().sharedMesh = drawgear;
+            drawgearObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        private void LoadInterior(GameObject value)
+        {
+            if (value == interior) return;
+            UnloadInterior(interior);
+            interior = value;
+            if (value == null) return;
+            CutRenderers(value.transform.Find("Static"), cabParts);
+            cabParts.Hide(value.transform.Find("Center/CoalDump"));
+        }
+
+        private void UnloadInterior(GameObject value)
+        {
+            if (value != interior) return;
+            cabParts.Restore();
+            interior = null;
+        }
+
+        private void LoadExterior(GameObject value)
+        {
+            if (value == exterior) return;
+            UnloadExterior(exterior);
+            exterior = value;
+            if (value == null) return;
+            foreach (string path in new[] { "Interactables/Coal", "Interactables/WaterHatchL",
+                "Interactables/WaterHatchR", "Indicators/I_CoalStorage", "Indicators/I_WaterStorageL",
+                "Indicators/I_WaterStorageR" })
+                exteriorParts.Hide(value.transform.Find(path));
+        }
+
+        private void UnloadExterior(GameObject value)
+        {
+            if (value != exterior) return;
+            exteriorParts.Restore();
+            exterior = null;
+        }
+
+        public void Dispose()
+        {
+            if (car != null)
+            {
+                car.InteriorLoaded -= LoadInterior;
+                car.InteriorAboutToBeUnloaded -= UnloadInterior;
+                car.ExternalInteractableLoaded -= LoadExterior;
+                car.ExternalInteractableAboutToBeUnloaded -= UnloadExterior;
+            }
+            UnloadInterior(interior);
+            UnloadExterior(exterior);
+            fixedParts.Restore();
+            if (drawgearObject != null) drawgearObject.SetActive(false);
+            Destroy(drawgearObject);
+            Destroy(drawgear);
+        }
+
+        private static Bounds Box(float minX, float maxX, float minY, float maxY, float minZ, float maxZ)
+        {
+            var box = new Bounds();
+            box.SetMinMax(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ));
+            return box;
+        }
+
+        private static void Destroy(Object value)
+        {
+            if (value == null) return;
+            if (Application.isPlaying) Object.Destroy(value);
+            else Object.DestroyImmediate(value);
+        }
+
+        private sealed class Edits
+        {
+            private readonly List<Action> restore = new List<Action>();
+
+            internal void Replace(MeshFilter filter, Mesh copy)
+            {
+                var original = filter.sharedMesh;
+                restore.Add(() =>
+                {
+                    if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = original;
+                    Destroy(copy);
+                });
+                filter.sharedMesh = copy;
+            }
+
+            internal void Replace(MeshCollider collider, Mesh copy)
+            {
+                var original = collider.sharedMesh;
+                restore.Add(() =>
+                {
+                    if (collider != null && collider.sharedMesh == copy) collider.sharedMesh = original;
+                    Destroy(copy);
+                });
+                collider.sharedMesh = copy;
+            }
+
+            internal void Hide(Transform part)
+            {
+                if (part == null) return;
+                bool active = part.gameObject.activeSelf;
+                restore.Add(() => { if (part != null) part.gameObject.SetActive(active); });
+                part.gameObject.SetActive(false);
+            }
+
+            internal void Hide(Renderer renderer)
+            {
+                if (renderer == null) return;
+                bool hidden = renderer.forceRenderingOff;
+                restore.Add(() => { if (renderer != null) renderer.forceRenderingOff = hidden; });
+                renderer.forceRenderingOff = true;
+            }
+
+            internal void Disable(Collider collider)
+            {
+                bool enabled = collider.enabled;
+                restore.Add(() => { if (collider != null) collider.enabled = enabled; });
+                collider.enabled = false;
+            }
+
+            internal void Shorten(BoxCollider collider, Vector3 center, Vector3 size)
+            {
+                var originalCenter = collider.center;
+                var originalSize = collider.size;
+                restore.Add(() => { if (collider != null) { collider.center = originalCenter; collider.size = originalSize; } });
+                collider.center = center;
+                collider.size = size;
+            }
+
+            internal void Restore()
+            {
+                for (int i = restore.Count - 1; i >= 0; i--) restore[i]();
+                restore.Clear();
+            }
+        }
+    }
+}
+#endif

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace RearrangedS060
 {
     // Stable S060-only IDs; independent of the inherited S282 catalogue.
-    internal enum S060Arrangement { SixCoupled = 0, FourCoupled = 1, EightCoupled = 2, SixTwo = 3, Meyer = 4, Dockside = 5, TenCoupled = 6, Shay = 7, Fairlie = 8, Dryope = 9, XvHtv = 10 }
+    internal enum S060Arrangement { SixCoupled = 0, FourCoupled = 1, EightCoupled = 2, SixTwo = 3, Meyer = 4, Dockside = 5, TenCoupled = 6, Shay = 7, Fairlie = 8, Dryope = 9, XvHtv = 10, Tender = 11 }
 
     internal readonly struct S060Selection : IEquatable<S060Selection>
     {
@@ -40,14 +40,14 @@ namespace RearrangedS060
 
         internal static bool IsSupported(int id) => id >= 0 && id <=
 #if B99_S060_ARTICULATED
-            10;
+            11;
 #else
             3;
 #endif
-        internal static bool RequiresFixedSize(S060Arrangement arrangement) => arrangement == S060Arrangement.XvHtv || arrangement == S060Arrangement.Dryope || arrangement == S060Arrangement.Fairlie || arrangement == S060Arrangement.Shay || arrangement == S060Arrangement.TenCoupled || arrangement == S060Arrangement.SixTwo || arrangement == S060Arrangement.Meyer || arrangement == S060Arrangement.Dockside;
+        internal static bool RequiresFixedSize(S060Arrangement arrangement) => arrangement == S060Arrangement.Tender || arrangement == S060Arrangement.XvHtv || arrangement == S060Arrangement.Dryope || arrangement == S060Arrangement.Fairlie || arrangement == S060Arrangement.Shay || arrangement == S060Arrangement.TenCoupled || arrangement == S060Arrangement.SixTwo || arrangement == S060Arrangement.Meyer || arrangement == S060Arrangement.Dockside;
         internal static bool IsValidScale(float scale) => !float.IsNaN(scale) && !float.IsInfinity(scale) &&
             scale >= MinimumScale && scale <= MaximumScale;
-        internal static string NameOf(S060Arrangement arrangement) => arrangement == S060Arrangement.XvHtv ? "0-6-6-0T Saxon XV HTV sketch" : arrangement == S060Arrangement.Dryope ? "0-6-0T Dryope geared" : arrangement == S060Arrangement.Fairlie ? "0-6+6-0T Double Fairlie Compound" : arrangement == S060Arrangement.FourCoupled
+        internal static string NameOf(S060Arrangement arrangement) => arrangement == S060Arrangement.Tender ? "0-6-0 Tender" : arrangement == S060Arrangement.XvHtv ? "0-6-6-0T Saxon XV HTV sketch" : arrangement == S060Arrangement.Dryope ? "0-6-0T Dryope geared" : arrangement == S060Arrangement.Fairlie ? "0-6+6-0T Double Fairlie Compound" : arrangement == S060Arrangement.FourCoupled
             ? "0-4-0" : arrangement == S060Arrangement.EightCoupled ? "0-8-0" : arrangement == S060Arrangement.SixTwo ? "0-6-2" :
             arrangement == S060Arrangement.Shay ? "Two-truck Shay" : arrangement == S060Arrangement.TenCoupled ? "0-10-0 Tank" : arrangement == S060Arrangement.Meyer ? "0-4+4-0T Meyer Compound" : arrangement == S060Arrangement.Dockside ? "0-4-4-0T Franklin Dockside" : "0-6-0";
         internal static S060Selection PickInitial(bool randomize, bool six, bool four, bool eight, float scale, Random random, bool trailing = false, bool meyer = false, bool dockside = false, bool ten = false)

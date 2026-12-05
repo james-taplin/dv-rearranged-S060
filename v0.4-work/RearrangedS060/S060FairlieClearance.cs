@@ -230,17 +230,19 @@ namespace RearrangedS060
             return output;
         }
         internal static Mesh Trim(MeshFilter filter,Transform car,Bounds[] holes)=>
-            holes==null?null:Trim(filter,car,holes.Select(b=>(IHole)new BoxHole(b)).ToArray()," (Fairlie native cylinder sweep relief)");
+            filter == null ? null : TrimBoxes(filter.sharedMesh, filter.transform, car, holes, " (Fairlie native cylinder sweep relief)");
+        internal static Mesh TrimBoxes(Mesh source, Transform owner, Transform car, Bounds[] holes, string suffix) =>
+            holes == null ? null : Trim(source, owner, car, holes.Select(b => (IHole)new BoxHole(b)).ToArray(), suffix);
         internal static Mesh TrimPrisms(MeshFilter filter,Transform car,Prism[] holes)=>
-            holes==null?null:Trim(filter,car,holes.Select(p=>(IHole)new PrismHole(p)).ToArray()," (Fairlie curved steam-leg opening)");
-        private static Mesh Trim(MeshFilter filter,Transform car,IHole[] holes,string suffix)
+            filter==null||holes==null?null:Trim(filter.sharedMesh,filter.transform,car,holes.Select(p=>(IHole)new PrismHole(p)).ToArray()," (Fairlie curved steam-leg opening)");
+        private static Mesh Trim(Mesh source,Transform owner,Transform car,IHole[] holes,string suffix)
         {
-            if(filter==null||filter.sharedMesh==null||holes==null||holes.Length==0)return null;
-            var source=filter.sharedMesh;if(!source.isReadable)throw new InvalidOperationException("Readable native shell required for Fairlie cylinder relief: "+filter.name);
+            if(source==null||holes==null||holes.Length==0)return null;
+            if(!source.isReadable)throw new InvalidOperationException("Readable native mesh required for trimming: "+source.name);
             var vertices=source.vertices;var normals=source.normals;var uv=source.uv;var uv2=source.uv2;var colors=source.colors;var tangents=source.tangents;
             bool hasNormals=normals.Length==vertices.Length,hasUV=uv.Length==vertices.Length,hasUV2=uv2.Length==vertices.Length,
                 hasColors=colors.Length==vertices.Length,hasTangents=tangents.Length==vertices.Length;
-            var matrix=car.worldToLocalMatrix*filter.transform.localToWorldMatrix;var toSource=matrix.inverse;
+            var matrix=car.worldToLocalMatrix*owner.localToWorldMatrix;var toSource=matrix.inverse;
             var sections=Enumerable.Range(0,source.subMeshCount).Select(source.GetTriangles).ToArray();
             var referenced=sections.SelectMany(t=>t).Distinct().ToArray();if(referenced.Length==0)return null;
             // LMS bounds/vertex buffers include vertices belonging to other

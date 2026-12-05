@@ -30,7 +30,7 @@ namespace RearrangedS060
         internal abstract string Name { get; }
         internal S060Selection Selection => new S060Selection(
 #if B99_S060_ARTICULATED
-            this is S060XvHtv ? S060Arrangement.XvHtv : this is S060Fairlie ? S060Arrangement.Fairlie : this is S060Meyer ? S060Arrangement.Meyer : this is S060Dockside ? S060Arrangement.Dockside :
+            this is S060TenderConversion ? S060Arrangement.Tender : this is S060XvHtv ? S060Arrangement.XvHtv : this is S060Fairlie ? S060Arrangement.Fairlie : this is S060Meyer ? S060Arrangement.Meyer : this is S060Dockside ? S060Arrangement.Dockside :
 #endif
             this is S060Dryope ? S060Arrangement.Dryope : this is S060Shay ? S060Arrangement.Shay : this is S060TenCoupled ? S060Arrangement.TenCoupled :
             this is S060FourCoupled ? S060Arrangement.FourCoupled :
@@ -122,6 +122,9 @@ namespace RearrangedS060
                 state.bufferStems = S060BufferStems.Bind(car);
                 S060Oiling.Select(car, state.Selection);
                 S060OilCups.Refresh(car);
+#if B99_S060_ARTICULATED
+                if (state is S060TenderConversion tender) tender.Commit();
+#endif
             }
             catch (Exception apply)
             {
@@ -151,6 +154,9 @@ namespace RearrangedS060
                 throw new InvalidOperationException(car.ID + " is not converted.");
             RequireStationary(car);
             S060ConventionalStretch.Preflight(car, state.Selection.Arrangement, false);
+#if B99_S060_ARTICULATED
+            if (state is S060TenderConversion && !state.CleanupPending) S060TenderConversion.RequireRearFree(car);
+#endif
 #if B99_S060_ARTICULATED
             var meyerSupport = car.GetComponent<S060MeyerSupport>();
             if (!state.CleanupPending && !S060MultiplayerSync.ApplyingRemote && meyerSupport?.Active == true)
@@ -262,6 +268,8 @@ namespace RearrangedS060
             if (Current(car)?.CleanupPending == true) Restore(car);
             var previous = Current(car)?.Selection ?? S060Selection.Stock;
 #if B99_S060_ARTICULATED
+            if (!restoring && selection.Arrangement == S060Arrangement.Tender && !previous.Equals(selection))
+                S060TenderConversion.RequireRearFree(car);
             var support = car.GetComponent<S060MeyerSupport>();
             var xvSupport = car.GetComponent<S060XvHtvSupport>();
             if (!restoring && ((xvSupport != null && xvSupport.Active && selection.Arrangement != S060Arrangement.XvHtv) || (selection.Arrangement == S060Arrangement.XvHtv && !previous.Equals(selection)))) S060XvHtvSupport.RequireFree(car);
@@ -321,7 +329,8 @@ namespace RearrangedS060
             if (selection.Arrangement != S060Arrangement.Meyer && Current(car) == null)
                 car.GetComponent<S060MeyerSupport>()?.Restore();
             if (selection.Arrangement != S060Arrangement.Fairlie && Current(car) == null) car.GetComponent<S060FairlieSupport>()?.Restore();
-            if ((selection.Arrangement <= S060Arrangement.SixTwo || selection.Arrangement == S060Arrangement.TenCoupled)) SelectSimpleEngine(car);
+            if (selection.Arrangement <= S060Arrangement.SixTwo || selection.Arrangement == S060Arrangement.TenCoupled ||
+                selection.Arrangement == S060Arrangement.Tender) SelectSimpleEngine(car);
 #endif
             if (selection.Arrangement != S060Arrangement.XvHtv && Current(car) == null) car.GetComponent<S060XvHtvSupport>()?.Restore();
             if (selection.IsStock) { S060Oiling.Select(car, selection); return; }
@@ -332,6 +341,7 @@ namespace RearrangedS060
                 case S060Arrangement.TenCoupled: Convert<S060TenCoupled>(car, 1f, restoring); break;
                 case S060Arrangement.SixTwo: Convert<S060SixTwo>(car, selection.Scale, restoring); break;
 #if B99_S060_ARTICULATED
+                case S060Arrangement.Tender: Convert<S060TenderConversion>(car, 1f, restoring); break;
                 case S060Arrangement.XvHtv: Convert<S060XvHtv>(car, 1f, restoring); break;
                 case S060Arrangement.Fairlie: Convert<S060Fairlie>(car, 1f, restoring); break;
                 case S060Arrangement.Dryope: Convert<S060Dryope>(car, 1f, restoring); break;

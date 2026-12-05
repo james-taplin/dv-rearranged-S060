@@ -282,6 +282,25 @@ internal static class Program
         xs.RecordWheelStates(new[]{2,1,0,1,2,0});xp=xs.Save();Assert(xr.Load(xp)&&xr.WheelStates.SequenceEqual(new[]{2,1,0,1,2,0}),"XV HTV wheel damage round trip");
         for(int version=1;version<8;version++){var old=(JObject)xp.DeepClone();old["version"]=version;Assert(!xr.Load(old)&&JToken.DeepEquals(old,xr.Save()),"Old schemas cannot reinterpret XV HTV");}
         xs.RecordApplied(S060Selection.Stock);Assert(xr.Load(xs.Save())&&xr.WheelStates.SequenceEqual(new[]{2,1,0,1,2,0}),"Leaving XV HTV retains dormant wheel damage");
+        var tender = new S060Selection(S060Arrangement.Tender, 1f);
+        Assert((int)tender.Arrangement == 11 && tender.FixedSize && tender.DriverDiameter == S060Selection.StockDiameter,
+            "Tender uses the stock drivers and appends a stable arrangement ID");
+        Invalid(() => new S060Selection(S060Arrangement.Tender, .8f), "Tender rejects generic wheel scaling");
+        var tenderSaved = new S060SavedState();
+        tenderSaved.RecordApplied(tender);
+        var tenderRestored = new S060SavedState();
+        var tenderDamage = new[] { 0, 1, 2, 0, 1, 2 };
+        Assert(tenderRestored.Load(tenderSaved.Save()) && tenderRestored.Pending.Value.Equals(tender),
+            "Tender selection loads before native wheel damage is captured");
+        tenderSaved.RecordWheelStates(tenderDamage);
+        var tenderPayload = tenderSaved.Save();
+        Assert((int)tenderPayload["version"] == 9 && tenderRestored.Load(tenderPayload) &&
+            tenderRestored.Pending.Value.Equals(tender) && tenderRestored.WheelStates.SequenceEqual(tenderDamage),
+            "Tender preserves the arrangement and dormant damage from previous conversions");
+        var oldTenderPayload = (JObject)tenderPayload.DeepClone();
+        oldTenderPayload["version"] = 8;
+        Assert(!tenderRestored.Load(oldTenderPayload) && JToken.DeepEquals(tenderRestored.Save(), oldTenderPayload),
+            "Older schemas do not reinterpret the tender identity");
         var circuits=S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,true).Concat(S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,false)).ToArray();
         Assert(circuits.Length==12&&circuits.Distinct().Count()==12&&S060OilingTopology.ActiveMask(xv).Count(v=>v)==12,"XV HTV has twelve distinct existing oil circuits");
 #endif

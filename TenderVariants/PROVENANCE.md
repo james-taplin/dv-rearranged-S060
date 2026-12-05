@@ -12,5 +12,6 @@ arrangement needs the shortened tender.
 
 Identities remain `RearrangedS282_ShortenedTender` / `S282 Shortened Tender`
 and the `S282_TENDER_INPUT` / `S282_TENDER_OUTPUT` variables, unchanged.
-Nothing here is wired into the S060 build, packages or runtime yet, and no
-pack has been built from this copy.
+The S060 tender arrangement recognizes the shortened tender by its canonical
+ID. Its CCL pack is authored and installed separately. See the
+[S060 tender arrangement handover](../v0.4-work/docs/S060-TENDER.md).
