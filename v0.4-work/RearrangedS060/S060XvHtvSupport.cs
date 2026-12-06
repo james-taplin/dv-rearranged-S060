@@ -54,6 +54,8 @@ namespace RearrangedS060
             {
                 Relocate(car.RearBogie,new Vector3(0,car.RearBogie.startingLocalPosition.y,S060XvHtvPlan.RearCentre),car.RearBogie.startingLocalRotation,null);
                 Relocate(car.FrontBogie,new Vector3(0,car.FrontBogie.startingLocalPosition.y,S060XvHtvPlan.FrontCentre),car.FrontBogie.startingLocalRotation,null);
+                using var frontZCouplers = S060ZCouplers.Follow(car.frontCoupler, plateMoves: true);
+                using var rearZCouplers = S060ZCouplers.Follow(car.rearCoupler, plateMoves: true);
                 car.FrontCouplerAnchor.localPosition=frontAnchor+Vector3.forward*FrontShift;
                 car.RearCouplerAnchor.localPosition=rearAnchor-Vector3.forward*S060XvHtvPlan.RearExtension;
                 MoveFrontFittings(body);
@@ -210,7 +212,10 @@ namespace RearrangedS060
         }
         internal void Restore()
         {
-            if(!Active)return;var errors=new List<Exception>();
+            if(!Active)return;
+            using var frontZCouplers = S060ZCouplers.Follow(car?.frontCoupler, plateMoves: true);
+            using var rearZCouplers = S060ZCouplers.Follow(car?.rearCoupler, plateMoves: true);
+            var errors=new List<Exception>();
             void Attempt(Action a){try{a();}catch(Exception ex){errors.Add(ex);}}
             foreach(var h in homes.ToArray())Attempt(()=>{if(h.bogie!=null)Relocate(h.bogie,h.start,h.rotation,h.anchor);homes.Remove(h);});
             Attempt(()=>{plant?.Dispose();plant=null;});

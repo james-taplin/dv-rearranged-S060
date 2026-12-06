@@ -141,6 +141,9 @@ namespace RearrangedS060
             foreach (var root in colliderRoots.Where(t => !colliderRoots.Any(parent => parent != t && t.IsChildOf(parent))))
                 StretchColliders(root, fixedGeometry, excluded);
 
+#if B99_S060_ARTICULATED
+            using var zCouplers = S060ZCouplers.Follow(car.rearCoupler, plateMoves: true);
+#endif
             var fittings = new List<Transform> { visual.transform, visual.chain, visual.hoses, car.transform.Find("LocoS060_Headlights/RearSide") };
             var buffers = car.transform.Find("[buffers]");
             if (buffers != null) fittings.AddRange(buffers.Cast<Transform>().Where(t => car.transform.InverseTransformPoint(t.position).z < 0));
@@ -369,6 +372,9 @@ namespace RearrangedS060
         public void Dispose()
         {
             if (!active) return;
+#if B99_S060_ARTICULATED
+            using var zCouplers = S060ZCouplers.Follow(car?.rearCoupler, plateMoves: true);
+#endif
             car.InteriorLoaded -= ApplyInterior;
             car.InteriorAboutToBeUnloaded -= BeforeInteriorUnload;
             car.ExternalInteractableLoaded -= ApplyExternal;

@@ -17,6 +17,9 @@ namespace RearrangedS060
             internal Quaternion Rotation;
             internal int Sibling;
         }
+#if B99_S060_ARTICULATED
+        private Transform zCouplersPlate;
+#endif
         private readonly List<Home> homes = new List<Home>();
         private readonly List<(MeshFilter filter, Mesh source, Mesh copy)> meshes = new List<(MeshFilter, Mesh, Mesh)>();
         private readonly List<GameObject> added = new List<GameObject>();
@@ -82,9 +85,23 @@ namespace RearrangedS060
                 owner.BindBuffers(car, rearFrame, followCoupler ? (Vector3?)rearOffset : null);
                 var platePosition = car.InverseTransformPoint(plate.position);
                 var plateRotation = Quaternion.Inverse(car.rotation) * plate.rotation;
-                plate.SetParent(rearFrame, false);
-                plate.localPosition = followCoupler ? platePosition + rearOffset - car.InverseTransformPoint(rearFrame.position) : platePosition + new Vector3(0, 0, 2.105f);
-                plate.localRotation = plateRotation;
+                var fittedPlate = followCoupler ? platePosition + rearOffset - car.InverseTransformPoint(rearFrame.position) : platePosition + new Vector3(0, 0, 2.105f);
+#if B99_S060_ARTICULATED
+                if (S060ZCouplers.Available)
+                {
+                    // Both release rear lamp frames are rigid in car space.
+                    // Keep the plate discoverable for late socket creation and type changes.
+                    owner.zCouplersPlate = plate;
+                    using var socket = S060ZCouplers.FollowPlate(plate);
+                    plate.SetPositionAndRotation(rearFrame.TransformPoint(fittedPlate), rearFrame.rotation * plateRotation);
+                }
+                else
+#endif
+                {
+                    plate.SetParent(rearFrame, false);
+                    plate.localPosition = fittedPlate;
+                    plate.localRotation = plateRotation;
+                }
                 var stems = body.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name == "s060_buffer_stems").ToArray();
                 if (stems.Length == 0) throw new InvalidOperationException("Native buffer stem mesh is missing.");
                 foreach (var filter in stems)
@@ -216,6 +233,10 @@ namespace RearrangedS060
                 if (home.group != null) { home.group.SetLODs(home.lods); home.group.localReferencePoint = home.point; home.group.size = home.size; }
             lods.Clear();
             ReleaseMeshes();
+#if B99_S060_ARTICULATED
+            using var socket = S060ZCouplers.FollowPlate(zCouplersPlate);
+            zCouplersPlate = null;
+#endif
             foreach (var home in homes)
             {
                 if (home.Part == null) continue;
