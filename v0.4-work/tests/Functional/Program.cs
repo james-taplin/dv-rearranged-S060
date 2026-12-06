@@ -301,6 +301,14 @@ internal static class Program
         oldTenderPayload["version"] = 8;
         Assert(!tenderRestored.Load(oldTenderPayload) && JToken.DeepEquals(tenderRestored.Save(), oldTenderPayload),
             "Older schemas do not reinterpret the tender identity");
+        Assert(S060OilingTopology.DrivenAxles(S060Arrangement.Tender)==3&&S060OilingTopology.SideCircuits(S060Arrangement.Tender,true).Length==3,
+            "Tender oils its three native driven axles");
+        foreach (S060Arrangement each in Enum.GetValues(typeof(S060Arrangement)))
+            Assert(S060OilingTopology.DrivenAxles(each)>0,"Every arrangement has an oiling topology: "+each);
+        Assert(S060NetworkSelection.Decode(S060NetworkSelection.Encode(tender)).Equals(tender)&&
+            S060NetworkSelection.Encode(tender)!=S060NetworkSelection.ShortWheelbase,"Tender has its own multiplayer wire ID");
+        var shortWire=S060Selection.ForConversion(S060Arrangement.SixCoupled,1f);
+        Assert(S060NetworkSelection.Decode(S060NetworkSelection.Encode(shortWire)).Equals(shortWire),"Short wheelbase keeps wire ID 11");
         var circuits=S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,true).Concat(S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,false)).ToArray();
         Assert(circuits.Length==12&&circuits.Distinct().Count()==12&&S060OilingTopology.ActiveMask(xv).Count(v=>v)==12,"XV HTV has twelve distinct existing oil circuits");
 #endif
