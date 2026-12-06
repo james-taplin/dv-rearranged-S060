@@ -1,3 +1,89 @@
+## Local 0.4.0 update — 6 December 2026
+
+The installed 0.4.0 DLL comes from `a6d461e8` on `0.4.0-release`, SHA-256
+`ED5F9F655165484072BA15E5BB5824F148A2FBEFEFADCEE2F059CD5ACC46E8E3`.
+`3051a965` adds optional ZCouplers compatibility. `a6d461e8` adds **0-6-0
+Tender** to the S060 Wheel Rearranger radio and mod options. The tender
+arrangement has its own [handover](S060-TENDER.md). The existing
+`RearrangedS282_ShortenedTender` 1.0.3 bundle was verified in place, and the
+previous game log confirms CCL loaded it under that ID.
+
+### ZCouplers socket, hook and gadget snap
+
+The supplied ZCouplers 2.4.2 DLL has SHA-256
+`299A3FE9338CEC879E9797718679E5939050B96D8CD2EE67335878B8AD598C25`.
+Its `EnsureSocketPlates` searches descendants of `[buffers]`, including inactive
+plates, and creates the socket as a sibling at the plate's position plus the
+profile offset. Hardware visibility and type-switch cleanup search the same
+hierarchy. The release Meyer and Fairlie have rigid rear lamp frames. With
+the compatible DLL loaded, their rear native plate stays under `[buffers]`
+and reaches the same world position as on the native path. A socket already
+there moves by the plate's exact translation. A later socket inherits the
+relocated plate position from ZCouplers' normal setup. The socket keeps its
+profile offset, rotation, scale and active state. The original plate is
+hidden while the replacement exists.
+
+`HookManager.GetPivot` is a lookup. The build has no supported arrangement
+refresh. Creation sets the pivot at coupler-local `(0, -0.067, -1)` metres
+and then reparents it to the interior. S060 refreshes this position in place
+after each anchor change. The existing gadget follower's
+`vanillaLocalPosition` is in interior coordinates. Its fallback follows the
+native chain translation, including Meyer's additional pocket correction.
+When the snap is following the visible ZCouplers hook, it follows the pivot
+translation. A snap attached before the ZCouplers follower exists moves with
+the native chain so a later follower captures the correct baseline. The
+reflection adapter binds the inspected method and field signatures only
+when the optional assembly is loaded. Without ZCouplers the original S060
+body and coupling path is used.
+
+Conventional bunkers, Meyer, Fairlie and XV HTV call this correction during
+apply and restore. XV HTV also moves its front coupler. The normal pool-reset
+restores run the same corrections. On saved cars Meyer, Fairlie and XV HTV
+still apply support geometry before `RestoreCarConnections`. Conventional
+bunkers still apply on the deferred lifecycle path. The game sets native
+joint endpoints from the coupler transforms at creation, with 0.1 m inward
+offsets, and ZCouplers `JointManager` uses the coupler transforms' local
+positions. Neither path resamples these fields when S060 subsequently moves
+a transform. The available log does not show a ZCouplers consist gap, so load
+order and joint creation are untouched. If a conventional save shows a gap,
+record both ends' `rigidCJ.anchor` / `connectedAnchor` and the two current
+coupler transforms before proposing any change.
+
+### Offline verification and install
+
+- The exact installed candidate compiled with zero warnings and errors.
+  The articulated functional suite passed 243 checks, and the managed
+  transition suite passed, including 100,000 allocation checks.
+- The [Unity fixture](../Meyer/Authoring/S060ZCouplersAudit.cs) passed 206
+  assertions against the supplied ZCouplers DLL. It executed the real AAR
+  socket-creation and gadget-follower methods against an inactive native
+  hierarchy, with a fixture socket mesh. It covered creation before and
+  after the arrangement, the actual Fairlie rear plate binding, front
+  and rear moves, two car headings, repeat/restore, and the active and
+  fallback gadget positions. With the DLL absent it passed both optional
+  contract and tender radio checks. The existing native Meyer rear-coupling
+  audit separately passed all 280 assertions on the exact installed core.
+- The install replaced only the core DLL and cleared its stale generated
+  UMM cache. Eighteen protected package/settings files and the installed
+  tender bundle were hash-verified. The exact install record is under
+  `build/zcouplers-compat/combined/install-receipt.json`. The original 0.4.0
+  release ZIP remains the reinstall source for the prior core.
+- To rerun the targeted editor fixture, copy `S060ZCouplersAudit.cs` to
+  `Meyer/UnityProject/Assets/Editor`, set `S060_ZC_CORE` to the candidate,
+  `S060_ZC_DLL` to the supplied DLL or leave it empty for the absence case,
+  `S060_AUDIT_MANAGED` to the game Managed directory, and
+  `S060_ZC_REPORT` to an output file. Invoke `S060ZCouplersAudit.Run`
+  in Unity 2019.4.40f1 batch mode. The fixture uses the tender radio choice
+  from this combined candidate.
+
+James owns gameplay acceptance. Check all affected rear ends through
+conversion, restore, pool reuse, and saved-consist reload with ZCouplers 2.4.2,
+especially conventional bunkers and the ZCouplers gadget attach point.
+Check the new radio entry, rear cab access, native drawgear and brakes,
+injector water draw and coal shovelling from the installed shortened tender.
+ZCouplers 2.4.2 was used in the offline fixture. The live installation was
+updated for Rearranged S060 only.
+
 ## 0.4.0 release integration — 2 December 2026
 
 Release source is on `0.4.0-release`, based on `65b4be9c` (0.4.6.6-indev).
