@@ -155,7 +155,7 @@ namespace RearrangedS060
             RequireStationary(car);
             S060ConventionalStretch.Preflight(car, state.Selection.Arrangement, false);
 #if B99_S060_ARTICULATED
-            if (state is S060TenderConversion && !state.CleanupPending) S060TenderConversion.RequireRearFree(car);
+            if (state is S060TenderConversion && !state.CleanupPending) S060TenderConversion.DetachTender(car);
 #endif
 #if B99_S060_ARTICULATED
             var meyerSupport = car.GetComponent<S060MeyerSupport>();
@@ -311,7 +311,15 @@ namespace RearrangedS060
             if (selection.Arrangement == S060Arrangement.SixTwo) S060PonyAssets.Resolve();
             if (!restoring) S060ConventionalStretch.Preflight(car, selection.Arrangement, true);
             if (Current(car) != null) Restore(car);
-            try { ApplySelection(car, selection, restoring); }
+            try
+            {
+                ApplySelection(car, selection, restoring);
+#if B99_S060_ARTICULATED
+                if (!restoring && selection.Arrangement == S060Arrangement.Tender)
+                    try { S060TenderConversion.AttachTender(car); }
+                    catch (Exception ex) { Main.Logger.LogException("S060 tender could not be spawned", ex); }
+#endif
+            }
             catch
             {
                 // Recover only after the failed conversion fully returned to

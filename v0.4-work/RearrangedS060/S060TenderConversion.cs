@@ -2,6 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DV;
+using DV.Simulation.Cars;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -9,8 +11,10 @@ namespace RearrangedS060
 {
     internal sealed class S060TenderConversion : S060Conversion
     {
+        internal const string ShortTenderLivery = "RearrangedS282_ShortenedTender";
         private S060TenderBody body;
         private S060TenderFuel fuel;
+        private SteamTenderAutoCoupleMechanism autoCouple;
 
         internal override string Name => "0-6-0 Tender";
 
@@ -29,6 +33,61 @@ namespace RearrangedS060
             body.Apply(Parts.Body);
             fuel = new S060TenderFuel(Parts.Car);
             fuel.Apply();
+            // The tender's front coupler is hidden, as on the native S282, so
+            // the player cannot hook it by hand. The game's own steam-loco
+            // mechanism couples any tender whose front comes within 2.5 m.
+            autoCouple = Parts.Car.GetComponent<SteamTenderAutoCoupleMechanism>();
+            if (autoCouple == null) autoCouple = Parts.Car.gameObject.AddComponent<SteamTenderAutoCoupleMechanism>();
+            else autoCouple = null;
+            // The S060 handbrake is removed; the tender's handbrake is used.
+            Parts.Car.GetComponentInChildren<BaseControlsOverrider>(true)?.Handbrake?.Set(0f);
+        }
+
+        // Spawn the shortened tender behind a freshly converted locomotive and
+        // couple it (air hose and cocks included). Saved consists restore
+        // their own tender, and remote clients receive the host's car.
+        internal static void AttachTender(TrainCar car)
+        {
+            if (S060MultiplayerSync.ApplyingRemote || car.rearCoupler == null || car.rearCoupler.IsCoupled()) return;
+            if (Globals.G?.Types == null || !Globals.G.Types.TryGetLivery(ShortTenderLivery, out var livery) || livery?.prefab == null)
+            {
+                Main.Logger.Log("S060 tender: " + ShortTenderLivery + " is not installed, so no tender was spawned.");
+                return;
+            }
+            var track = car.RearBogie != null ? car.RearBogie.track : null;
+            if (track == null) { Main.Logger.Log("S060 tender: " + car.ID + " has no rear track; no tender was spawned."); return; }
+            var forward = car.transform.forward;
+            var tender = CarSpawner.Instance.SpawnCar(livery.prefab, track,
+                car.rearCoupler.transform.position - forward * 3.3f, forward, playerSpawnedCar: true);
+            if (tender == null) { Main.Logger.Log("S060 tender: the spawner refused the tender."); return; }
+            // Bring the tender's front coupler to the locomotive's rear coupler.
+            var gap = car.rearCoupler.transform.position - tender.frontCoupler.transform.position;
+            tender.SetTrack(track, tender.transform.position + tender.transform.forward * tender.Bounds.center.z +
+                forward * Vector3.Dot(gap, forward), forward);
+            UnityEngine.Physics.SyncTransforms();
+            car.rearCoupler.TryCouple(playAudio: false, viaChainInteraction: false, 2.5f);
+            Main.Logger.Log("S060 tender: spawned " + tender.ID + " behind " + car.ID +
+                (car.rearCoupler.coupledTo == tender.frontCoupler ? " and coupled it." : "; the native auto-coupler will attach it."));
+        }
+
+        // Leaving the arrangement: uncouple the shortened tender and remove it
+        // when nothing else is coupled behind it. Any other rear coupling must
+        // still be cleared by the player.
+        internal static void DetachTender(TrainCar car)
+        {
+            if (S060MultiplayerSync.ApplyingRemote) return;
+            var other = car.rearCoupler?.coupledTo;
+            var tender = other?.train;
+            if (tender == null || !other.isFrontCoupler || tender.carLivery?.id != ShortTenderLivery) { RequireRearFree(car); return; }
+            var auto = car.GetComponent<SteamTenderAutoCoupleMechanism>();
+            if (auto != null) Object.Destroy(auto);
+            car.rearCoupler.Uncouple(playAudio: false);
+            if (tender.rearCoupler != null && !tender.rearCoupler.IsCoupled())
+            {
+                CarSpawner.Instance.DeleteCar(tender);
+                Main.Logger.Log("S060 tender: removed " + tender.ID + " with the arrangement.");
+            }
+            else Main.Logger.Log("S060 tender: uncoupled " + tender.ID + "; it stays because cars are coupled behind it.");
         }
 
         internal void Commit() => fuel.Commit();
@@ -37,6 +96,7 @@ namespace RearrangedS060
 
         protected override void ReleasePresentationMeshes()
         {
+            if (autoCouple != null) { Object.Destroy(autoCouple); autoCouple = null; }
             try { fuel?.Dispose(); fuel = null; }
             finally { body?.Dispose(); body = null; }
         }
@@ -122,7 +182,7 @@ namespace RearrangedS060
                         // trimmed native shell with the native cab deck and fittings.
                         copy = source.isReadable
                             ? S060FairlieClearance.TrimBoxes(source, collider.transform, car.transform, BodyCuts, " (tender)")
-                            : CombineCollider(collider.transform, "S060 open cab collision", new[] { shell, cab });
+                            : CombineCollider(collider.transform, "S060 open cab collision", new[] { shell, cab }, car.transform);
                         break;
                     case "s060_body_LOD2":
                         copy = S060FairlieClearance.TrimBoxes(source, collider.transform, car.transform, BodyCuts, " (tender)");
@@ -141,6 +201,31 @@ namespace RearrangedS060
                         break;
                 }
                 if (copy != null) fixedParts.Replace(collider, copy);
+            }
+
+            // Walkable and item primitives that formed the back wall, bunker
+            // and rear shelves. Deck-level boxes (below the cut) stay.
+            foreach (var group in new[] { "[walkable]", "[items]", "[camera dampening]" })
+            {
+                var root = colliderRoot.Find(group);
+                if (root == null) continue;
+                foreach (var c in root.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c is MeshCollider || c.isTrigger) continue;
+                    var b = CarBounds(c);
+                    if (b.min.y < 1.2f || b.min.z >= -3.47f) continue;
+                    var box = c as BoxCollider;
+                    var frame = car.transform.worldToLocalMatrix * c.transform.localToWorldMatrix;
+                    var forward = frame.MultiplyVector(Vector3.forward);
+                    float scale = forward.magnitude;
+                    if (box != null && b.max.z > -3.47f && Mathf.Abs(forward.z) > .99f * scale)
+                    {
+                        float local = (b.max.z - (-3.47f)) / Mathf.Abs(forward.z);
+                        float shift = (box.size.z - local) * .5f * Mathf.Sign(forward.z);
+                        fixedParts.Shorten(box, box.center + Vector3.forward * shift, new Vector3(box.size.x, box.size.y, local));
+                    }
+                    else if (b.center.z < -3.47f) fixedParts.Disable(c);
+                }
             }
 
             var collision = car.carColliders?.collisionRoot;
@@ -166,6 +251,26 @@ namespace RearrangedS060
             }
         }
 
+        private Bounds CarBounds(Collider c)
+        {
+            Vector3 center, half;
+            switch (c)
+            {
+                case BoxCollider box: center = box.center; half = box.size * .5f; break;
+                case SphereCollider sphere: center = sphere.center; half = Vector3.one * sphere.radius; break;
+                case CapsuleCollider capsule:
+                    center = capsule.center; half = Vector3.one * capsule.radius;
+                    half[capsule.direction] = Mathf.Max(capsule.radius, capsule.height * .5f); break;
+                default: return new Bounds(car.transform.InverseTransformPoint(c.bounds.center), Vector3.zero);
+            }
+            var frame = car.transform.worldToLocalMatrix * c.transform.localToWorldMatrix;
+            var bounds = new Bounds(frame.MultiplyPoint3x4(center), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                bounds.Encapsulate(frame.MultiplyPoint3x4(center + Vector3.Scale(half,
+                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1))));
+            return bounds;
+        }
+
         private static Mesh WindowCollider(Transform windows, Transform target)
         {
             var source = windows.GetComponentsInChildren<MeshFilter>(true)
@@ -174,17 +279,29 @@ namespace RearrangedS060
             return CombineCollider(target, "S060 tender front and side window collision", source);
         }
 
-        private static Mesh CombineCollider(Transform target, string name, IEnumerable<MeshFilter> filters)
+        // With carRoot set, each readable source is trimmed by the body cuts
+        // first: the stock LOD2 shell still carries the cab back wall.
+        private static Mesh CombineCollider(Transform target, string name, IEnumerable<MeshFilter> filters, Transform carRoot = null)
         {
-            var source = filters.SelectMany(f => Enumerable.Range(0, f.sharedMesh.subMeshCount)
-                .Select(section => new CombineInstance
+            var trimmed = new List<Mesh>();
+            var source = filters.SelectMany(f =>
+            {
+                var mesh = f.sharedMesh;
+                if (carRoot != null && mesh.isReadable)
                 {
-                    mesh = f.sharedMesh, subMeshIndex = section,
+                    var cut = S060FairlieClearance.TrimBoxes(mesh, f.transform, carRoot, BodyCuts, " (tender collision)");
+                    if (cut != null) { trimmed.Add(cut); mesh = cut; }
+                }
+                return Enumerable.Range(0, mesh.subMeshCount).Select(section => new CombineInstance
+                {
+                    mesh = mesh, subMeshIndex = section,
                     transform = target.worldToLocalMatrix * f.transform.localToWorldMatrix
-                })).ToArray();
+                });
+            }).ToArray();
             if (source.Length == 0) throw new InvalidOperationException("Native geometry is missing for " + name + ".");
             var copy = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             copy.CombineMeshes(source);
+            foreach (var mesh in trimmed) Destroy(mesh);
             return copy;
         }
 
@@ -261,6 +378,9 @@ namespace RearrangedS060
             if (value == null) return;
             CutRenderers(value.transform.Find("Static"), cabParts);
             cabParts.Hide(value.transform.Find("Center/CoalDump"));
+            // No locomotive handbrake: the tender's handbrake is used.
+            cabParts.Hide(value.transform.Find("Back/Handbrake"));
+            cabParts.Hide(value.transform.Find("LocoS060_Interior_Labels/Handbrake"));
         }
 
         private void UnloadInterior(GameObject value)

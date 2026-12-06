@@ -16,6 +16,27 @@ The locomotive has zero water and coal storage and no local fill targets or shov
 
 Changing to or from the arrangement requires a free rear coupling and disconnected rear hose. Fuel held in the locomotive is discarded on conversion. Reverting to stock restores its tanks and fill points with empty stores.
 
+## Tender spawning, coupling and handbrake (6 December 2026)
+
+Applying the arrangement from the radio or options spawns the canonical
+shortened tender behind the locomotive and couples it, including the air hose
+and cocks. Saved consists restore their own tender, and multiplayer clients
+receive the host's car. The tender's front coupler is hidden, as on the native
+S282, so it cannot be hooked by hand. While the arrangement is applied the
+locomotive carries the game's `SteamTenderAutoCoupleMechanism`, which couples
+any tender whose front comes within 2.5 m of the rear coupler, exactly as the
+native steam locomotives do. Leaving the arrangement uncouples the shortened
+tender and deletes it when nothing is coupled behind it; otherwise it is left
+uncoupled.
+
+The S060's own handbrake and its label are removed from the cab and the
+handbrake is released on conversion; the tender's handbrake is used instead.
+
+The player and item collision mesh now trims the stock LOD2 shell before
+combining it with the cab, so the back wall no longer blocks the rear opening.
+Walkable, item and camera-dampening primitives above the deck behind
+Z −3.47 m are disabled or shortened to that plane.
+
 ## Verification
 
 The Release runtime compiled with zero warnings and errors. The articulated functional suite passed 243 checks, including the tender arrangement's save round-trip and compatibility with saved wheel damage. Offline rays from the installed B99 geometry confirmed clearance at 35 sampled points per shell for exterior LOD0, LOD1, LOD2 and the readable cab. The sampled roof and deck surfaces and the rear pillar and grab-handle region were retained.
