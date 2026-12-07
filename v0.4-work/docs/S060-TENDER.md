@@ -121,3 +121,10 @@ and item colliders. Checked by offline renders; appearance in game is for James.
 - The drawbar assembly is raised 0.12 m (now 0.67–0.89 m), so the pin head
   reaches the tender underside at 0.915 m, measured on the ShortenedTender
   bundle. This replaces the heights given above.
+
+## Rear roof edge (7 December 2026)
+
+The stepped cuts that left notches under the rear roof are replaced by narrow
+cuts below the ceiling, so the roof ends in one line at Z -3.47. The single
+roof sheet behind the ceiling liner is closed with an end face, an underside
+strip and two eave corner blocks. Appearance in game is for James.

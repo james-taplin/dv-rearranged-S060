@@ -114,28 +114,62 @@ namespace RearrangedS060
 
     internal sealed class S060TenderBody : IDisposable
     {
-        private static readonly Bounds[] BodyCuts =
+        // Native outer roof skin across the cab, as (|x|, y) car metres. The
+        // ceiling liner runs 0.021 m below it.
+        private static readonly Vector2[] Roof =
+        {
+            new Vector2(0f, 3.870f), new Vector2(.13f, 3.870f), new Vector2(.27f, 3.867f),
+            new Vector2(.40f, 3.860f), new Vector2(.55f, 3.845f), new Vector2(.70f, 3.820f),
+            new Vector2(.83f, 3.786f), new Vector2(.97f, 3.737f), new Vector2(1.10f, 3.672f),
+            new Vector2(1.21f, 3.592f), new Vector2(1.32f, 3.495f)
+        };
+
+        private static float RoofHeight(float x)
+        {
+            x = Mathf.Abs(x);
+            for (int i = 1; i < Roof.Length; i++)
+                if (x <= Roof[i].x)
+                    return Mathf.Lerp(Roof[i - 1].y, Roof[i].y, Mathf.InverseLerp(Roof[i - 1].x, Roof[i].x, x));
+            return Roof[Roof.Length - 1].y;
+        }
+
+        // The cab back's top and gussets, cut in narrow steps that stay under
+        // the ceiling so the whole roof keeps one straight rear edge.
+        private static IEnumerable<Bounds> UnderRoofCuts()
+        {
+            // Each step drops at most 8 mm along the curve.
+            const float half = 1.21f, drop = .008f;
+            for (float x0 = 0f; x0 < half;)
+            {
+                float x1 = x0 + .005f;
+                while (x1 < half && x1 - x0 < .15f && RoofHeight(x0) - RoofHeight(x1 + .005f) <= drop) x1 += .005f;
+                x1 = Mathf.Min(x1, half);
+                float top = RoofHeight(x1) - .027f;
+                yield return Box(x0, x1, 3.28f, top, -3.56f, -3.24f);
+                yield return Box(-x1, -x0, 3.28f, top, -3.56f, -3.24f);
+                x0 = x1;
+            }
+        }
+
+        private static readonly Bounds[] BodyCuts = new[]
         {
             // The rear grab handles stop at Z -3.466. End the cladding
             // just behind them and keep the centre clear below the roof.
             Box(-2f, 2f, 1.22f, 4.4f, -5f, -3.47f),
-            Box(-1.21f, 1.21f, 1.625f, 3.52f, -3.48f, -3.32f),
-            Box(-.98f, .98f, 3.52f, 3.795f, -3.48f, -3.32f),
             Box(-2f, 2f, -.5f, 1.39f, -5f, -3.795f),
             // Open the whole rear bay up to the doorframe tops (James,
             // 2026-12-07): the rear doorway pillars and the cab-back ladder,
             // shelf lip and roof-corner gussets, whose front faces reach
-            // Z -3.25. The door lintels above Y 3.28 and the roof stay.
+            // Z -3.25. The door lintels above Y 3.28 and the roof stay
+            // (UnderRoofCuts).
             Box(-2f, 2f, 1.625f, 3.28f, -3.56f, -3.24f),
-            Box(-1f, 1f, 3.28f, 3.74f, -3.56f, -3.24f),
-            Box(-1.21f, 1.21f, 3.28f, 3.6f, -3.56f, -3.24f),
             // The stubs of the rear door pillars below the deck and their
             // cut-off handrails. The floor planks above Y 1.598 stay.
             Box(-2f, -1.19f, 1.28f, 1.598f, -3.48f, -3.37f),
             Box(1.19f, 2f, 1.28f, 1.598f, -3.48f, -3.37f),
             Box(-2f, -1.295f, 1.28f, 1.63f, -3.48f, -3.37f),
             Box(1.295f, 2f, 1.28f, 1.63f, -3.48f, -3.37f)
-        };
+        }.Concat(UnderRoofCuts()).ToArray();
 
         private static readonly Bounds[] RearGlassCut =
         {
@@ -500,6 +534,7 @@ namespace RearrangedS060
             var hi = new Vector3(half, 1.603f, -3.425f);
             riser.Box(lo, hi);
             AddPart("[S060 tender floor riser]", riser, deck);
+            AddRoofLip(chassis, deck);
 
             foreach (string name in new[] { "[walkable]", "[items]" })
             {
@@ -520,6 +555,41 @@ namespace RearrangedS060
                 }
                 fixedParts.Then(() => { if (go != null) go.SetActive(false); Destroy(go); });
             }
+        }
+
+        // Behind the ceiling liner the native roof is a single sheet, so it
+        // showed through from below. Close its straight rear edge with an end
+        // face in the roof paint, an underside strip in the ceiling paint and
+        // blocks over the two hollow eave corners.
+        private void AddRoofLip(Material paint, Material ceiling)
+        {
+            const float rear = -3.472f, front = -3.38f, depth = .036f;
+            var end = new S060MeyerBodywork.Builder
+            {
+                Map = (p, n) => new Vector2(.21f + .057f * p.x, .36f + .057f * (p.y - 3.5f))
+            };
+            var under = new S060MeyerBodywork.Builder
+            {
+                Map = (p, n) => new Vector2(.215f + .107f * (front - p.z), .442f - .107f * (Mathf.Abs(p.x) - .39f))
+            };
+            var xs = Roof.Skip(1).Reverse().Select(p => -p.x).Concat(Roof.Select(p => p.x)).ToArray();
+            for (int i = 1; i < xs.Length; i++)
+            {
+                float a = xs[i - 1], b = xs[i], ya = RoofHeight(a), yb = RoofHeight(b);
+                Vector3 A(float y, float z) => new Vector3(a, y, z);
+                Vector3 B(float y, float z) => new Vector3(b, y, z);
+                end.Quad(A(ya - depth, rear), B(yb - depth, rear), B(yb, rear), A(ya, rear), Vector3.back);
+                under.Quad(A(ya - depth, rear), A(ya - depth, front), B(yb - depth, front), B(yb - depth, rear), Vector3.down);
+                under.Quad(A(ya - depth, front), A(ya - .003f, front), B(yb - .003f, front), B(yb - depth, front), Vector3.forward);
+            }
+            foreach (float side in new[] { -1f, 1f })
+                end.PrismZ(rear, front, new[]
+                {
+                    new Vector2(side * 1.228f, 3.357f), new Vector2(side * 1.30f, 3.357f),
+                    new Vector2(side * 1.318f, 3.492f), new Vector2(side * 1.228f, 3.562f)
+                });
+            AddPart("[S060 tender roof lip]", end, paint);
+            AddPart("[S060 tender roof underside]", under, ceiling);
         }
 
         private void AddPart(string name, S060MeyerBodywork.Builder shape, Material material)
