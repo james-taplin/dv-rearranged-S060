@@ -29,8 +29,18 @@ namespace RearrangedS060
 
         protected override void Apply()
         {
+            // A restored consist can couple the tender before this conversion.
+            // Its joint was made at the stock spacing; remake it after the move.
+            var rear = Parts.Car.rearCoupler;
+            var coupled = rear?.coupledTo;
+            if (coupled != null) rear.Uncouple(playAudio: false);
             body = new S060TenderBody(Parts.Car);
             body.Apply(Parts.Body);
+            if (coupled != null && coupled.train != null)
+            {
+                UnityEngine.Physics.SyncTransforms();
+                rear.TryCouple(playAudio: false, viaChainInteraction: false, 2.5f);
+            }
             fuel = new S060TenderFuel(Parts.Car);
             fuel.Apply();
             // The tender's front coupler is hidden, as on the native S282, so
@@ -159,9 +169,15 @@ namespace RearrangedS060
             foreach (var child in bufferRoot.Cast<Transform>().Where(t => t.name == "Buffer_RL" ||
                 t.name == "Buffer_RR" || t.name == "HookPlate_R"))
                 foreach (var r in child.GetComponentsInChildren<Renderer>(true)) fixedParts.Hide(r);
-            var rearChain = car.rearCoupler.visualCoupler?.chain;
+            var rearVisual = car.rearCoupler.visualCoupler;
+            var rearChain = rearVisual?.chain;
             if (rearChain == null) throw new InvalidOperationException("Native S060 rear chain is unavailable.");
             foreach (var r in rearChain.GetComponentsInChildren<Renderer>(true)) fixedParts.Hide(r);
+            // A locomotive and its tender share a drawbar and hidden hoses:
+            // no air hose, cock or MU socket is shown between them.
+            if (rearVisual.hoses != null)
+                foreach (var r in rearVisual.hoses.GetComponentsInChildren<Renderer>(true)) fixedParts.Hide(r);
+            ShiftRearCoupling(rearVisual);
 
             FitColliders(lod, cab, windows);
             AddDrawgear(filters.First(f => f.GetComponent<Renderer>()?.sharedMaterial != null)
@@ -172,6 +188,81 @@ namespace RearrangedS060
             car.ExternalInteractableAboutToBeUnloaded += UnloadExterior;
             LoadInterior(car.loadedInterior);
             LoadExterior(car.loadedExternalInteractables);
+        }
+
+        // Bring the tender up to the frame end. The stock rear coupling datum
+        // (-4.57 m) leaves the tender front 0.69 m behind the frame, which now
+        // ends at -3.795 m. Shift the coupling, chain, hoses and rear buffer
+        // rigs forward together, as the conventional bunker stretch does in
+        // the other direction, so the tender face sits about 1 cm behind it.
+        internal const float CouplingAdvance = .68f;
+        private Coupler rear;
+        private readonly Edits tenderFront = new Edits();
+
+        private void ShiftRearCoupling(VisualCouplerInit visual)
+        {
+#if B99_S060_ARTICULATED
+            using var zCouplers = S060ZCouplers.Follow(car.rearCoupler, plateMoves: true);
+#endif
+            var delta = Vector3.forward * CouplingAdvance;
+            var parts = new List<Transform> { visual.transform, visual.chain, visual.hoses };
+            var buffers = car.transform.Find("[buffers]");
+            if (buffers != null) parts.AddRange(buffers.Cast<Transform>().Where(t => car.transform.InverseTransformPoint(t.position).z < 0));
+            foreach (var part in parts.Where(t => t != null).Distinct().Where(t => !parts.Any(o => o != null && o != t && t.IsChildOf(o))))
+                fixedParts.Move(part, car.transform.TransformVector(delta));
+            var chain = visual.chain != null ? visual.chain.GetComponent<ChainCouplerInteraction>() : null;
+            if (chain != null)
+            {
+                var home = chain.originalLocalPosition;
+                chain.originalLocalPosition = chain.transform.localPosition;
+                fixedParts.Then(() => { if (chain != null) chain.originalLocalPosition = home; });
+            }
+            var anchor = car.RearCouplerAnchor.localPosition;
+            var bounds = car._bounds;
+            float inter = car._interCouplerDistance;
+            float logic = car.logicCar != null ? car.logicCar.length : inter;
+            fixedParts.Then(() =>
+            {
+                if (car == null) return;
+#if B99_S060_ARTICULATED
+                using var follow = S060ZCouplers.Follow(car.rearCoupler, plateMoves: true);
+#endif
+                car.RearCouplerAnchor.localPosition = anchor;
+                car._bounds = bounds;
+                car._interCouplerDistance = inter;
+                if (car.logicCar != null) S060LogicLength.Set(car.logicCar, logic);
+                if (Application.isPlaying) car.UpdateMassRatioWhenBogiesInitialized();
+            });
+            car.RearCouplerAnchor.localPosition = anchor + delta;
+            car._interCouplerDistance = Vector3.Distance(car.FrontCouplerAnchor.localPosition, car.RearCouplerAnchor.localPosition);
+            if (car.logicCar != null) S060LogicLength.Set(car.logicCar, car._interCouplerDistance);
+            if (Application.isPlaying) car.UpdateMassRatioWhenBogiesInitialized();
+
+            rear = car.rearCoupler;
+            rear.Coupled += OnRearCoupled;
+            rear.Uncoupled += OnRearUncoupled;
+            if (rear.coupledTo != null) HideTenderFront(rear.coupledTo);
+        }
+
+        private void OnRearCoupled(object sender, CoupleEventArgs args) => HideTenderFront(args.otherCoupler);
+        private void OnRearUncoupled(object sender, UncoupleEventArgs args) => tenderFront.Restore();
+
+        // The shortened tender's hidden front coupler still carries its rig's
+        // buffer heads, hose, cock and MU socket. Hide them while it is the
+        // S060's tender; any front fitting is within 0.9 m of its front and
+        // below the deck, clear of the body, cab and wheelsets.
+        private void HideTenderFront(Coupler other)
+        {
+            tenderFront.Restore();
+            var tender = other?.train;
+            if (tender == null || !other.isFrontCoupler || tender.carLivery?.id != S060TenderConversion.ShortTenderLivery) return;
+            foreach (var r in tender.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer) continue;
+                var c = tender.transform.InverseTransformPoint(r.bounds.center);
+                var size = r.bounds.size;
+                if (c.z > -.9f && c.y < 1.35f && Mathf.Abs(c.x) < 1.2f && size.magnitude < 1.5f) tenderFront.Hide(r);
+            }
         }
 
         private void FitColliders(MeshFilter shell, MeshFilter cab, Transform windows)
@@ -356,20 +447,22 @@ namespace RearrangedS060
 
         private void AddDrawgear(Material material)
         {
-            // The pin sits at the rear native coupling-joint datum. The stock
-            // joint and brake hose carry the connection to the separate tender.
-            float pinZ = car.RearCouplerAnchor.localPosition.z + .10f;
-            const float pinY = 1.05f;
+            // Low drawbar (James, 2026-12-07): carried below the frame end and
+            // forward under the tender's front plate, whose lowest centre edge
+            // is 0.915 m above the rail. The pin sits on the advanced coupling
+            // datum; the native joint and hidden hoses carry the connection.
+            float pinZ = car.RearCouplerAnchor.localPosition.z - .30f;
+            const float pinY = .66f;
             var gear = new S060MeyerBodywork.Builder { Paint = new Vector2(.6868f, .8948f) };
-            gear.Box(new Vector3(-.29f, .93f, pinZ + .22f), new Vector3(.29f, 1.19f, -3.64f));
-            foreach (float y in new[] { pinY - .090f, pinY + .045f })
+            gear.Box(new Vector3(-.26f, .55f, pinZ + .20f), new Vector3(.26f, .77f, -3.55f));
+            gear.Box(new Vector3(-.20f, .77f, -3.80f), new Vector3(.20f, .93f, -3.55f));
+            foreach (float y in new[] { pinY - .075f, pinY + .040f })
             {
-                gear.EyeY(pinZ, .145f, .055f, y, y + .035f);
-                gear.Box(new Vector3(-.11f, y, pinZ + .09f), new Vector3(.11f, y + .035f, pinZ + .31f));
+                gear.EyeY(pinZ, .125f, .05f, y, y + .035f);
+                gear.Box(new Vector3(-.10f, y, pinZ + .08f), new Vector3(.10f, y + .035f, pinZ + .22f));
             }
-            gear.CylinderY(new Vector3(0, pinY - .13f, pinZ), .050f, .265f, 24);
-            gear.CylinderY(new Vector3(0, pinY + .13f, pinZ), .075f, .030f, 12);
-            gear.Box(new Vector3(-.085f, pinY - .13f, pinZ - .014f), new Vector3(.085f, pinY - .115f, pinZ + .014f));
+            gear.CylinderY(new Vector3(0, pinY - .11f, pinZ), .045f, .23f, 24);
+            gear.CylinderY(new Vector3(0, pinY + .11f, pinZ), .065f, .025f, 12);
             drawgear = new Mesh { name = "S060 tender locomotive drawgear" };
             drawgear.SetVertices(gear.V);
             drawgear.SetUVs(0, gear.UV);
@@ -434,6 +527,8 @@ namespace RearrangedS060
             }
             UnloadInterior(interior);
             UnloadExterior(exterior);
+            if (rear != null) { rear.Coupled -= OnRearCoupled; rear.Uncoupled -= OnRearUncoupled; }
+            tenderFront.Restore();
             fixedParts.Restore();
             if (drawgearObject != null) drawgearObject.SetActive(false);
             Destroy(drawgearObject);
@@ -495,6 +590,15 @@ namespace RearrangedS060
                 restore.Add(() => { if (renderer != null) renderer.forceRenderingOff = hidden; });
                 renderer.forceRenderingOff = true;
             }
+
+            internal void Move(Transform part, Vector3 worldDelta)
+            {
+                var home = part.localPosition;
+                restore.Add(() => { if (part != null) part.localPosition = home; });
+                part.position += worldDelta;
+            }
+
+            internal void Then(Action undo) => restore.Add(undo);
 
             internal void Disable(Collider collider)
             {

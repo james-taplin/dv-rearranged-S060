@@ -56,6 +56,27 @@ full-width walkable box behind the cab (Y 0.79–2.06 m), which the earlier
 82 disabled, 17 shortened, none left in the walkway from the deck to the
 tender.
 
+## Close coupling and low drawbar (7 December 2026)
+
+James's third test found a gap of about 0.7 m between the frame end and the
+tender, a jutting drawgear at buffer height, the tender's front buffer heads
+and a stray air hose.
+
+- The rear coupling datum (`[coupler rear]`) moves 0.68 m forward from the
+  stock −4.57 m, with the chain, hose rig and rear buffer rigs, as the
+  conventional bunker stretch does in the other direction. Inter-coupler
+  distance and logic length follow; everything restores with the arrangement.
+  The tender face (0.085 m ahead of its front coupler) then sits about 1 cm
+  behind the frame end at −3.795 m. A tender already coupled by a save is
+  uncoupled before the move and recoupled afterwards.
+- The drawbar is lowered to 0.55–0.77 m above the rail and runs from below
+  the frame end to a pin 0.30 m under the tender front, whose lowest centre
+  edge is 0.915 m.
+- The S060's rear hose, cock and MU visuals are hidden (the logical air
+  connection remains). While the shortened tender is coupled, its front-rig
+  renderers within 0.9 m of its front and below 1.35 m (buffer heads, hose
+  rig, cock, MU socket) are hidden, and restored when it is uncoupled.
+
 ## Verification
 
 The Release runtime compiled with zero warnings and errors. The articulated functional suite passed 243 checks, including the tender arrangement's save round-trip and compatibility with saved wheel damage. Offline rays from the installed B99 geometry confirmed clearance at 35 sampled points per shell for exterior LOD0, LOD1, LOD2 and the readable cab. The sampled roof and deck surfaces and the rear pillar and grab-handle region were retained.
