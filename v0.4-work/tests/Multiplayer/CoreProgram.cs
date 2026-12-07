@@ -27,9 +27,10 @@ static class Program
         S060MultiplayerSync.Draw();Check(GUILayout.Labels.Count==0,"Offline UI has no multiplayer status");
         UnityModManager.CurrentMod=new UnityModManager.ModEntry{Active=false};Tick();Check(!S060MultiplayerSync.InSession,"Disabled MP stays offline");
         var car=Car();var life=car.GetComponent<S060Lifecycle>();
-        for(int id=0;id<=11;id++) {var choice=S060NetworkSelection.Decode(id);Check(S060NetworkSelection.Encode(choice)==id,"All twelve wire choices round-trip "+id);}
+        for(int id=0;id<=12;id++) {var choice=S060NetworkSelection.Decode(id);Check(S060NetworkSelection.Encode(choice)==id,"All thirteen wire choices round-trip "+id);}
         Check(S060NetworkSelection.Decode(0).IsStock&&!S060NetworkSelection.Decode(11).IsStock,"Stock and short wheelbase remain distinct");
-        Check(!S060NetworkSelection.IsSupported(-1)&&!S060NetworkSelection.IsSupported(12),"Unsupported wire IDs refused");
+        Check(S060NetworkSelection.Decode(12).Arrangement==S060Arrangement.Tender&&S060NetworkSelection.Decode(11).Arrangement==S060Arrangement.SixCoupled,"Tender travels as 12; short wheelbase keeps 11");
+        Check(!S060NetworkSelection.IsSupported(-1)&&!S060NetworkSelection.IsSupported(13),"Unsupported wire IDs refused");
         Check(S060MultiplayerSync.RequestChange(car,S060NetworkSelection.Decode(11),out _)&&life.Attempts==1,"Offline manual selection uses native lifecycle");
         S060MultiplayerSync.BeginClient();int sent=0;S060MultiplayerSync.SendRequest=(g,i,r)=>{Check(g==car.CarGUID&&i==7,"Guest request contains S060 GUID and Shay ID");sent++;};
         Check(!S060MultiplayerSync.IsSimulationAuthority&&S060MultiplayerSync.DeferAutomatic(car),"Guest has no simulation/random authority");
@@ -43,7 +44,7 @@ static class Program
         Check(S060MultiplayerSync.RevisionFor(car.CarGUID)==1&&packets.Count==1,"Host publishes one revision");
         S060MultiplayerSync.OnSwitchFailed(car);Check(S060MultiplayerSync.RevisionFor(car.CarGUID)==1&&packets.Count==1,"Refused unchanged selection does not broadcast a spurious conversion");
         Check(!S060MultiplayerSync.TryHostRequest(car.CarGUID,4,0,out _)&&life.Attempts==1,"Stale concurrent request rejected before mutation");
-        Check(!S060MultiplayerSync.TryHostRequest("not-a-guid",4,0,out _)&&!S060MultiplayerSync.TryHostRequest(car.CarGUID,12,1,out _),"Invalid IDs rejected");
+        Check(!S060MultiplayerSync.TryHostRequest("not-a-guid",4,0,out _)&&!S060MultiplayerSync.TryHostRequest(car.CarGUID,13,1,out _),"Invalid IDs rejected");
         car.Moving=true;Check(!S060MultiplayerSync.TryHostRequest(car.CarGUID,4,1,out _)&&S060MultiplayerSync.RevisionFor(car.CarGUID)==1,"Host operating-condition refusal changes no state");car.Moving=false;
         Check(S060MultiplayerSync.TryHostRequest(car.CarGUID,0,1,out _)&&S060Conversion.Current(car).Selection.IsStock,"Stock request is not short wheelbase");
         var pending=Car();pending.GetComponent<S060Lifecycle>().HasPending=true;Tick();Check(S060MultiplayerSync.RevisionFor(pending.CarGUID)==0,"Pending saved/random selection not published as stock");
