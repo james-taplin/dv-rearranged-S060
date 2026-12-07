@@ -1,3 +1,42 @@
+# Rearranged S060 0.4.0
+
+Change the S060's running gear through a dedicated comms-radio mode in Derail
+Valley. Release source is branch `0.4.0-release`. See
+[the handover](docs/HANDOVER.md) for what is built, installed and checked.
+James owns in-game acceptance.
+
+## Arrangements in 0.4.0
+
+| Arrangement | Notes |
+|---|---|
+| 0-6-0 | Stock locomotive |
+| 0-4-0 | Stock-sized drivers |
+| 0-6-0 Short Wheelbase | 1.14 m drivers |
+| 0-8-0 | 1.14 m drivers; bunker 1.5x stock length |
+| 0-10-0 Tank | 1.00 m drivers; bunker 1.9x stock length |
+| 0-6-2 | Trailing pony axle; bunker 1.4x, 1,680 kg coal |
+| 0-6-0 Tender | Stock drive with the S282 Shortened Tender; [details](docs/S060-TENDER.md) |
+| 0-4+4-0T Meyer Compound | 8,800 L water, 3,500 kg coal |
+| 0-4-4-0T Franklin Dockside | Two simple-expansion units |
+| Two-truck Shay | Geared |
+| 0-6-0T Dryope geared | [Handover](Dryope/HANDOVER.md) |
+| 0-6+6-0T Double Fairlie Compound | [Handover](Fairlie/HANDOVER.md) |
+| 0-6-6-0T Saxon XV HTV sketch | [Handover](XvHtv/HANDOVER.md) |
+
+## Requirements
+
+Derail Valley B99, Unity Mod Manager, Loco Mesh Splitter, Custom Car Loader and
+DV Car Changer. The 0-6-0 Tender also needs the CCL car
+`RearrangedS282_ShortenedTender`; without it the conversion applies and no
+tender is spawned. DV Multiplayer and ZCouplers are optional.
+
+## Earlier history
+
+Everything below describes earlier versions (0.3.x and the 0.4 development
+builds). It is kept for reference and is not current.
+
+---
+
 # Isolated 0.4.5-indev development
 
 Saxon XV HTV sketch using LMS named parts through DVCC, a restored stock cab

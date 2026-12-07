@@ -1,3 +1,37 @@
+# Building Rearranged S060 0.4.0
+
+The version comes from `Info.json`. Paths come from `Build.Config.ps1`, with an
+optional ignored `Build.Local.json` (see "Configuration" below). None of these
+commands installs or launches Derail Valley.
+
+```powershell
+.\Build.Runtime.ps1
+```
+
+```powershell
+.\Test.Multiplayer.ps1
+```
+
+Functional suite:
+
+```powershell
+. .\Build.Config.ps1; $c=Get-S060BuildConfig; & $c.Dotnet build tests\Functional\Functional.csproj -c Release -p:ArticulatedTest=true "-p:GamePath=$($c.GamePath)"; .\tests\Functional\bin\Release\net48\Functional.exe
+```
+
+Native Unity audits (one Unity process per `Meyer/UnityProject` at a time).
+`$package` is a packaged `RearrangedS060` mod folder holding the 0.4.0 `assets`:
+
+```powershell
+.\Test.Runtime.ps1 -SkipBuild -RuntimePath .\build\stage7\RearrangedS060.dll -DocksideBundle "$package\assets\Dockside\ccl_bundle" -ModPath $package
+```
+
+These audits need an existing `Meyer/UnityProject` and `build/qa`, both ignored
+by Git. A new worktree has neither.
+
+The sections below are the workflows of earlier versions, kept for reference.
+
+---
+
 Current: **0.4.5-indev**, adding the DVCC Saxon XV HTV sketch to the preserved 0.4.4/0.3.3 baseline. Follow [XvHtv/HANDOVER.md](XvHtv/HANDOVER.md): `Build.Runtime.ps1`, then `XvHtv/Test.Offline.ps1`. No new model bundle is needed; DVCC processes a per-car template of named LMS native fixtures, retained cab, both extended side tanks and schematic machinery. The offline fixture requires the installed LMS DLL and its existing native S060 OBJ cache; it reads these without regenerating or installing assets. Existing verified bundles are unchanged and must be retained in any later package. This task builds/validates/commits only and does not install or push. The workflows below are retained history.
 
 # Building Rearranged S060
