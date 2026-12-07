@@ -24,6 +24,8 @@ the simulation authority balances in multiplayer.
 
 Coal is shovelled from the tender into the stock firebox; the locomotive's
 bunker store stays at zero, with its coal fill point and indicator hidden.
+The F4 HUD reads that hidden indicator, so while the tender is coupled it
+shows the tender's coal.
 Coal held in the locomotive is discarded on conversion, and reverting to stock
 restores its bunker with an empty store.
 

@@ -1,3 +1,14 @@
+## One branch for the 0.4 release — 7 December 2026
+
+James asked for all 0.4 work to be committed on **`0.4.0-release`**, in
+`development-0.4/v0.4-work`. Build the release from there. The other local
+branches and worktrees are history: everything in them is on the release
+branch. Do not start new 0.4 commits on them.
+
+`codex/polish-04-20261207` was fast-forwarded in at `41ad5bcc`: test and audit
+repairs, 0.4.0 README/BUILDING text, a draft changelog, and the 0-6-0 Tender's
+HUD coal readout (not yet seen in game). Not pushed.
+
 ## Local 0.4.0 update — 6 December 2026
 
 The installed 0.4.0 DLL comes from `a6d461e8` on `0.4.0-release`, SHA-256
