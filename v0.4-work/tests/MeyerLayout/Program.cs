@@ -60,7 +60,7 @@ internal static class Program
                 Check(Math.Abs(S060PipeGeometry.SpanZ(.1f, length) - .1f) < .00001f && Math.Abs(S060PipeGeometry.SpanZ(S060PipeGeometry.PipeLength - .1f, length) - (length - .1f)) < .00001f, "Pipe collars retain their length.");
             }
             var offset = S060PipeGeometry.CylinderOffset(.8f, S060EightLayout.ForwardOffset(.8f));
-            Check(Math.Abs(offset.y + .1424256f) < .00001f && Math.Abs(offset.z - .39648008f) < .00001f, "Full-size cylinder follows the fitted piston-axis translation.");
+            Check(Math.Abs(offset.y + .1424256f) < .00001f && Math.Abs(offset.z) < .00001f, "Full-size cylinder keeps its stock station and lowers with the 0-8-0 piston axis.");
             var upper = new Vector3(.8f, 2.35f, 3.16f); var lower = new Vector3(.8f, 1.56f, 3.16f);
             Check(S060BodyPipes.Bend(upper, offset) == upper && S060BodyPipes.Bend(lower, offset) == lower + offset, "Upper pipe remains on boiler, lower end follows unscaled cylinder.");
             if (args.Length == 1)
