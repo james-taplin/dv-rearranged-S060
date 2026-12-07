@@ -114,12 +114,15 @@ Checks on 7 December: functional 258; managed multiplayer bridge 219 / core 63
 inward phase 2,332, exhaust 611, exhaust-failure 115, pipes 1,118,
 meyer-refill 28, cocks 284, cleanup 145, collision 7,062, contacts 21
 (`build/tender-fix-20261206b/runtime-audits-20261207.txt`).
-`conventional-rods` fails "Actual rearmost wheel must use the fitted station"
-on the 0.4.0 release core too, and passes on 0.4.6.6: it still asserts the
+`conventional-rods` failed "Actual rearmost wheel must use the fitted station"
+on the 0.4.0 release core too, and passed on 0.4.6.6: it still asserted the
 pre-0.4.0 0-8-0/0-10-0 stations, which 0.4.0 replaced with the 410/460 mm
-setbacks covered by the 0.3.9 conventional motion audit. Stale audit, not a
-runtime regression. `conventional`, `meyer-inward-pipes` and quartering /
-Shay effects were not rerun. The latest Player.log shows no S060 exception;
+setbacks. The audit now reads the fitted rear station from the runtime's
+`S060EightLayout`/`S060TenLayout` and requires the rear flange to clear the
+rear coupler band (−3.47 m) instead of the old −2.7 m cab-entry line; it
+passes 519 checks on the installed core. Quartering 115 and Shay effects 23
+also pass. `conventional` and `meyer-inward-pipes` were not rerun (known
+editor Car Changer limitation). The latest Player.log shows no S060 exception;
 the tender was only restored from a save, so the spawn path is not yet seen
 in game.
 

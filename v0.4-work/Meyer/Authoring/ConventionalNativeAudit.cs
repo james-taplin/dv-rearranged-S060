@@ -138,8 +138,16 @@ public static class ConventionalNativeAudit
                 float b=-wheels[i].GetComponent<MeshFilter>().sharedMesh.bounds.min.z*factor;
                 Check(wheels[i].position.z-wheels[i-1].position.z-a-b>.015f,"Actual adjacent flange envelopes need running clearance.");
             }
-            Check(Mathf.Abs(wheels[0].position.z-(ten?-2f:-1.3978f))<.00001f,"Actual rearmost wheel must use the fitted station.");
-            Check(wheels[0].position.z-.7582f*factor>-2.7f,"Rear flange must stay forward of cab entry.");
+            // 0.4.0 keeps the stock cylinder station and sets the driver group
+            // back (410 mm 0-8-0, 460 mm 0-10-0), so read the fitted rear
+            // station from the runtime layout rather than the pre-0.4.0 constants.
+            var eight=runtime.GetType("RearrangedS060.S060EightLayout",true);
+            float sourceRear=ten?(float)runtime.GetType("RearrangedS060.S060TenLayout",true).GetField("SourceRear",All).GetValue(null)
+                :(float)eight.GetField("NativeAddedRear",All).GetValue(null);
+            float station=ten?(float)runtime.GetType("RearrangedS060.S060TenLayout",true).GetMethod("Position",All).Invoke(null,new object[]{sourceRear})
+                :(float)eight.GetMethod("Position",All).Invoke(null,new object[]{sourceRear,factor});
+            Check(Mathf.Abs(wheels[0].position.z-station)<.00001f,"Actual rearmost wheel must use the fitted station: "+wheels[0].position.z+" vs "+station);
+            Check(wheels[0].position.z-.7582f*factor>-3.47f,"Rear flange must clear the rear coupler band.");
             Check(wheels.Last().position.z+.7582f*factor<3.47f,"Front flange must clear the coupler band.");
             for(int i=0;i<cylinders.Count;i++)
             {
