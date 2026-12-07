@@ -10,14 +10,17 @@ import UnityPy
 from UnityPy.helpers.MeshHelper import MeshHandler
 
 EXTENSION = 1.23
-SLICE_REAR = -7.36
-SLICE_FRONT = SLICE_REAR + EXTENSION
+# Stretch a clear deck strip ahead of the stock hatch (Z -6.70..-6.06)
+# and behind the coal load (ends at Z -4.92).
+SLICE_REAR = -5.85
+SLICE_FRONT = -5.25
 TRUCKS = (-1.76, -7.44)
 PITCH = 1.30
 RADIUS = .44
 SHORTENING = 2.01
 SHORT_CUT = (-3.18, -1.17)
 SHORT_RADIUS = .45
+BOGIE_MATERIAL = 398
 
 
 def xyz(value):
@@ -67,6 +70,7 @@ def clip(poly, plane, direction):
 def splice(vertices, sections, shortened):
     # Interpolate all vertex attributes at the cuts to keep the stock UVs.
     new_vertices, new_sections = [], []
+    slope = 1 + EXTENSION / (SLICE_FRONT - SLICE_REAR)
     for triangles in sections:
         indices = []
         for triangle in triangles:
@@ -76,10 +80,15 @@ def splice(vertices, sections, shortened):
                 forward = clip(original, SHORT_CUT[1], 1)
                 pieces = ((forward, 0), (rear, -SHORTENING))
             else:
-                forward = clip(original, SLICE_REAR, 1)
+                forward = clip(original, SLICE_FRONT, 1)
                 rear = clip(original, SLICE_REAR, -1)
-                insert = clip(forward, SLICE_FRONT, -1)
-                pieces = ((forward, 0), (rear, EXTENSION), (insert, EXTENSION))
+                strip = clip(clip(original, SLICE_REAR, 1), SLICE_FRONT, -1)
+                # Clip can return references to original vertices.
+                strip = [v.copy() for v in strip]
+                for v in strip:
+                    v[2] = SLICE_FRONT + (v[2] - SLICE_FRONT) * slope
+                    v[5] /= slope
+                pieces = ((forward, 0), (rear, EXTENSION), (strip, 0))
             for polygon, shift in pieces:
                 for j in range(1, len(polygon)-1):
                     tri = np.array((polygon[0], polygon[j], polygon[j+1]))
@@ -115,6 +124,31 @@ def write_mesh(path, vertices, sections):
         for section in sections:
             stream.write(struct.pack('<i', len(section)))
             stream.write(np.asarray(section, dtype='<i4').tobytes())
+
+
+def bogie_uv(vertices, sections, radius=None):
+    # The custom frames have no source UVs. Project each face into the
+    # stock bogie atlas's painted beam strip. Wheel faces use its large
+    # wheel disc and the rolling surfaces use the stock steel strip.
+    triangles = vertices[np.asarray(sections[0]).reshape(-1, 3)].copy()
+    points = triangles[:, :, :3]
+    normals = np.abs(np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0]))
+    side = (normals[:, 0] >= normals[:, 2])[:, None]
+    horizontal = np.where(side, points[:, :, 2], points[:, :, 0])
+    uv = triangles[:, :, 6:8]
+    if radius is None:
+        top = (normals[:, 1] > np.maximum(normals[:, 0], normals[:, 2]))[:, None]
+        vertical = np.where(top, .5 + points[:, :, 0] * .4, points[:, :, 1])
+        uv[:, :, 0] = .42 + .11 * np.clip(horizontal, -2.5, 2.5)
+        uv[:, :, 1] = .148 + .020 * np.clip(vertical, 0, 1)
+    else:
+        wheel_face = (normals[:, 0] >= np.maximum(normals[:, 1], normals[:, 2]))[:, None]
+        uv[:, :, 0] = np.where(wheel_face, .785 + .123 * points[:, :, 2] / radius,
+                               .48 + .28 * points[:, :, 0])
+        uv[:, :, 1] = np.where(wheel_face, .826 + .123 * points[:, :, 1] / radius,
+                               .642 + .008 * horizontal / radius)
+    result = triangles.reshape(-1, 8)
+    return result, [np.arange(len(result))]
 
 
 def truck_batches(path):
@@ -178,12 +212,22 @@ def main():
     tree = {path: (t, pose) for path, t, pose in parts(root, np.linalg.inv(matrix(root)))}
     meshes, materials = [], {}
 
-    def save(vertices, sections, name, group, lod, ids, color=None):
+    def add_material(pointer):
+        if pointer.m_PathID in materials:
+            return
+        record = dict(id=pointer.m_PathID)
+        for key, tex in pointer.read().m_SavedProperties.m_TexEnvs:
+            if key in ('_MainTex', '_MetallicGlossMap') and tex.m_Texture.m_PathID:
+                texture = tex.m_Texture.read()
+                file = f'{texture.m_Name}.png'
+                texture.image.save(out / file)
+                record['main' if key == '_MainTex' else 'metal'] = file
+        materials[pointer.m_PathID] = record
+
+    def save(vertices, sections, name, group, lod, ids):
         file = f'part-{len(meshes)}.bin'
         write_mesh(out / file, vertices, sections)
-        meshes.append(dict(file=file, name=name, group=group, lod=lod, materials=ids,
-                           red=color[0] if color else 0, green=color[1] if color else 0,
-                           blue=color[2] if color else 0))
+        meshes.append(dict(file=file, name=name, group=group, lod=lod, materials=ids))
 
     for path, (t, pose) in tree.items():
         body = path.startswith('/LocoS282B_Body/LOD')
@@ -204,24 +248,21 @@ def main():
         vertices, sections = native_mesh(mesh, pose, operation, args.shortened)
         renderer = component(t, 'MeshRenderer').read()
         ids = [p.m_PathID for p in renderer.m_Materials]
-        save(vertices, sections, name, 'preview' if buffer or chain else 'body', lod, ids)
+        group = 'buffer' if buffer and args.shortened else 'preview' if buffer or chain else 'body'
+        save(vertices, sections, t.m_GameObject.read().m_Name if group == 'buffer' else name, group, lod, ids)
         for pointer in renderer.m_Materials:
-            if pointer.m_PathID in materials:
-                continue
-            mat = pointer.read()
-            record = dict(id=pointer.m_PathID)
-            for key, tex in mat.m_SavedProperties.m_TexEnvs:
-                if key in ('_MainTex', '_MetallicGlossMap') and tex.m_Texture.m_PathID:
-                    texture = tex.m_Texture.read()
-                    file = f'{texture.m_Name}.png'
-                    texture.image.save(out / file)
-                    record['main' if key == '_MainTex' else 'metal'] = file
-            materials[pointer.m_PathID] = record
+            add_material(pointer)
 
     collision_boxes = []
     for kind in ('collision', 'walkable', 'items', 'camera dampening'):
+        prefix = '/[colliders]/[' + kind + ']/'
         for path, (t, pose) in tree.items():
-            if not path.startswith('/[colliders]/[' + kind + ']/'):
+            if not path.startswith(prefix):
+                continue
+            # Stock B99 uses the player and item meshes. Its retired boxes
+            # must stay retired, and ladder triggers are not solid walkable
+            # surfaces when exported without their native ladder controller.
+            if path[len(prefix):].startswith(('[old]/', 'Ladders/')):
                 continue
             filt = component(t, 'MeshCollider')
             if filt:
@@ -237,21 +278,92 @@ def main():
                 size[2] += extension
                 collision_boxes.append(dict(name=kind, center=center.tolist(), size=size.tolist()))
 
+    stock_bogie = tree['/BogieF/bogie_car/bogie2/bogie2_LOD0'][0]
+    bogie_material, = component(stock_bogie, 'MeshRenderer').read().m_Materials
+    assert bogie_material.m_PathID == BOGIE_MATERIAL and bogie_material.read().m_Name == 'bogie2'
+    add_material(bogie_material)
     if args.shortened:
         vertices, faces = single_axle_hangers()
-        save(vertices, [faces], 'Single axle suspension', 'truck', -1, [], (.14, .15, .16))
+        vertices, sections = bogie_uv(vertices, [faces])
+        save(vertices, sections, 'Single axle suspension', 'truck', -1, [BOGIE_MATERIAL])
     else:
-        for lod, color, vertices, faces in truck_batches(args.trial):
-            save(vertices, [faces], 'Turbine trailing truck frame', 'truck', lod, [], color)
+        for lod, _, vertices, faces in truck_batches(args.trial):
+            vertices, sections = bogie_uv(vertices, [faces])
+            save(vertices, sections, 'Turbine trailing truck frame', 'truck', lod, [BOGIE_MATERIAL])
     radius = SHORT_RADIUS if args.shortened else RADIUS
     for lod, ident in enumerate((5080, 3415)):
         mesh = source.objects[ident].read()
         scale = np.diag((1, radius/.575, radius/.575, 1))
         vertices, sections = native_mesh(mesh, scale, None)
-        save(vertices, sections, mesh.m_Name, 'wheel', lod, [])
+        vertices, sections = bogie_uv(vertices, sections, radius)
+        save(vertices, sections, mesh.m_Name, 'wheel', lod, [BOGIE_MATERIAL])
 
     def anchor(path):
         return tree[path][1][:3, 3].tolist()
+
+    controls = next(o.read() for o in source.objects.values() if o.type.name == 'GameObject'
+                    and o.read().m_Name == 'LocoS282B_ExternalInteractables')
+    control_root = next(p.component.read() for p in controls.m_Component
+                        if p.component.deref().type.name == 'Transform')
+    control_children = {c.read().m_GameObject.read().m_Name: c.read() for c in control_root.m_Children}
+    external = {path: (t, pose) for path, t, pose in parts(control_root, np.linalg.inv(matrix(control_root)))}
+    hatch_path = '/TenderShaft/C_TenderShaft'
+    hatch_transform, hatch_pose = external[hatch_path]
+    water_path = '/Coal&Water/I_TenderWater/tender_water_scaler'
+    _, water_pose = external[water_path]
+    water_origin = water_pose[:3, 3].copy()
+    water_origin[2] -= extension
+
+    def external_mesh(path, name, group, pose, lod=0):
+        transform = external[path][0]
+        mesh = component(transform, 'MeshFilter').read().m_Mesh.read()
+        vertices, sections = native_mesh(mesh, pose, None)
+        materials = component(transform, 'MeshRenderer').read().m_Materials
+        save(vertices, sections, name, group, lod, [p.m_PathID for p in materials])
+        for p in materials:
+            add_material(p)
+
+    for stage in range(1, 6):
+        path = f'/Coal&Water/I_TenderCoal/coal{stage}'
+        pose = external[path][1].copy()
+        if args.shortened:
+            # Contract the native five pile meshes between the unchanged
+            # shovel end and the shortened rear of the bunker.
+            face, rear = -.455, -4.9183
+            ratio = 1 - SHORTENING / (face - rear)
+            fit = np.diag((1, 1, ratio, 1))
+            fit[2, 3] = face * (1 - ratio)
+            pose = fit @ pose
+        external_mesh(path, f'coal{stage}', 'coal', pose, stage)
+
+    # The donor scaler is collapsed at rest. Export the actual water mesh
+    # in scaler space and let the native indicator control its Y scale.
+    water_model = external[water_path + '/tender_water'][0]
+    water_fit = matrix(water_model)
+    if not args.shortened:
+        water_fit[2, 2] *= (2.55 + EXTENSION) / 2.55
+        water_origin[2] += EXTENSION / 2
+    external_mesh(water_path + '/tender_water', 'tender_water', 'water', water_fit)
+    for lod, path in enumerate((hatch_path + '/model', hatch_path + '/model/s282_tender_shaft_LOD1')):
+        external_mesh(path, 'Water hatch LOD' + str(lod), 'hatch', np.linalg.inv(hatch_pose) @ external[path][1], lod)
+
+    def hatch_box(path):
+        transform = external[path][0]
+        box = component(transform, 'BoxCollider').read()
+        return dict(name=path.rsplit('/', 1)[1], position=xyz(transform.m_LocalPosition).tolist(),
+                    rotation=[getattr(transform.m_LocalRotation, axis) for axis in 'xyzw'],
+                    center=xyz(box.m_Center).tolist(), size=xyz(box.m_Size).tolist())
+
+    hatch_position = hatch_pose[:3, 3].copy()
+    hatch_position[2] -= extension
+
+    def control_pose(name):
+        transform = control_children[name]
+        position = xyz(transform.m_LocalPosition)
+        if position[2] < (SHORT_CUT[0] if args.shortened else SLICE_REAR):
+            position[2] -= extension
+        return dict(position=position.tolist(),
+                    rotation=[getattr(transform.m_LocalRotation, axis) for axis in 'xyzw'])
 
     anchors = {p: anchor(p) for p in ('/[coupler front]', '/[coupler rear]', '/[buffers]',
                                      '/LocoS282B_Headlights/RearSide/LightHigh', '/BogieF', '/BogieR')}
@@ -261,7 +373,16 @@ def main():
         rear=anchors['/[coupler rear]'][2]-extension, frontTruck=front_truck, rearTruck=rear_truck,
         radius=radius, pitch=0 if args.shortened else PITCH, meshes=meshes, materials=list(materials.values()),
         lamp=list(np.array(anchors['/LocoS282B_Headlights/RearSide/LightHigh'])-[0,0,extension]),
-        waterTarget=-6.384 + (SHORTENING if args.shortened else 0),
+        handbrake=control_pose('HandbrakeEU3-TenderOverride'),
+        brakeRelease=control_pose('BrakeCylinderRelease'),
+        leftBufferAnchor=xyz(tree['/[buffers]/BuffersAndChainRig/buffer anchor left'][0].m_LocalPosition).tolist(),
+        rightBufferAnchor=xyz(tree['/[buffers]/BuffersAndChainRig/buffer anchor right'][0].m_LocalPosition).tolist(),
+        waterTarget=-6.384 - extension, waterOrigin=water_origin.tolist(),
+        hatchPosition=hatch_position.tolist(),
+        hatchRotation=[getattr(hatch_transform.m_LocalRotation, axis) for axis in 'xyzw'],
+        hatchBoxes=[hatch_box(path) for path in external if path.startswith(hatch_path + '/colliders/')
+                    and component(external[path][0], 'BoxCollider')],
+        hatchBlocker=hatch_box(hatch_path + '/WaterRefillBlocker'),
         collisionBoxes=collision_boxes,
     ), indent=2))
     print(anchors)
