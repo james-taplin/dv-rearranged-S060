@@ -242,7 +242,14 @@ namespace RearrangedS060
         private void FitColliders(MeshFilter shell, MeshFilter cab, Transform windows)
         {
             var colliderRoot = car.transform.Find("[colliders]");
-            foreach (var collider in colliderRoot.GetComponentsInChildren<MeshCollider>(true))
+            // TrainCarColliders moves these three groups onto the car interior
+            // when the car is set up, so a live car no longer has them under
+            // [colliders].
+            var groups = new[] { "[walkable]", "[items]", "[camera dampening]" }
+                .Select(name => colliderRoot.Find(name) ?? (car.interior != null ? car.interior.Find(name) : null))
+                .Where(root => root != null).ToArray();
+            foreach (var collider in new[] { colliderRoot }.Concat(groups)
+                .SelectMany(root => root.GetComponentsInChildren<MeshCollider>(true)).Distinct().ToArray())
             {
                 var source = collider.sharedMesh;
                 if (source == null) continue;
@@ -280,19 +287,18 @@ namespace RearrangedS060
             // rear ladders and doorway pillars, including ladder climbing
             // triggers. Deck-level boxes stay; roof slabs (above Y 3.4) end at
             // the old -3.47 cut, everything else above the deck at -3.24.
-            foreach (var group in new[] { "[walkable]", "[items]", "[camera dampening]" })
+            foreach (var root in groups)
             {
-                var root = colliderRoot.Find(group);
-                if (root == null) continue;
                 foreach (var c in root.GetComponentsInChildren<Collider>(true))
                 {
                     if (c is MeshCollider) continue;
-                    var b = CarBounds(c);
+                    // The group's parent is in car space, before or after the move.
+                    var b = CarBounds(c, root.parent);
                     if (b.max.y <= 1.64f) continue;
                     float limit = b.min.y < 3.4f ? RearOpening : -3.47f;
                     if (b.min.z >= limit) continue;
                     var box = c as BoxCollider;
-                    var frame = car.transform.worldToLocalMatrix * c.transform.localToWorldMatrix;
+                    var frame = root.parent.worldToLocalMatrix * c.transform.localToWorldMatrix;
                     var forward = frame.MultiplyVector(Vector3.forward);
                     float scale = forward.magnitude;
                     if (!c.isTrigger && box != null && b.center.z >= limit && Mathf.Abs(forward.z) > .99f * scale)
@@ -328,7 +334,7 @@ namespace RearrangedS060
             }
         }
 
-        private Bounds CarBounds(Collider c)
+        private static Bounds CarBounds(Collider c, Transform space)
         {
             Vector3 center, half;
             switch (c)
@@ -338,9 +344,9 @@ namespace RearrangedS060
                 case CapsuleCollider capsule:
                     center = capsule.center; half = Vector3.one * capsule.radius;
                     half[capsule.direction] = Mathf.Max(capsule.radius, capsule.height * .5f); break;
-                default: return new Bounds(car.transform.InverseTransformPoint(c.bounds.center), Vector3.zero);
+                default: return new Bounds(space.InverseTransformPoint(c.bounds.center), Vector3.zero);
             }
-            var frame = car.transform.worldToLocalMatrix * c.transform.localToWorldMatrix;
+            var frame = space.worldToLocalMatrix * c.transform.localToWorldMatrix;
             var bounds = new Bounds(frame.MultiplyPoint3x4(center), Vector3.zero);
             for (int i = 0; i < 8; i++)
                 bounds.Encapsulate(frame.MultiplyPoint3x4(center + Vector3.Scale(half,

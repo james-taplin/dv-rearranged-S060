@@ -65,7 +65,12 @@ Walkable, item and camera primitives above the deck that reach behind
 Z −3.24 m (or −3.47 m for roof slabs above Y 3.4 m) are disabled, or
 shortened if mostly forward. This includes ladder climbing triggers and the
 full-width walkable box behind the cab (Y 0.79–2.06 m), which the earlier
-"above Y 1.2 m" rule missed. Against the extracted native collider set:
+"above Y 1.2 m" rule missed.
+
+Until 7 December these removals did not run on a live car: the game moves the
+`[walkable]`, `[items]` and `[camera dampening]` groups onto the car interior,
+and the code looked only under `[colliders]`. It now follows them there. This
+covers the rear ladders and the body, window and camera mesh colliders. Against the extracted native collider set:
 82 disabled, 17 shortened, none left in the walkway from the deck to the
 tender.
 
