@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DV.HUD;
 using DV.PitStops;
 using DV.Simulation.Cars;
 using HarmonyLib;
@@ -16,7 +17,8 @@ namespace RearrangedS060
     // shortened tender is coupled, a balance pipe moves water between its
     // container and the side tanks through their native refill/consume ports
     // until both are at the same fill level, so filling either fills both.
-    // Coal comes only from the tender: the bunker store stays at zero.
+    // Coal comes only from the tender: the bunker store stays at zero, and the
+    // S060's coal-storage indicator (read by the F4 HUD) shows the tender's coal.
     internal sealed class S060TenderFuel : IDisposable
     {
         private const string ShortTenderLivery = "RearrangedS282_ShortenedTender";
@@ -30,6 +32,9 @@ namespace RearrangedS060
         private Coupler rear;
         private ResourceContainer water;
         private ResourceContainer tenderWater;
+        private ResourceContainer tenderCoal;
+        private Indicator coalGauge;
+        private float coalGaugeMax;
         private S060TenderWaterLink link;
         private bool applied;
 
@@ -79,12 +84,43 @@ namespace RearrangedS060
 
         private void Connect(Coupler other)
         {
-            ResourceContainer source = null;
-            if (other != null && other.isFrontCoupler && other.train?.carLivery?.id == ShortTenderLivery &&
-                S060MultiplayerSync.IsSimulationAuthority)
-                source = other.train.SimController?.simFlow?.OrderedSimComps.OfType<ResourceContainer>()
-                    .SingleOrDefault(c => c.id == "water");
-            tenderWater = source;
+            ResourceContainer Store(string id) =>
+                other != null && other.isFrontCoupler && other.train?.carLivery?.id == ShortTenderLivery
+                    ? other.train.SimController?.simFlow?.OrderedSimComps.OfType<ResourceContainer>()
+                        .SingleOrDefault(c => c.id == id)
+                    : null;
+            tenderWater = S060MultiplayerSync.IsSimulationAuthority ? Store("water") : null;
+            // Display only, so multiplayer clients read it too.
+            tenderCoal = Store("coal");
+        }
+
+        // The S060's storage indicators are on its streamed external
+        // interactables, not the cab interior, so look the indicator up on
+        // whichever instance is loaded. The native reader only rewrites it
+        // when the empty bunker port changes.
+        internal void ShowCoal()
+        {
+            var fittings = car != null ? car.loadedExternalInteractables : null;
+            var reader = fittings != null ? fittings.GetComponent<LocoIndicatorReader>() : null;
+            var gauge = reader != null ? reader.tenderCoalLevel : null;
+            if (gauge != coalGauge)
+            {
+                RestoreCoalGauge();
+                coalGauge = gauge;
+                if (gauge != null) coalGaugeMax = gauge.maxValue;
+            }
+            if (gauge == null) return;
+            float max = tenderCoal != null ? tenderCoal.capacity : coalGaugeMax;
+            float amount = tenderCoal != null ? tenderCoal.amountReadOut.Value : 0f;
+            if (gauge.maxValue == max && gauge.Value == amount) return;
+            gauge.maxValue = max;
+            gauge.Value = amount;
+        }
+
+        private void RestoreCoalGauge()
+        {
+            if (coalGauge != null) { coalGauge.maxValue = coalGaugeMax; coalGauge.Value = 0f; }
+            coalGauge = null;
         }
 
         // Balance pipe: up to FlowRate litres per second, toward equal fill
@@ -127,6 +163,7 @@ namespace RearrangedS060
             }
             if (link != null) { link.Fuel = null; UnityEngine.Object.Destroy(link); link = null; }
             rear = null;
+            RestoreCoalGauge();
             foreach (var (store, capacity, amount, refill, consume) in stores)
             {
                 store.refillExtIn.ValueUpdatedInternally -= refill;
@@ -140,11 +177,12 @@ namespace RearrangedS060
         }
     }
 
-    // Drives the balance pipe from the frame loop; the fuel owner removes it.
+    // Drives the balance pipe and coal readout; the fuel owner removes it.
     internal sealed class S060TenderWaterLink : UnityEngine.MonoBehaviour
     {
         internal S060TenderFuel Fuel;
         private void FixedUpdate() => Fuel?.Balance(UnityEngine.Time.fixedDeltaTime);
+        private void Update() => Fuel?.ShowCoal();
     }
 }
 #endif
