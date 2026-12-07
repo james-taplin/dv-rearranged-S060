@@ -100,6 +100,20 @@ static class Program
         Fail(() => S060Conversion.Restore(car));
         Check(S060Conversion.Current(car).CleanupPending, "Post-geometry oil selection failure retains a retryable owner"); Clean(car);
 
+        var tender = new S060Selection(S060Arrangement.Tender, 1);
+        car = Car(); Faults.TenderRearBlocked = true;
+        Fail(() => S060Conversion.SwitchTo(car, tender));
+        Check(S060Conversion.Current(car) == null && Faults.ApplyCalls == 0 && Faults.TenderAttaches == 0, "Coupled rear refuses the tender before any mutation");
+        car = Car(); S060Conversion.SwitchTo(car, tender);
+        Check(S060Conversion.Current(car).Selection.Equals(tender) && Faults.TenderCommits == 1 && Faults.TenderAttaches == 1, "Tender conversion commits once, then attaches its tender");
+        S060Conversion.Restore(car);
+        Check(Faults.TenderDetaches == 1 && S060Conversion.Current(car) == null, "Leaving the tender arrangement detaches the tender");
+        car = Car(); Faults.TenderAttachFailures = 1; S060Conversion.SwitchTo(car, tender);
+        Check(S060Conversion.Current(car)?.Selection.Equals(tender) == true, "A failed tender spawn keeps the applied arrangement"); Clean(car);
+        car = Car(); S060Conversion.SwitchTo(car, tender, restoring: true);
+        Check(Faults.TenderAttaches == 0, "A saved tender locomotive does not spawn a second tender"); Clean(car);
+        Check(Faults.TenderDetaches == 0, "Pool release leaves the coupled tender alone");
+
         car = Car(); Faults.ApplyFailures = Faults.UndoFailures = 1;
         Fail(() => S060Conversion.Convert<S060FourCoupled>(car, 1));
         S060Conversion.ForgetDestroyed(car); S060Conversion.ForgetDestroyed(car);
@@ -112,11 +126,14 @@ static class Program
 static class Faults
 {
     internal static int ApplyFailures, UndoFailures, PreflightFailures, RodDisposeFailures, ScaleRestoreFailures, CupReleaseFailures, CupRefreshFailures, OilSelectFailures, FailUndoAfter;
+    internal static bool TenderRearBlocked;
+    internal static int TenderAttachFailures, TenderAttaches, TenderDetaches, TenderCommits;
     internal static int ApplyCalls, UndoCalls, ScaleRestores, AudioRefreshes, RodDisposals, MeshReleases;
     internal static readonly HashSet<TrainCar> Resources = new();
     internal static void Reset()
     { ApplyFailures = UndoFailures = PreflightFailures = RodDisposeFailures = ScaleRestoreFailures = CupReleaseFailures = CupRefreshFailures = OilSelectFailures = FailUndoAfter = 0;
-      ApplyCalls = UndoCalls = ScaleRestores = AudioRefreshes = RodDisposals = MeshReleases = 0; }
+      ApplyCalls = UndoCalls = ScaleRestores = AudioRefreshes = RodDisposals = MeshReleases = 0;
+      TenderRearBlocked = false; TenderAttachFailures = TenderAttaches = TenderDetaches = TenderCommits = 0; }
     internal static void Throw(ref int remaining, string message) { if (remaining > 0) { remaining--; throw new Exception(message); } }
 }
 
@@ -234,6 +251,14 @@ namespace RearrangedS060
         internal void Restore() {}
     }
     internal static class S060DryopeAssets { internal static void Resolve() {} }
+    // Spawning, coupling and fuel belong to the game; only the registry's calls are checked.
+    internal class S060TenderConversion : ProbeConversion
+    {
+        internal static void RequireRearFree(TrainCar car) { if (Faults.TenderRearBlocked) throw new Exception("injected coupled rear"); }
+        internal static void AttachTender(TrainCar car) { Faults.TenderAttaches++; Faults.Throw(ref Faults.TenderAttachFailures, "injected tender spawn"); }
+        internal static void DetachTender(TrainCar car) => Faults.TenderDetaches++;
+        internal void Commit() => Faults.TenderCommits++;
+    }
     internal class S060XvHtv : ProbeConversion {}
     internal class S060Fairlie : ProbeConversion {}
     internal class S060Dryope : ProbeConversion {}
