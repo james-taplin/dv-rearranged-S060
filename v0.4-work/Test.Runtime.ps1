@@ -1,4 +1,4 @@
-param([switch]$SkipBuild, [string[]]$Only = @(), [string]$RuntimePath = '', [string]$DocksideBundle = '')
+param([switch]$SkipBuild, [string[]]$Only = @(), [string]$RuntimePath = '', [string]$DocksideBundle = '', [string]$ModPath = '')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Build.Config.ps1')
 $config = Get-S060BuildConfig
@@ -7,9 +7,11 @@ $runtime = if ($RuntimePath) { (Resolve-Path -LiteralPath $RuntimePath).Path } e
 $runtimeHash = (Get-FileHash $runtime).Hash
 $env:S060_AUDIT_MANAGED = Join-Path $config.GamePath 'DerailValley_Data\Managed'
 $env:S060_AUDIT_MODS = Join-Path $config.GamePath 'Mods'
+# Audits that build the Car Changer bodywork load assets\MeyerBodywork from a packaged mod folder.
+$env:S060_CC_AUDIT_MOD_PATH = if ($ModPath) { (Resolve-Path -LiteralPath $ModPath).Path } else { Join-Path $config.GamePath 'Mods\RearrangedS060' }
 $output = Join-Path $PSScriptRoot ("build\radio-$($config.Version)\runtime-audits-" + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 $project = Join-Path $PSScriptRoot 'Meyer\UnityProject'
-foreach ($source in @('FourCoupledBrakeNativeAudit.cs','MeyerLightsAudit.cs','S060SwitchNativeAudit.cs','MeyerSmoothSteamAudit.cs','MeyerRearUnderframeAudit.cs','MeyerRunningGearAudit.cs','NativeCouplingPreview.cs','DocksideSleeveNativeAudit.cs','ExhaustNativeAudit.cs','ExhaustFailureNativeAudit.cs','PipeRuntimeAudit.cs','MeyerRefillNativeAudit.cs','MeyerRearCouplingNativeAudit.cs','CockNativeAudit.cs','CleanupNativeAudit.cs','TransactionsNativeAudit.cs','MeyerCollisionAudit.cs','ConventionalNativeAudit.cs','SteamNativePreview.cs','SteamMeshContact.cs','MeyerInwardBodyAudit.cs','MeyerInwardPhaseAudit.cs','InwardPipeRuntimeAudit.cs')) {
+foreach ($source in @('FourCoupledBrakeNativeAudit.cs','MeyerLightsAudit.cs','S060SwitchNativeAudit.cs','MeyerSmoothSteamAudit.cs','MeyerRearUnderframeAudit.cs','MeyerRunningGearAudit.cs','NativeCouplingPreview.cs','DocksideSleeveNativeAudit.cs','ExhaustNativeAudit.cs','ExhaustFailureNativeAudit.cs','PipeRuntimeAudit.cs','MeyerRefillNativeAudit.cs','MeyerRearCouplingNativeAudit.cs','CockNativeAudit.cs','CleanupNativeAudit.cs','TransactionsNativeAudit.cs','MeyerCollisionAudit.cs','ConventionalNativeAudit.cs','SteamNativePreview.cs','SteamMeshContact.cs','MeyerInwardBodyAudit.cs','MeyerInwardPhaseAudit.cs','InwardPipeRuntimeAudit.cs','CarChangerBodyworkNativeAudit.cs')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Meyer\Authoring\$source") -Destination (Join-Path $project 'Assets\Editor') -Force
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS060\S060MeyerCollision.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
