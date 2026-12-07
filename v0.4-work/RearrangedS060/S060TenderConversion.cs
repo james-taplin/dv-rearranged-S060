@@ -128,7 +128,13 @@ namespace RearrangedS060
             // Z -3.25. The door lintels above Y 3.28 and the roof stay.
             Box(-2f, 2f, 1.625f, 3.28f, -3.56f, -3.24f),
             Box(-1f, 1f, 3.28f, 3.74f, -3.56f, -3.24f),
-            Box(-1.21f, 1.21f, 3.28f, 3.6f, -3.56f, -3.24f)
+            Box(-1.21f, 1.21f, 3.28f, 3.6f, -3.56f, -3.24f),
+            // The stubs of the rear door pillars below the deck and their
+            // cut-off handrails. The floor planks above Y 1.598 stay.
+            Box(-2f, -1.19f, 1.28f, 1.598f, -3.48f, -3.37f),
+            Box(1.19f, 2f, 1.28f, 1.598f, -3.48f, -3.37f),
+            Box(-2f, -1.295f, 1.28f, 1.63f, -3.48f, -3.37f),
+            Box(1.295f, 2f, 1.28f, 1.63f, -3.48f, -3.37f)
         };
 
         private static readonly Bounds[] RearGlassCut =
@@ -181,6 +187,8 @@ namespace RearrangedS060
 
             FitColliders(lod, cab, windows);
             AddDrawgear(filters.First(f => f.GetComponent<Renderer>()?.sharedMaterial != null)
+                .GetComponent<Renderer>().sharedMaterial);
+            AddRearFloor(filters.First(f => f.GetComponent<Renderer>()?.sharedMaterial != null)
                 .GetComponent<Renderer>().sharedMaterial);
             car.InteriorLoaded += LoadInterior;
             car.InteriorAboutToBeUnloaded += UnloadInterior;
@@ -453,6 +461,80 @@ namespace RearrangedS060
             drawgearObject.transform.SetParent(car.transform, false);
             drawgearObject.AddComponent<MeshFilter>().sharedMesh = drawgear;
             drawgearObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        // The opened cab left a see-through step behind the deck (James,
+        // 2026-12-07): a thick chassis slab with a dropped rear lip closes the
+        // floor back to the frame end, and a plate in the cab floor's paint
+        // closes the riser between the slab and the deck.
+        private void AddRearFloor(Material chassis)
+        {
+            var deck = car.carLivery.interiorPrefab?.transform.Find("Static/s060_cab")?
+                .GetComponent<Renderer>()?.sharedMaterial;
+            if (deck == null) throw new InvalidOperationException("Native S060 cab floor material is unavailable.");
+            const float half = 1.30f, top = 1.30f, under = 1.06f, rear = -3.795f, front = -3.40f;
+
+            // UVs stay inside the native frame-side strip of the body atlas.
+            var slab = new S060MeyerBodywork.Builder
+            {
+                Map = (p, n) => new Vector2(
+                    .792f + .014f * Mathf.Clamp01(Mathf.Abs(n.y) > .5f ? (p.z - rear) / .4f : (p.y - .85f) / .45f),
+                    .676f + .115f * Mathf.Clamp01(Mathf.Abs(n.x) > .5f ? (p.z - rear) / 2.6f : (p.x + half) / 2.6f))
+            };
+            slab.Box(new Vector3(-half, under, rear), new Vector3(half, top, front));
+            slab.Box(new Vector3(-half, .85f, rear), new Vector3(half, under, rear + .075f));
+            AddPart("[S060 tender rear floor]", slab, chassis);
+
+            // The patch of the cab atlas that the native floor planks use.
+            var riser = new S060MeyerBodywork.Builder
+            {
+                Map = (p, n) => new Vector2(.729f + .004f * (p.x + half) / (2 * half),
+                    .280f + .006f * Mathf.Clamp01((p.y - top) / .303f))
+            };
+            var lo = new Vector3(-half, top, -3.455f);
+            var hi = new Vector3(half, 1.603f, -3.425f);
+            riser.Box(lo, hi);
+            AddPart("[S060 tender floor riser]", riser, deck);
+
+            foreach (string name in new[] { "[walkable]", "[items]" })
+            {
+                var group = car.transform.Find("[colliders]/" + name) ??
+                    (car.interior != null ? car.interior.Find(name) : null);
+                var native = group?.GetComponentInChildren<Collider>(true);
+                if (native == null) continue;
+                var go = new GameObject("[S060 tender rear floor collision]") { layer = native.gameObject.layer };
+                go.transform.SetParent(group, false);
+                go.transform.SetPositionAndRotation(car.transform.position, car.transform.rotation);
+                foreach (var b in new[] {
+                    Box(-half, half, under, top, rear, front), Box(lo.x, hi.x, lo.y, hi.y, lo.z, hi.z) })
+                {
+                    var box = go.AddComponent<BoxCollider>();
+                    box.center = b.center;
+                    box.size = b.size;
+                    box.sharedMaterial = native.sharedMaterial;
+                }
+                fixedParts.Then(() => { if (go != null) go.SetActive(false); Destroy(go); });
+            }
+        }
+
+        private void AddPart(string name, S060MeyerBodywork.Builder shape, Material material)
+        {
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(shape.V);
+            mesh.SetUVs(0, shape.UV);
+            mesh.SetTriangles(shape.T, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            var part = new GameObject(name);
+            part.transform.SetParent(car.transform, false);
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
+            fixedParts.Then(() =>
+            {
+                if (part != null) part.SetActive(false);
+                Destroy(part);
+                Destroy(mesh);
+            });
         }
 
         private void LoadInterior(GameObject value)

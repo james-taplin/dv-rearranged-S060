@@ -105,3 +105,10 @@ and a stray air hose.
 The Release runtime compiled with zero warnings and errors. The articulated functional suite passed 243 checks, including the tender arrangement's save round-trip and compatibility with saved wheel damage. Offline rays from the installed B99 geometry confirmed clearance at 35 sampled points per shell for exterior LOD0, LOD1, LOD2 and the readable cab. The sampled roof and deck surfaces and the rear pillar and grab-handle region were retained.
 
 James owns in-game testing. The first checks are rear access and collision, coupling and braking on curves, siphoning water through the injector, shovelling coal, and save/reload with the tender coupled.
+
+## Rear floor closure (7 December 2026)
+
+The below-deck stubs of the rear door pillars and their cut handrails are cut
+away. A chassis-painted slab (top 1.30 m, rear lip to 0.85 m) and a riser in
+the cab floor paint close the see-through step behind the deck, with walkable
+and item colliders. Checked by offline renders; appearance in game is for James.
