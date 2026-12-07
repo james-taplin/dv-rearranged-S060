@@ -12,9 +12,20 @@ B99's baked player and item collision meshes are CPU-unreadable. The conversion 
 
 ## Fuel
 
-The locomotive has zero water and coal storage and no local fill targets or shovel pickup. With the front of the canonical **S282 Shortened Tender** coupled to the S060's rear, the native boiler reads and draws directly from that tender's water container. Uncoupling leaves the injector without a water source. Coal is shovelled from the tender into the locomotive's stock firebox.
+The locomotive keeps its native side tanks, water hatches, fill points and
+level indicators (restored 7 December 2026 at James's request); the boiler
+draws from them as on stock. While the front of the canonical **S282
+Shortened Tender** is coupled to the S060's rear, a balance pipe
+(`S060TenderWaterLink`, fixed update) moves up to 150 L/s between the tender's
+water container and the side tanks, through their native refill/consume ports,
+toward equal fill levels. Filling either the tender or the side tanks
+therefore fills both. Uncoupled, the S060 runs on its side tanks alone. Only
+the simulation authority balances in multiplayer.
 
-Changing to or from the arrangement requires a free rear coupling and disconnected rear hose. Fuel held in the locomotive is discarded on conversion. Reverting to stock restores its tanks and fill points with empty stores.
+Coal is shovelled from the tender into the stock firebox; the locomotive's
+bunker store stays at zero, with its coal fill point and indicator hidden.
+Coal held in the locomotive is discarded on conversion, and reverting to stock
+restores its bunker with an empty store.
 
 ## Tender spawning, coupling and handbrake (6 December 2026)
 

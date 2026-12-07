@@ -477,9 +477,9 @@ namespace RearrangedS060
             if (value == null) return;
             // The cab doors and their collider/walkable boxes go with the
             // rear doorway pillars.
-            foreach (string path in new[] { "Interactables/Doors", "Interactables/Coal", "Interactables/WaterHatchL",
-                "Interactables/WaterHatchR", "Indicators/I_CoalStorage", "Indicators/I_WaterStorageL",
-                "Indicators/I_WaterStorageR" })
+            // The side-tank water hatches, fill points and level indicators
+            // stay: the tanks are linked to the tender (S060TenderFuel).
+            foreach (string path in new[] { "Interactables/Doors", "Interactables/Coal", "Indicators/I_CoalStorage" })
                 exteriorParts.Hide(value.transform.Find(path));
         }
 

@@ -7,11 +7,16 @@ using DV.Simulation.Cars;
 using HarmonyLib;
 using LocoSim.Implementations;
 using LocoSim.Resources;
+using UnityEngine;
 
 namespace RearrangedS060
 {
-    // B99's S060 boiler uses writable/read-only port references for feedwater.
-    // Point the same references at the coupled tender's native container.
+    // The S060 keeps its native side tanks, hatches and fill points (James,
+    // 2026-12-07); the boiler draws from them as on stock. While the
+    // shortened tender is coupled, a balance pipe moves water between its
+    // container and the side tanks through their native refill/consume ports
+    // until both are at the same fill level, so filling either fills both.
+    // Coal comes only from the tender: the bunker store stays at zero.
     internal sealed class S060TenderFuel : IDisposable
     {
         private const string ShortTenderLivery = "RearrangedS282_ShortenedTender";
@@ -24,7 +29,8 @@ namespace RearrangedS060
             new List<(ResourceContainer, float, float, Action<float>, Action<float>)>();
         private Coupler rear;
         private ResourceContainer water;
-        private PortReference boilerWater, boilerConsume;
+        private ResourceContainer tenderWater;
+        private S060TenderWaterLink link;
         private bool applied;
 
         internal S060TenderFuel(TrainCar car) { this.car = car; }
@@ -35,15 +41,10 @@ namespace RearrangedS060
             var components = controller.simFlow.OrderedSimComps;
             water = components.OfType<ResourceContainer>().Single(c => c.id == "water");
             var coal = components.OfType<ResourceContainer>().Single(c => c.id == "coal");
-            var references = components.Single(c => c.id == "boiler").GetAllPortReferences();
-            boilerWater = references.Single(p => p.id == "boiler.WATER");
-            boilerConsume = references.Single(p => p.id == "boiler.WATER_CONSUMPTION");
-            if (boilerWater.port != water.amountReadOut || boilerConsume.port != water.consumeExtIn)
-                throw new InvalidOperationException("Native S060 boiler water connections do not match the tender conversion.");
 
             // The stock container divides by capacity in its refill and consume
             // handlers. Zero-capacity stores must swallow these writes instead.
-            foreach (var store in new[] { water, coal })
+            foreach (var store in new[] { coal })
             {
                 Action<float> refill = value => { if (value != 0f) store.refillExtIn.Value = 0f; };
                 Action<float> consume = value => { if (value != 0f) store.consumeExtIn.Value = 0f; };
@@ -58,6 +59,8 @@ namespace RearrangedS060
             rear = car.rearCoupler;
             rear.Coupled += OnCoupled;
             rear.Uncoupled += OnUncoupled;
+            link = car.gameObject.AddComponent<S060TenderWaterLink>();
+            link.Fuel = this;
             Connect(rear.coupledTo);
         }
 
@@ -81,8 +84,26 @@ namespace RearrangedS060
                 S060MultiplayerSync.IsSimulationAuthority)
                 source = other.train.SimController?.simFlow?.OrderedSimComps.OfType<ResourceContainer>()
                     .SingleOrDefault(c => c.id == "water");
-            boilerWater.port = (source ?? water).amountReadOut;
-            boilerConsume.port = (source ?? water).consumeExtIn;
+            tenderWater = source;
+        }
+
+        // Balance pipe: up to FlowRate litres per second, toward equal fill
+        // levels. Uses the containers' own refill/consume ports, so their
+        // clamping, readouts and saves stay native.
+        internal const float FlowRate = 150f;
+
+        internal void Balance(float dt)
+        {
+            var tender = tenderWater;
+            if (tender == null || water == null || dt <= 0f || water.capacity <= 0f || tender.capacity <= 0f) return;
+            if (!S060MultiplayerSync.IsSimulationAuthority) return;
+            float loco = water.amountReadOut.Value, store = tender.amountReadOut.Value;
+            float level = (loco + store) / (water.capacity + tender.capacity);
+            float move = Mathf.Clamp(level * water.capacity - loco, -FlowRate * dt, FlowRate * dt);
+            move = Mathf.Clamp(move, -loco, store);
+            if (Mathf.Abs(move) < .01f) return;
+            if (move > 0f) { tender.consumeExtIn.Value = move; water.refillExtIn.Value = move; }
+            else { water.consumeExtIn.Value = -move; tender.refillExtIn.Value = -move; }
         }
 
         private void RefreshServicing()
@@ -104,6 +125,7 @@ namespace RearrangedS060
                 rear.Uncoupled -= OnUncoupled;
                 Connect(null);
             }
+            if (link != null) { link.Fuel = null; UnityEngine.Object.Destroy(link); link = null; }
             rear = null;
             foreach (var (store, capacity, amount, refill, consume) in stores)
             {
@@ -118,5 +140,11 @@ namespace RearrangedS060
         }
     }
 
+    // Drives the balance pipe from the frame loop; the fuel owner removes it.
+    internal sealed class S060TenderWaterLink : UnityEngine.MonoBehaviour
+    {
+        internal S060TenderFuel Fuel;
+        private void FixedUpdate() => Fuel?.Balance(UnityEngine.Time.fixedDeltaTime);
+    }
 }
 #endif
