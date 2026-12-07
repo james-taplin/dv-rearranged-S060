@@ -112,3 +112,12 @@ The below-deck stubs of the rear door pillars and their cut handrails are cut
 away. A chassis-painted slab (top 1.30 m, rear lip to 0.85 m) and a riser in
 the cab floor paint close the see-through step behind the deck, with walkable
 and item colliders. Checked by offline renders; appearance in game is for James.
+
+## Buffer heads and drawbar height (7 December 2026)
+
+- The rear buffer heads still showed in game: `TrainBufferController` moves
+  them under its own anchors, outside `Buffer_RL`/`Buffer_RR`. The watcher now
+  takes the heads from the rear controller.
+- The drawbar assembly is raised 0.12 m (now 0.67–0.89 m), so the pin head
+  reaches the tender underside at 0.915 m, measured on the ShortenedTender
+  bundle. This replaces the heights given above.

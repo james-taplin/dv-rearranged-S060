@@ -179,9 +179,14 @@ namespace RearrangedS060
             // the S060's rear. The game builds the hose ropes lazily, and the
             // bogie presenter copies renderers, so a watcher keeps them off.
             rearGear = car.gameObject.AddComponent<S060TenderRearGear>();
+            // TrainBufferController moves each head from Buffer_R? under its
+            // own anchor on Awake, so hide the heads through the controller.
+            var rearHeads = car.GetComponentsInChildren<TrainBufferController>(true)
+                .Where(b => car.transform.InverseTransformPoint(b.transform.position).z < 0)
+                .SelectMany(b => new[] { b.bufferModelLeft, b.bufferModelRight });
             rearGear.Roots = bufferRoot.Cast<Transform>().Where(t => t.name == "Buffer_RL" ||
                 t.name == "Buffer_RR" || t.name == "HookPlate_R")
-                .Concat(new[] { rearVisual.chain, rearVisual.hoses }).Where(t => t != null).ToArray();
+                .Concat(new[] { rearVisual.chain, rearVisual.hoses }).Concat(rearHeads).Where(t => t != null).ToArray();
             rearGear.Refresh();
             ShiftRearCoupling(rearVisual);
 
@@ -435,15 +440,15 @@ namespace RearrangedS060
 
         private void AddDrawgear(Material material)
         {
-            // Low drawbar (James, 2026-12-07): carried below the frame end and
-            // forward under the tender's front plate, whose lowest centre edge
-            // is 0.915 m above the rail. The pin sits on the advanced coupling
-            // datum; the native joint and hidden hoses carry the connection.
+            // Low drawbar (James, 2026-12-07): forward under the tender's front
+            // plate, with the pin head touching its lowest centre edge, 0.915 m
+            // above the rail. The pin sits on the advanced coupling datum; the
+            // native joint and hidden hoses carry the connection.
             float pinZ = car.RearCouplerAnchor.localPosition.z - .30f;
-            const float pinY = .66f;
+            const float pinY = .78f;
             var gear = new S060MeyerBodywork.Builder { Paint = new Vector2(.6868f, .8948f) };
-            gear.Box(new Vector3(-.26f, .55f, pinZ + .20f), new Vector3(.26f, .77f, -3.55f));
-            gear.Box(new Vector3(-.20f, .77f, -3.80f), new Vector3(.20f, .93f, -3.55f));
+            gear.Box(new Vector3(-.26f, pinY - .11f, pinZ + .20f), new Vector3(.26f, pinY + .11f, -3.55f));
+            gear.Box(new Vector3(-.20f, pinY + .11f, -3.80f), new Vector3(.20f, pinY + .27f, -3.55f));
             foreach (float y in new[] { pinY - .075f, pinY + .040f })
             {
                 gear.EyeY(pinZ, .125f, .05f, y, y + .035f);
