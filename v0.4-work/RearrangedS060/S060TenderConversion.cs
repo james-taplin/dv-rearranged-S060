@@ -111,7 +111,14 @@ namespace RearrangedS060
             Box(-2f, 2f, 1.22f, 4.4f, -5f, -3.47f),
             Box(-1.21f, 1.21f, 1.625f, 3.52f, -3.48f, -3.32f),
             Box(-.98f, .98f, 3.52f, 3.795f, -3.48f, -3.32f),
-            Box(-2f, 2f, -.5f, 1.39f, -5f, -3.795f)
+            Box(-2f, 2f, -.5f, 1.39f, -5f, -3.795f),
+            // Open the whole rear bay up to the doorframe tops (James,
+            // 2026-12-07): the rear doorway pillars and the cab-back ladder,
+            // shelf lip and roof-corner gussets, whose front faces reach
+            // Z -3.25. The door lintels above Y 3.28 and the roof stay.
+            Box(-2f, 2f, 1.625f, 3.28f, -3.56f, -3.24f),
+            Box(-1f, 1f, 3.28f, 3.74f, -3.56f, -3.24f),
+            Box(-1.21f, 1.21f, 3.28f, 3.6f, -3.56f, -3.24f)
         };
 
         private static readonly Bounds[] RearGlassCut =
@@ -119,6 +126,7 @@ namespace RearrangedS060
             Box(-2f, 2f, -.5f, 4.4f, -5f, -3.38f)
         };
 
+        private const float RearOpening = -3.24f;
         private readonly TrainCar car;
         private readonly Edits fixedParts = new Edits(), cabParts = new Edits(), exteriorParts = new Edits();
         private Mesh drawgear;
@@ -203,28 +211,32 @@ namespace RearrangedS060
                 if (copy != null) fixedParts.Replace(collider, copy);
             }
 
-            // Walkable and item primitives that formed the back wall, bunker
-            // and rear shelves. Deck-level boxes (below the cut) stay.
+            // Walkable, item and camera primitives of the back wall, bunker,
+            // rear ladders and doorway pillars, including ladder climbing
+            // triggers. Deck-level boxes stay; roof slabs (above Y 3.4) end at
+            // the old -3.47 cut, everything else above the deck at -3.24.
             foreach (var group in new[] { "[walkable]", "[items]", "[camera dampening]" })
             {
                 var root = colliderRoot.Find(group);
                 if (root == null) continue;
                 foreach (var c in root.GetComponentsInChildren<Collider>(true))
                 {
-                    if (c is MeshCollider || c.isTrigger) continue;
+                    if (c is MeshCollider) continue;
                     var b = CarBounds(c);
-                    if (b.min.y < 1.2f || b.min.z >= -3.47f) continue;
+                    if (b.max.y <= 1.64f) continue;
+                    float limit = b.min.y < 3.4f ? RearOpening : -3.47f;
+                    if (b.min.z >= limit) continue;
                     var box = c as BoxCollider;
                     var frame = car.transform.worldToLocalMatrix * c.transform.localToWorldMatrix;
                     var forward = frame.MultiplyVector(Vector3.forward);
                     float scale = forward.magnitude;
-                    if (box != null && b.max.z > -3.47f && Mathf.Abs(forward.z) > .99f * scale)
+                    if (!c.isTrigger && box != null && b.center.z >= limit && Mathf.Abs(forward.z) > .99f * scale)
                     {
-                        float local = (b.max.z - (-3.47f)) / Mathf.Abs(forward.z);
+                        float local = (b.max.z - limit) / Mathf.Abs(forward.z);
                         float shift = (box.size.z - local) * .5f * Mathf.Sign(forward.z);
                         fixedParts.Shorten(box, box.center + Vector3.forward * shift, new Vector3(box.size.x, box.size.y, local));
                     }
-                    else if (b.center.z < -3.47f) fixedParts.Disable(c);
+                    else fixedParts.Disable(c);
                 }
             }
 
@@ -396,7 +408,9 @@ namespace RearrangedS060
             UnloadExterior(exterior);
             exterior = value;
             if (value == null) return;
-            foreach (string path in new[] { "Interactables/Coal", "Interactables/WaterHatchL",
+            // The cab doors and their collider/walkable boxes go with the
+            // rear doorway pillars.
+            foreach (string path in new[] { "Interactables/Doors", "Interactables/Coal", "Interactables/WaterHatchL",
                 "Interactables/WaterHatchR", "Indicators/I_CoalStorage", "Indicators/I_WaterStorageL",
                 "Indicators/I_WaterStorageR" })
                 exteriorParts.Hide(value.transform.Find(path));

@@ -37,6 +37,25 @@ combining it with the cab, so the back wall no longer blocks the rear opening.
 Walkable, item and camera-dampening primitives above the deck behind
 Z −3.47 m are disabled or shortened to that plane.
 
+## Open rear bay (7 December 2026)
+
+James's second test still found an invisible wall at the cab rear, floating
+cab-back fittings (roof-hatch ladder, shelf lip, roof-corner gussets) and
+wanted the rear doorway pillars and doors gone. The cut now also removes
+everything between Z −3.56 and −3.24 m above the deck up to the doorframe
+tops at Y 3.28 m (pillars, grab handles, ladder, shelf lip), and below the
+roof up to Y 3.74 m (|X| ≤ 1.0 m) / 3.6 m (|X| ≤ 1.21 m) for the gussets.
+The door lintels and roof stay. The cab doors (`Interactables/Doors`, with
+their collider and walkable boxes) are hidden.
+
+Walkable, item and camera primitives above the deck that reach behind
+Z −3.24 m (or −3.47 m for roof slabs above Y 3.4 m) are disabled, or
+shortened if mostly forward. This includes ladder climbing triggers and the
+full-width walkable box behind the cab (Y 0.79–2.06 m), which the earlier
+"above Y 1.2 m" rule missed. Against the extracted native collider set:
+82 disabled, 17 shortened, none left in the walkway from the deck to the
+tender.
+
 ## Verification
 
 The Release runtime compiled with zero warnings and errors. The articulated functional suite passed 243 checks, including the tender arrangement's save round-trip and compatibility with saved wheel damage. Offline rays from the installed B99 geometry confirmed clearance at 35 sampled points per shell for exterior LOD0, LOD1, LOD2 and the readable cab. The sampled roof and deck surfaces and the rear pillar and grab-handle region were retained.
