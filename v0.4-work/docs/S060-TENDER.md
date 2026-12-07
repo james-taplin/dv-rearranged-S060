@@ -72,10 +72,15 @@ and a stray air hose.
 - The drawbar is lowered to 0.55–0.77 m above the rail and runs from below
   the frame end to a pin 0.30 m under the tender front, whose lowest centre
   edge is 0.915 m.
-- The S060's rear hose, cock and MU visuals are hidden (the logical air
-  connection remains). While the shortened tender is coupled, its front-rig
-  renderers within 0.9 m of its front and below 1.35 m (buffer heads, hose
-  rig, cock, MU socket) are hidden, and restored when it is uncoupled.
+- The leftover buffer heads and air hose were the S060's own rear gear,
+  not the tender's (its front coupler is removed by CCL and has none). The
+  one-off `forceRenderingOff` hide did not hold: Dad's Toolbox's bogie
+  presenter copies renderers and its copies follow `Renderer.enabled`, and
+  the game instantiates hose ropes later under the reparented hose rig. A
+  small `S060TenderRearGear` watcher now disables every renderer under
+  `Buffer_RL`, `Buffer_RR`, `HookPlate_R`, the rear chain and the rear hose
+  rig every 0.25 s, and restores them with the arrangement. The logical air
+  connection remains.
 
 ## Verification
 

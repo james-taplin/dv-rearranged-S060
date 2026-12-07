@@ -166,17 +166,17 @@ namespace RearrangedS060
             var brokenWindows = body.Find("broken_windows");
             if (brokenWindows != null) fixedParts.Hide(brokenWindows.GetComponent<Renderer>());
             var bufferRoot = car.transform.Find("[buffers]");
-            foreach (var child in bufferRoot.Cast<Transform>().Where(t => t.name == "Buffer_RL" ||
-                t.name == "Buffer_RR" || t.name == "HookPlate_R"))
-                foreach (var r in child.GetComponentsInChildren<Renderer>(true)) fixedParts.Hide(r);
             var rearVisual = car.rearCoupler.visualCoupler;
-            var rearChain = rearVisual?.chain;
-            if (rearChain == null) throw new InvalidOperationException("Native S060 rear chain is unavailable.");
-            foreach (var r in rearChain.GetComponentsInChildren<Renderer>(true)) fixedParts.Hide(r);
-            // A locomotive and its tender share a drawbar and hidden hoses:
-            // no air hose, cock or MU socket is shown between them.
-            if (rearVisual.hoses != null)
-                foreach (var r in rearVisual.hoses.GetComponentsInChildren<Renderer>(true)) fixedParts.Hide(r);
+            if (rearVisual?.chain == null) throw new InvalidOperationException("Native S060 rear chain is unavailable.");
+            // A locomotive and its tender share a drawbar: no buffer heads,
+            // hook plate, screw coupling, air hose, cock or MU socket shows at
+            // the S060's rear. The game builds the hose ropes lazily, and the
+            // bogie presenter copies renderers, so a watcher keeps them off.
+            rearGear = car.gameObject.AddComponent<S060TenderRearGear>();
+            rearGear.Roots = bufferRoot.Cast<Transform>().Where(t => t.name == "Buffer_RL" ||
+                t.name == "Buffer_RR" || t.name == "HookPlate_R")
+                .Concat(new[] { rearVisual.chain, rearVisual.hoses }).Where(t => t != null).ToArray();
+            rearGear.Refresh();
             ShiftRearCoupling(rearVisual);
 
             FitColliders(lod, cab, windows);
@@ -196,8 +196,7 @@ namespace RearrangedS060
         // rigs forward together, as the conventional bunker stretch does in
         // the other direction, so the tender face sits about 1 cm behind it.
         internal const float CouplingAdvance = .68f;
-        private Coupler rear;
-        private readonly Edits tenderFront = new Edits();
+        private S060TenderRearGear rearGear;
 
         private void ShiftRearCoupling(VisualCouplerInit visual)
         {
@@ -238,31 +237,6 @@ namespace RearrangedS060
             if (car.logicCar != null) S060LogicLength.Set(car.logicCar, car._interCouplerDistance);
             if (Application.isPlaying) car.UpdateMassRatioWhenBogiesInitialized();
 
-            rear = car.rearCoupler;
-            rear.Coupled += OnRearCoupled;
-            rear.Uncoupled += OnRearUncoupled;
-            if (rear.coupledTo != null) HideTenderFront(rear.coupledTo);
-        }
-
-        private void OnRearCoupled(object sender, CoupleEventArgs args) => HideTenderFront(args.otherCoupler);
-        private void OnRearUncoupled(object sender, UncoupleEventArgs args) => tenderFront.Restore();
-
-        // The shortened tender's hidden front coupler still carries its rig's
-        // buffer heads, hose, cock and MU socket. Hide them while it is the
-        // S060's tender; any front fitting is within 0.9 m of its front and
-        // below the deck, clear of the body, cab and wheelsets.
-        private void HideTenderFront(Coupler other)
-        {
-            tenderFront.Restore();
-            var tender = other?.train;
-            if (tender == null || !other.isFrontCoupler || tender.carLivery?.id != S060TenderConversion.ShortTenderLivery) return;
-            foreach (var r in tender.GetComponentsInChildren<Renderer>(true))
-            {
-                if (r is ParticleSystemRenderer) continue;
-                var c = tender.transform.InverseTransformPoint(r.bounds.center);
-                var size = r.bounds.size;
-                if (c.z > -.9f && c.y < 1.35f && Mathf.Abs(c.x) < 1.2f && size.magnitude < 1.5f) tenderFront.Hide(r);
-            }
         }
 
         private void FitColliders(MeshFilter shell, MeshFilter cab, Transform windows)
@@ -527,8 +501,7 @@ namespace RearrangedS060
             }
             UnloadInterior(interior);
             UnloadExterior(exterior);
-            if (rear != null) { rear.Coupled -= OnRearCoupled; rear.Uncoupled -= OnRearUncoupled; }
-            tenderFront.Restore();
+            if (rearGear != null) { rearGear.Dispose(); rearGear = null; }
             fixedParts.Restore();
             if (drawgearObject != null) drawgearObject.SetActive(false);
             Destroy(drawgearObject);
@@ -621,6 +594,46 @@ namespace RearrangedS060
                 for (int i = restore.Count - 1; i >= 0; i--) restore[i]();
                 restore.Clear();
             }
+        }
+    }
+
+    // Keeps the S060's rear coupling gear invisible while it runs with a
+    // tender, including hose ropes the game instantiates later. Uses
+    // Renderer.enabled, which Dad's Toolbox presentation copies follow.
+    internal sealed class S060TenderRearGear : MonoBehaviour, IDisposable
+    {
+        internal Transform[] Roots = Array.Empty<Transform>();
+        private readonly Dictionary<Renderer, (bool enabled, bool forced)> hidden = new Dictionary<Renderer, (bool, bool)>();
+        private float next;
+
+        internal void Refresh()
+        {
+            foreach (var root in Roots)
+            {
+                if (root == null) continue;
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!hidden.ContainsKey(r)) hidden.Add(r, (r.enabled, r.forceRenderingOff));
+                    if (r.enabled) r.enabled = false;
+                    if (!r.forceRenderingOff) r.forceRenderingOff = true;
+                }
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (Time.unscaledTime < next) return;
+            next = Time.unscaledTime + .25f;
+            Refresh();
+        }
+
+        public void Dispose()
+        {
+            foreach (var pair in hidden)
+                if (pair.Key != null) { pair.Key.enabled = pair.Value.enabled; pair.Key.forceRenderingOff = pair.Value.forced; }
+            hidden.Clear();
+            Roots = Array.Empty<Transform>();
+            if (this != null) { if (Application.isPlaying) Destroy(this); else DestroyImmediate(this); }
         }
     }
 }
