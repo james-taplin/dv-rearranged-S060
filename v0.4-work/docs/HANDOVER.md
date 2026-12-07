@@ -84,6 +84,45 @@ injector water draw and coal shovelling from the installed shortened tender.
 ZCouplers 2.4.2 was used in the offline fixture. The live installation was
 updated for Rearranged S060 only.
 
+## S060 tender fixes and status check — 6–7 December 2026
+
+Branch `0.4.0-release`. All earlier side branches (`codex/bunker-062-20261127`,
+`codex/fairlie-fix-20261117`, `codex/xvhtv-fix-20261117`,
+`codex/consolidated-04-checkpoint-20261115`) are contained; the two
+`codex/s282-short-tender-ccl` commits were cherry-picked as `ba5a1649` and
+`a6d461e8`.
+
+- `6bee9399`: the radio's "argument out of range: arrangement" came from
+  `S060OilingTopology` having no Tender case (now 3 driven axles). The Tender
+  enum value 11 also collided with the short-wheelbase multiplayer wire ID 11;
+  the Tender now travels as wire ID 12.
+- `c4af1c0d`: applying the arrangement spawns and couples the shortened
+  tender; the locomotive carries the native `SteamTenderAutoCoupleMechanism`
+  while converted (the CCL tender's front coupler is hidden); reverting
+  uncouples and deletes it when nothing is coupled behind; trimmed LOD2 in the
+  player/item collision and disabled rear walkable/item primitives; the S060
+  handbrake is removed in favour of the tender handbrake.
+- `86eec97c`: tender CCL sources refreshed to S282 `9ef7b7bd` (installed pack 1.0.5).
+- `bb4be263`: multiplayer wire-ID test updated for ID 12.
+
+Installed core `C2DA7878…` (from `c4af1c0d`); receipts in
+`build/tender-fix-20261206` and `build/tender-fix-20261206b`.
+
+Checks on 7 December: functional 258; managed multiplayer bridge 219 / core 63
+/ ports 32; native audits on the installed core: conversion-native 61,
+040-brakes 22, dockside-sleeves 4,634, meyer-rear-coupling 280, inward body 119,
+inward phase 2,332, exhaust 611, exhaust-failure 115, pipes 1,118,
+meyer-refill 28, cocks 284, cleanup 145, collision 7,062, contacts 21
+(`build/tender-fix-20261206b/runtime-audits-20261207.txt`).
+`conventional-rods` fails "Actual rearmost wheel must use the fitted station"
+on the 0.4.0 release core too, and passes on 0.4.6.6: it still asserts the
+pre-0.4.0 0-8-0/0-10-0 stations, which 0.4.0 replaced with the 410/460 mm
+setbacks covered by the 0.3.9 conventional motion audit. Stale audit, not a
+runtime regression. `conventional`, `meyer-inward-pipes` and quartering /
+Shay effects were not rerun. The latest Player.log shows no S060 exception;
+the tender was only restored from a save, so the spawn path is not yet seen
+in game.
+
 ## 0.4.0 release integration — 2 December 2026
 
 Release source is on `0.4.0-release`, based on `65b4be9c` (0.4.6.6-indev).
