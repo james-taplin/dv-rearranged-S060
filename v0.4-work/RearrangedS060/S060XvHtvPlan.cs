@@ -8,8 +8,8 @@ namespace RearrangedS060
     // reduced, and the rear engine moved back under the cab and bunker.
     internal static class S060XvHtvPlan
     {
-        internal const float Radius=.630f, Crank=.2835f, Pitch=1.500f;
-        internal const float RearCentre=-2.000f, FrontCentre=3.950f, CylinderCentre=(RearCentre+FrontCentre)/2;
+        internal const float Radius=.567f, Crank=.25515f, Pitch=1.500f;
+        internal const float RearCentre=-2.240f, FrontCentre=4.160f, CylinderCentre=(RearCentre+FrontCentre)/2;
         internal const float RodLength=1.930f, GuideHalf=.400f, RodX=1.200f, CouplingX=1.080f;
         internal const float CabFront=-1.313f, BoilerY=2.406f, BoilerDiameter=1.450f;
         // Native jacket datum throughout: lower the forward barrel to the cab.

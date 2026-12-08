@@ -79,7 +79,7 @@ public static class XvHtvRepairAudit
             check(Mathf.Abs(frame.max.z-stretcher.GetComponent<MeshFilter>().sharedMesh.bounds.min.z)<.0005f,"Main frames run forward to the stretcher");
         }
         // Clears the front end wheels at full flange radius and the native beam.
-        check(stretcher.GetComponent<MeshFilter>().sharedMesh.bounds.min.z>3.95f+1.50f+.76f,"Stretcher clears the front end wheel flange");
+        check(stretcher.GetComponent<MeshFilter>().sharedMesh.bounds.min.z>4.16f+1.50f+.70f,"Stretcher clears the front end wheel flange");
         // The brake-compressor valve (moved with the front shift) stays in front
         // of the stretched left tank's front face, reachable by hand as on stock.
         var tank=root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f=>f.name=="s060_tank_l");check(tank!=null,"Stretched native left tank is present");
@@ -199,7 +199,7 @@ public static class XvHtvRepairAudit
             ("compressor-valve-front",new Vector3(-.6f,2.4f,5.6f),new Vector3(-.4f,.3f,6f),1.6f),
         };
         foreach(int group in new[]{0,1})for(int axle=0;axle<3;axle++)
-        {float z=(group==0?-2.00f:3.95f)+(axle-1)*1.50f;views.Add(("wheel-L-g"+group+"a"+axle,new Vector3(-1.2f,.75f,z),new Vector3(-4,.6f,1.0f),.85f));views.Add(("wheel-R-g"+group+"a"+axle,new Vector3(1.2f,.75f,z),new Vector3(4,.6f,1.0f),.85f));}
+        {float z=(group==0?-2.24f:4.16f)+(axle-1)*1.50f;views.Add(("wheel-L-g"+group+"a"+axle,new Vector3(-1.2f,.75f,z),new Vector3(-4,.6f,1.0f),.85f));views.Add(("wheel-R-g"+group+"a"+axle,new Vector3(1.2f,.75f,z),new Vector3(4,.6f,1.0f),.85f));}
         Shoot(preview,output,views.Select(v=>(tag+"-"+v.Item1,v.Item2,v.Item3,v.Item4)));
         var report=Coplanar(preview.transform,t=>!PathOf(t,preview.transform).Contains("/Moving/")&&!t.name.StartsWith("Native control root"),.008f);
         File.WriteAllLines(Path.Combine(output,"repair-coplanar-preview.txt"),report);ZFight(report,check,"with retained native cab/interior");

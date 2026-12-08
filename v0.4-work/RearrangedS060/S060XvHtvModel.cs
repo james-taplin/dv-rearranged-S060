@@ -50,13 +50,13 @@ namespace RearrangedS060
             // Front frame stretcher behind the buffer beam closes the open
             // chassis seen beneath the smokebox; the frames run forward to it.
             float stretcher=S060XvHtvPlan.AxleZ(1,2)+.80f;
-            Box(fixedBody,"Front frame stretcher",new Vector3(-.86f,.52f,stretcher),new Vector3(.86f,S060XvHtvPipes.PlateUnderside-.002f,stretcher+.035f));
+            Box(fixedBody,"Front frame stretcher",new Vector3(-.86f,.50f,stretcher),new Vector3(.86f,S060XvHtvPipes.PlateUnderside-.002f,stretcher+.035f));
             foreach(int side in new[]{-1,1})
             {
                 // Under the cab the retained native body (cut at y 1.21) continues
                 // the frame; stop below it there so no faces coincide.
-                Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.56f,S060XvHtvPlan.CabFront+.07f),new Vector3(side*.56f+.014f,1.34f,stretcher));
-                Box(fixedBody,"Main plate frame under cab "+side,new Vector3(side*.56f-.014f,.56f,S060XvHtvPlan.AxleZ(0,0)-.35f),new Vector3(side*.56f+.014f,1.20f,S060XvHtvPlan.CabFront+.07f));
+                Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.50f,S060XvHtvPlan.CabFront+.07f),new Vector3(side*.56f+.014f,1.34f,stretcher));
+                Box(fixedBody,"Main plate frame under cab "+side,new Vector3(side*.56f-.014f,.50f,S060XvHtvPlan.AxleZ(0,0)-.35f),new Vector3(side*.56f+.014f,1.20f,S060XvHtvPlan.CabFront+.07f));
             }
             // Frame plates close the open chassis behind both buffer beams: a
             // square infill at the front, a rising web under the bunker.

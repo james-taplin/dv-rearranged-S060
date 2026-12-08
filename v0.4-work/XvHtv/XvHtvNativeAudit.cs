@@ -177,7 +177,7 @@ public static class XvHtvNativeAudit
                     Check(fixedDrive.localToWorldMatrix==driveHome,"End drive shaft bearings stay fixed while hollow wheelset steers");
                     bool hollowClear=true;
                     foreach(float x in new[]{-.70f,.70f})for(int angle=0;angle<32;angle++)
-                    {float a=angle*Mathf.PI/16;var p=frame.Find("Moving/Axle "+outer).InverseTransformPoint(fixedDrive.TransformPoint(new Vector3(x,.09891f*.63f/.70662403f*Mathf.Cos(a),.09891f*.63f/.70662403f*Mathf.Sin(a))));if(new Vector2(p.y,p.z).magnitude>=.13f)hollowClear=false;}
+                    {float a=angle*Mathf.PI/16;var p=frame.Find("Moving/Axle "+outer).InverseTransformPoint(fixedDrive.TransformPoint(new Vector3(x,.09891f*.567f/.70662403f*Mathf.Cos(a),.09891f*.567f/.70662403f*Mathf.Sin(a))));if(new Vector2(p.y,p.z).magnitude>=.13f)hollowClear=false;}
                     Check(hollowClear,"Native inner shaft clears the hollow bore throughout bounded steering and sideplay");
                     for(int a=0;a<3;a++)
                     {
@@ -191,12 +191,12 @@ public static class XvHtvNativeAudit
                         {
                             // The middle journal carries two rod planes: its
                             // main-rod marker is at 1.20 m, coupling at 1.08 m.
-                            Vector3 Pin(int a)=>(a==outer?fixedDrive.Find("Crank "+side):moving.Find("Axle "+a+"/Wheel "+side)).TransformPoint(new Vector3(side*1.08f,0,.2835f));
+                            Vector3 Pin(int a)=>(a==outer?fixedDrive.Find("Crank "+side):moving.Find("Axle "+a+"/Wheel "+side)).TransformPoint(new Vector3(side*1.08f,0,.25515f));
                             var coupling=moving.Find("Coupling rod "+side+" "+link+"/Native coupling rod");
                             Check((coupling.TransformPoint(Vector3.back*.5f)-Pin(link)).sqrMagnitude<.00000001f&&(coupling.TransformPoint(Vector3.forward*.5f)-Pin(link+1)).sqrMagnitude<.00000001f,"Coupling rod eyes follow fixed outer crank pins, independently of wheelset steering");
                         }
                         Check(Mathf.Abs(rod.localScale.z-1.93f)<.00001f,"Main rod retains its actual fixed pin length");
-                        Check(Mathf.Abs(cross.localPosition.y-.63f)<.00001f,"Native-stroke crosshead remains on cylinder axis");
+                        Check(Mathf.Abs(cross.localPosition.y-.567f)<.00001f,"Native-stroke crosshead remains on cylinder axis");
                         var casting=cross.Find("Native crosshead").GetComponent<MeshFilter>();var cb=casting.sharedMesh.bounds;
                         float castingMin=frame.InverseTransformPoint(casting.transform.TransformPoint(cb.min)).z,castingMax=frame.InverseTransformPoint(casting.transform.TransformPoint(cb.max)).z;
                         var guides=frame.Find("Fixed").GetComponentsInChildren<MeshFilter>().Where(f=>f.name=="Crosshead guide "+side).ToArray();
@@ -210,20 +210,20 @@ public static class XvHtvNativeAudit
                 }
                 Call(motion,"ApplyPose",0f,new Vector2[3]);float p0=frame.Find("Moving/Crosshead 1").localPosition.z;
                 Call(motion,"ApplyPose",.5f,new Vector2[3]);float p1=frame.Find("Moving/Crosshead 1").localPosition.z;
-                Check(Mathf.Abs(Mathf.Abs(p1-p0)-.567f)<.00001f,"Actual animated piston stroke is 567 mm");
+                Check(Mathf.Abs(Mathf.Abs(p1-p0)-.5103f)<.00001f,"Actual animated piston stroke is 510 mm");
                 var tyre=frame.Find("Moving/Axle 1/Wheel 1/Native S060 driver").GetComponent<MeshFilter>().sharedMesh;
                 Call(motion,"ApplyPose",.25f,new Vector2[3]);
-                var pin=frame.InverseTransformPoint(frame.Find("Moving/Axle 1/Wheel 1").TransformPoint(new Vector3(1.08f,0,.2835f)));
-                Check(Mathf.Abs(pin.y-(.63f-.2835f))<.00001f,"Positive native crank RPM rotates the front pin downward for forward rolling");
+                var pin=frame.InverseTransformPoint(frame.Find("Moving/Axle 1/Wheel 1").TransformPoint(new Vector3(1.08f,0,.25515f)));
+                Check(Mathf.Abs(pin.y-(.567f-.25515f))<.00001f,"Positive native crank RPM rotates the front pin downward for forward rolling");
                 float tread=tyre.vertices.Where(v=>v.x>.7375f&&v.x<.8025f).Max(v=>new Vector2(v.y,v.z).magnitude);
-                Check(Mathf.Abs(tread-.630f)<.0001f,"Native tread retains 1.260 m rolling diameter; flange is separately larger");
+                Check(Mathf.Abs(tread-.567f)<.0001f,"Native tread retains 1.134 m rolling diameter; flange is separately larger");
                 var journal=tyre.vertices.Where(v=>v.x>1.31f&&v.x<1.315f&&v.z>.17f).ToArray();
                 Check(journal.Length>8,"Native long crank journal survives mesh fitting");
-                Check(Mathf.Abs((journal.Min(v=>v.z)+journal.Max(v=>v.z))/2-.2835f)<.0001f&&Mathf.Abs((journal.Min(v=>v.y)+journal.Max(v=>v.y))/2)<.0001f,"Actual native journal geometry has 283.5 mm throw");
+                Check(Mathf.Abs((journal.Min(v=>v.z)+journal.Max(v=>v.z))/2-.25515f)<.0001f&&Mathf.Abs((journal.Min(v=>v.y)+journal.Max(v=>v.y))/2)<.0001f,"Actual native journal geometry has 283.5 mm throw");
                 var arm=frame.Find("Moving/Axle 1/Wheel 1/Native return pin");Check(arm!=null,"Native return crank supplies the eccentric-rod attachment");
                 Check(frame.Find("Moving").GetComponentsInChildren<Transform>(true).Count(t=>t.name.StartsWith("Big end oil seat "))==6,"Six moving big-end oiling seats per engine, with no fixed shelves");
             }
-            Check(Mathf.Abs(frames[1].Find("Moving/Axle 2").localPosition.z-frames[0].Find("Moving/Axle 0").localPosition.z-8.95f)<.0001f,"Actual outer-axle span is 8.950 m");
+            Check(Mathf.Abs(frames[1].Find("Moving/Axle 2").localPosition.z-frames[0].Find("Moving/Axle 0").localPosition.z-9.40f)<.0001f,"Actual outer-axle span is 9.400 m");
             foreach(var r in paintedRenderers)Check(r.sharedMaterial==normal,"Actual DVCC material marker applies native body paint");
             source.sharedMaterial=repaint;Call(appearance,"Refresh");Check(paintedRenderers.All(r=>r.sharedMaterial==repaint),"DVCC repaint refresh updates painted sketch");
             XvHtvFinishAudit.Brakes(root,body,Check);
@@ -373,7 +373,7 @@ public static class XvHtvNativeAudit
                     Check((int)motion.GetType().GetProperty("Updates",All).GetValue(motion)==1&&(int)motion.GetType().GetProperty("SampledAxles",All).GetValue(motion)==2,"Native LateUpdate samples both movable axles even while crank phase is unavailable");
                     for(int axle=0;axle<3;axle++)
                     {
-                        float z=(group==0?-2.00f:3.95f)+(axle-1)*1.50f;var args=new object[]{carrier,frame,z,null};
+                        float z=(group==0?-2.24f:4.16f)+(axle-1)*1.50f;var args=new object[]{carrier,frame,z,null};
                         Check((bool)sampler.GetType().GetMethod("Sample",All).Invoke(sampler,args),"Native point-set axle sample succeeds: "+label);var raw=(Vector2)args[3];var expected=Curve(z);
                         Check(Mathf.Abs(raw.x-expected.x)<.0015f&&Mathf.Abs(Mathf.DeltaAngle(raw.y,expected.y))<.003f,"Axle sample matches independent analytic rail position and tangent: "+label);
                         var displayed=frame.Find("Moving/Axle "+axle);bool outer=group==0&&axle==0||group==1&&axle==2;float play=axle==1?0:outer?.037f:.026f;
@@ -401,7 +401,7 @@ public static class XvHtvNativeAudit
             var frame=template.Find(name);var meshes=frame.GetComponentsInChildren<MeshFilter>(true);var wheels=meshes.Where(f=>f.name=="Native S060 driver").ToArray();
             // Exact fitted native geometry over a complete wheel revolution.
             // Steering is yaw-only, so it cannot increase this vertical sweep.
-            float radius=wheels.Max(f=>f.sharedMesh.vertices.Max(p=>new Vector2(p.y,p.z).magnitude));float top=.63f+radius;
+            float radius=wheels.Max(f=>f.sharedMesh.vertices.Max(p=>new Vector2(p.y,p.z).magnitude));float top=.567f+radius;
             foreach(var spring in meshes.Where(f=>f.name.StartsWith("Leaf spring ")))
                 Check(spring.sharedMesh.bounds.min.y>top+.015f&&spring.sharedMesh.bounds.max.y<1.60f,"Spring block clears the complete native flange sweep and stays below the deck");
             foreach(var stay in meshes.Where(f=>f.name=="Oil shelf stay"))
