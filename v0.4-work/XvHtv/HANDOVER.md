@@ -930,3 +930,5 @@ cylinders fill the wider space at 0.87 m. Frame bottom 0.50.
 
 2026-12-08: tank and bunker panel crops filled beyond the native sloped and
 chamfered cuts; the bunker bottom strip uses the tiled side material.
+
+2026-12-08: the two rear frame webs became one solid tapered buffer support.
