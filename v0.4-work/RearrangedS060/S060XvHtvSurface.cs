@@ -15,10 +15,11 @@ namespace RearrangedS060
             return b.min.y>1.78f&&b.max.y<1.93f&&b.min.z> -1.24f&&b.max.z<-.94f ||
                 b.min.y>2.38f&&b.max.y<2.53f&&b.min.z>-.91f&&b.max.z<-.61f;
         }
-        internal static bool SideSkin(Vector3 a,Vector3 b,Vector3 c)
+        internal static bool SideSkin(Vector3 a,Vector3 b,Vector3 c,bool bunker=false)
         {
             var cross=Vector3.Cross(b-a,c-a);var centre=(a+b+c)/3;
-            return cross.magnitude>.10f&&Mathf.Abs(cross.normalized.x)>.98f&&Mathf.Abs(centre.x)>1.27f&&cross.x*centre.x>0;
+            // The bunker's narrow bottom strip belongs to the tiled side too.
+            return cross.magnitude>(bunker?.03f:.10f)&&Mathf.Abs(cross.normalized.x)>.98f&&Mathf.Abs(centre.x)>1.27f&&cross.x*centre.x>0;
         }
     }
 }

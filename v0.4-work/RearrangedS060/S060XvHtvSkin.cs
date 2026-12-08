@@ -97,6 +97,7 @@ namespace RearrangedS060
                         var rect=PanelRect(panel.Key);int width=Mathf.Max(2,Mathf.RoundToInt(rect.width*texture.width)),height=Mathf.Max(2,Mathf.RoundToInt(rect.height*texture.height));
                         var crop=new Color32[width*height];
                         for(int y=0;y<height;y++)for(int x=0;x<width;x++)crop[y*width+x]=Sample(clean,texture.width,texture.height,rect.xMin+(x+.5f)*rect.width/width,rect.yMin+(y+.5f)*rect.height/height);
+                        Trim(panel.Key,crop,width,height);
                         var copy=Texture(texture.name+" [Saxon tiled "+panel.Key+"]",width,height,crop,linear,texture);copy.wrapModeU=TextureWrapMode.Clamp;copy.wrapModeV=TextureWrapMode.Repeat;
                         f.textures.Add(copy);panel.Value.SetTexture(property,copy);panel.Value.SetTextureScale(property,Vector2.one);panel.Value.SetTextureOffset(property,Vector2.zero);
                     }
@@ -153,6 +154,22 @@ namespace RearrangedS060
                     var replacement=Sample(source,width,height,(x+.5f)/width+donor.x,(y+.5f)/height+donor.y);
                     result[y*width+x]=Color32.Lerp(source[y*width+x],replacement,blend);
                 }
+            }
+        }
+        // The native side faces are cut away (sloping tank top, chamfered
+        // bunker rear), so their crops hold unrelated atlas beyond the cut.
+        // Tiling and lengthening put that on show; fill it from the same panel.
+        internal static void Trim(string name,Color32[] crop,int width,int height)
+        {
+            var original=(Color32[])crop.Clone();bool bunker=name=="s060_bunker",left=name=="s060_tank_r";
+            for(int y=0;y<height;y++)for(int x=0;x<width;x++)
+            {
+                float a=(x+.5f)/width,b=(y+.5f)/height,along=1-b,up=left?a:1-a,depth;
+                float du=0,dv=0;
+                if(bunker){depth=.33f*Mathf.Clamp01((.73f-up)/.244f)-along;dv=-.40f;}
+                else{depth=along<.36f?-1:up-(.95f-.36f*Mathf.Clamp01((along-.40f)/.60f));du=left?-.55f:.55f;}
+                if(depth<=0)continue;
+                crop[y*width+x]=Color32.Lerp(original[y*width+x],Sample(original,width,height,a+du,b+dv),Mathf.Clamp01(depth/.01f));
             }
         }
         private static Color32 Sample(Color32[] p,int w,int h,float u,float v)

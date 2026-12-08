@@ -119,7 +119,7 @@ namespace RearrangedS060
                     if(keep!=null&&!keep(local[input[i]],local[input[i+1]],local[input[i+2]]))continue;
                     if(islandKeep!=null&&!islandKeep(bounds[islands[input[i]]]))continue;
                     if((tank||bunker)&&S060XvHtvSurface.Step(bounds[islands[input[i]]],bunker))continue;
-                    bool skin=(tank||bunker)&&S060XvHtvSurface.SideSkin(local[input[i]],local[input[i+(matrix.determinant<0?2:1)]],local[input[i+(matrix.determinant<0?1:2)]]);
+                    bool skin=(tank||bunker)&&S060XvHtvSurface.SideSkin(local[input[i]],local[input[i+(matrix.determinant<0?2:1)]],local[input[i+(matrix.determinant<0?1:2)]],bunker);
                     for(int k=0;k<3;k++)
                     {
                     int j=input[i+(matrix.determinant<0?(k==0?0:3-k):k)];(skin?panel:output).Add(positions.Count);
