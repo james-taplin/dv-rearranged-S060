@@ -918,3 +918,6 @@ James: the first sketch was too long. This replaces the dimensions above.
 - Boiler, stores, mass and engine calibration figures are unchanged. The
   simulated stroke stays 630 mm, so the smaller wheels raise tractive force and
   steam use per metre by about 11%.
+
+2026-12-08: frame plates close the chassis behind both buffer beams; bunker
+rear fittings follow the rear sheet and the upper tail lamp has packing.

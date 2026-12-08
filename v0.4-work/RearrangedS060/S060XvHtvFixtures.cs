@@ -127,7 +127,7 @@ namespace RearrangedS060
                     // Reuse the existing welded-island classifier. Filler caps,
                     // plates and short fittings translate at their mapped centre.
                     var box=tank||bunker?bounds[islands[j]]:default(Bounds);bool rigid=tank&&box.size.z<1f||bunker&&box.size.z<.30f;
-                    var mapped=rigid?point+map(box.center)-box.center:map(point);positions.Add(mapped);
+                    var mapped=!rigid?map(point):bunker&&box.max.z<S060XvHtvPlan.RearFace+.08f?point+Vector3.forward*(S060XvHtvPlan.BunkerZ(S060XvHtvPlan.RearFace)-S060XvHtvPlan.RearFace):point+map(box.center)-box.center;positions.Add(mapped);
                     var direction=n.Length==v.Length?normal.MultiplyVector(n[j]).normalized:Vector3.up;
                     if(bunker&&!rigid)direction=new Vector3(direction.x,direction.y,direction.z/S060XvHtvPlan.BunkerFactor).normalized;
                     normals.Add(pointNormal!=null?pointNormal(point,direction):normalMap==null?direction:normalMap(direction));

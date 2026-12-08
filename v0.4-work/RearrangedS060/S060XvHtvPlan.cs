@@ -23,6 +23,9 @@ namespace RearrangedS060
         internal const float Water=8500f, Coal=2200f*BunkerFactor, BoilerDesignContents=6900f;
         internal const float ServiceMass=EmptyMass+Water+Coal+BoilerDesignContents;
         internal static float ReferenceCentreZ=>(92200f*CylinderCentre+(BunkerAddedSteel+3300f)*(BunkerFront+BunkerZ(NativeBunkerRear))*.5f)/ServiceMass;
+        // Measured native rear sheet. Fittings and the upper lamp mounted on it
+        // follow this face, not their own centres, so the stretch leaves no gap.
+        internal const float RearFace=-4.172f;
         internal static float BunkerZ(float z)=>z>=BunkerFront?z:BunkerFront+(z-BunkerFront)*BunkerFactor;
         internal const float InnerPlay=.026f, OuterPlay=.037f;
         internal static float Centre(int group)=>group==0?RearCentre:FrontCentre;

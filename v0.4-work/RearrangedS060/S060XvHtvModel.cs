@@ -58,6 +58,16 @@ namespace RearrangedS060
                 Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.56f,S060XvHtvPlan.CabFront+.07f),new Vector3(side*.56f+.014f,1.34f,stretcher));
                 Box(fixedBody,"Main plate frame under cab "+side,new Vector3(side*.56f-.014f,.56f,S060XvHtvPlan.AxleZ(0,0)-.35f),new Vector3(side*.56f+.014f,1.20f,S060XvHtvPlan.CabFront+.07f));
             }
+            // Frame plates close the open chassis behind both buffer beams: a
+            // square infill at the front, a rising web under the bunker.
+            float frontBeam=3.80f+frontShift,rearBeam=-4.00f-S060XvHtvPlan.RearExtension,rearFrame=S060XvHtvPlan.AxleZ(0,0)-.35f;
+            foreach(int side in new[]{-1,1})
+            {
+                if(frontBeam>stretcher+.035f)Box(fixedBody,"Front frame infill "+side,new Vector3(side*.56f-.014f,.79f,stretcher+.035f),new Vector3(side*.56f+.014f,S060XvHtvPipes.PlateUnderside-.002f,frontBeam+.002f));
+                Web(fixedBody,"Rear frame web "+side,side*.56f,.014f,new Vector2(rearBeam+.198f,.79f),new Vector2(rearBeam+.198f,1.20f),new Vector2(rearFrame,1.20f));
+            }
+            // Packing between the bunker's rear sheet and the upper tail lamp.
+            Box(fixedBody,"Upper tail lamp packing",new Vector3(-.17f,3.00f,-4.170f-S060XvHtvPlan.RearExtension),new Vector3(.17f,3.30f,S060XvHtvPlan.BunkerZ(S060XvHtvPlan.RearFace)+.004f));
             var gear=new S060XvHtvNativeGear(body,Meshes);
             for(int group=0;group<2;group++)BuildEngine(root,group,gear);
             S060XvHtvPipes.Build(root,fixedBody,necks,surface,Meshes,frontShift);
@@ -120,6 +130,17 @@ namespace RearrangedS060
         }
         private void Beam(Transform p,string name,float halfWidth,float halfHeight)=>Box(p,name,new Vector3(-halfWidth,-halfHeight,0),new Vector3(halfWidth,halfHeight,1));
         private void Box(Transform p,string name,Vector3 lo,Vector3 hi){var b=new S060MeyerBodywork.Builder();b.Box(lo,hi);Draw(p,name,b);}
+        // Triangular plate; profile points are (z, y), wound either way.
+        private void Web(Transform p,string name,float x,float half,Vector2 a,Vector2 b,Vector2 c)
+        {
+            var m=new S060MeyerBodywork.Builder();Vector3 P(float xx,Vector2 q)=>new Vector3(xx,q.y,q.x);
+            m.Tri(P(x-half,a),P(x-half,b),P(x-half,c),Vector3.left);m.Tri(P(x+half,a),P(x+half,c),P(x+half,b),Vector3.right);
+            var middle=(a+b+c)/3;
+            foreach(var edge in new[]{(a,b),(b,c),(c,a)})
+            {var along=edge.Item2-edge.Item1;var n=new Vector2(along.y,-along.x);if(Vector2.Dot(n,edge.Item1-middle)<0)n=-n;
+                m.Quad(P(x-half,edge.Item1),P(x+half,edge.Item1),P(x+half,edge.Item2),P(x-half,edge.Item2),new Vector3(0,n.y,n.x));}
+            Draw(p,name,m);
+        }
         private void Ring(Transform p,string name,float x,float width,float inner,float outer)
         {
             var b=new S060MeyerBodywork.Builder();const int n=32;
