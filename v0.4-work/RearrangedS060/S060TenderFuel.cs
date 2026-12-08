@@ -19,6 +19,7 @@ namespace RearrangedS060
     // until both are at the same fill level, so filling either fills both.
     // Coal comes only from the tender: the bunker store stays at zero, and the
     // S060's coal-storage indicator (read by the F4 HUD) shows the tender's coal.
+    // Its water-storage indicator shows side tanks and tender together.
     internal sealed class S060TenderFuel : IDisposable
     {
         private const string ShortTenderLivery = "RearrangedS282_ShortenedTender";
@@ -35,6 +36,9 @@ namespace RearrangedS060
         private ResourceContainer tenderCoal;
         private Indicator coalGauge;
         private float coalGaugeMax;
+        private ResourceContainer shownWater;
+        private Indicator waterGauge;
+        private float waterGaugeMax;
         private S060TenderWaterLink link;
         private bool applied;
 
@@ -92,6 +96,7 @@ namespace RearrangedS060
             tenderWater = S060MultiplayerSync.IsSimulationAuthority ? Store("water") : null;
             // Display only, so multiplayer clients read it too.
             tenderCoal = Store("coal");
+            shownWater = Store("water");
         }
 
         // The S060's storage indicators are on its streamed external
@@ -115,6 +120,38 @@ namespace RearrangedS060
             if (gauge.maxValue == max && gauge.Value == amount) return;
             gauge.maxValue = max;
             gauge.Value = amount;
+        }
+
+        // Runs after the native reader, which rewrites this gauge with the side
+        // tanks alone whenever they change. The balance pipe keeps both stores
+        // at one fill level, so a needle driven by it reads the same.
+        internal void ShowWater()
+        {
+            var fittings = car != null ? car.loadedExternalInteractables : null;
+            var reader = fittings != null ? fittings.GetComponent<LocoIndicatorReader>() : null;
+            var gauge = reader != null ? reader.tenderWaterLevel : null;
+            if (gauge != waterGauge)
+            {
+                RestoreWaterGauge();
+                waterGauge = gauge;
+                if (gauge != null) waterGaugeMax = gauge.maxValue;
+            }
+            if (gauge == null || water == null) return;
+            float max = shownWater != null ? waterGaugeMax + shownWater.capacity : waterGaugeMax;
+            float amount = water.amountReadOut.Value + (shownWater != null ? shownWater.amountReadOut.Value : 0f);
+            if (gauge.maxValue == max && gauge.Value == amount) return;
+            gauge.maxValue = max;
+            gauge.Value = amount;
+        }
+
+        private void RestoreWaterGauge()
+        {
+            if (waterGauge != null)
+            {
+                waterGauge.maxValue = waterGaugeMax;
+                if (water != null) waterGauge.Value = water.amountReadOut.Value;
+            }
+            waterGauge = null;
         }
 
         private void RestoreCoalGauge()
@@ -164,6 +201,7 @@ namespace RearrangedS060
             if (link != null) { link.Fuel = null; UnityEngine.Object.Destroy(link); link = null; }
             rear = null;
             RestoreCoalGauge();
+            RestoreWaterGauge();
             foreach (var (store, capacity, amount, refill, consume) in stores)
             {
                 store.refillExtIn.ValueUpdatedInternally -= refill;
@@ -177,12 +215,12 @@ namespace RearrangedS060
         }
     }
 
-    // Drives the balance pipe and coal readout; the fuel owner removes it.
+    // Drives the balance pipe and storage readouts; the fuel owner removes it.
     internal sealed class S060TenderWaterLink : UnityEngine.MonoBehaviour
     {
         internal S060TenderFuel Fuel;
         private void FixedUpdate() => Fuel?.Balance(UnityEngine.Time.fixedDeltaTime);
-        private void Update() => Fuel?.ShowCoal();
+        private void LateUpdate() { Fuel?.ShowCoal(); Fuel?.ShowWater(); }
     }
 }
 #endif
