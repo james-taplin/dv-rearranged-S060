@@ -314,13 +314,14 @@ namespace RearrangedS060
             var axles=new[]{oldAxles[0],middle,oldAxles[1]};
             for(int i=0;i<3;i++){var p=axles[i].localPosition;p.z=S060FairliePlan.Axles[i];axles[i].localPosition=p;}
             RemoveReturnCranks(axles);
-            // Keep existing fitted effects, but retire the donor's primitive
+            // Keep the donor's cylinder-cock effects, but retire its primitive
             // castings/motion. Both ends now alias complete native S060 gear.
+            // "[S060 fitted effects 0.7]" is only an empty version marker; the
+            // jets, drips and hiss live under the particle controller's object.
             foreach(var t in frame.Cast<Transform>().ToArray())
-                if(!axles.Contains(t) && t.name!="[S060 fitted effects 0.7]")
+                if(!axles.Contains(t) && t.name!="[S060 fitted effects 0.7]" && t.name!=EngineEffects)
                     t.gameObject.SetActive(false);
-            foreach(var t in frame.Cast<Transform>().Where(t=>t.name=="[S060 fitted effects 0.7]"))
-                t.localPosition+=Vector3.forward*(S060FairliePlan.CylinderZ-MeyerPlan.CylinderZ);
+            FitCockOutlets(frame);
             var root=Group(frame,"[Fairlie three-axle frame]").transform;
             var gear=new S060FairlieNativeGear(this,nativeBody);
             var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
@@ -344,6 +345,25 @@ namespace RearrangedS060
             gear.Fixed(root);
             foreach(int side in new[]{-1,1})gear.Moving(root,side);
             paint.AddRange(gear.Paint);
+        }
+        internal const string EngineEffects="[Meyer engine effects]";
+        // Both donors were fitted to their own cylinders. Put every outlet on
+        // the drain caps of the native cylinder this engine now carries: the
+        // measured Meyer native-front values, moved to the Fairlie station.
+        internal const float CockX=1.05f, CockY=.338f, CockSpread=.352f;
+        internal static void FitCockOutlets(Transform frame)
+        {
+            var effects=frame.Find(EngineEffects);if(effects==null)return;
+            foreach(var t in effects.GetComponentsInChildren<Transform>(true))
+            {
+                float end;
+                if(t.name.StartsWith("Cock front ",StringComparison.Ordinal))end=CockSpread;
+                else if(t.name.StartsWith("Cock rear ",StringComparison.Ordinal)||t.name.StartsWith("Water drip ",StringComparison.Ordinal))end=-CockSpread;
+                else if(t.name.StartsWith("Cock audio ",StringComparison.Ordinal))end=0;
+                else continue;
+                float side=Mathf.Sign(frame.InverseTransformPoint(t.position).x);
+                t.position=frame.TransformPoint(new Vector3(side*CockX,CockY,S060FairliePlan.CylinderZ+end));
+            }
         }
         // Native s060_Wheels_01 carries two Walschaerts return-crank islands.
         // The Fairlie drives only native rods (no outside valve gear), so they

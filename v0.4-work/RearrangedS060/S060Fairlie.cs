@@ -87,6 +87,7 @@ namespace RearrangedS060
             appearance.BindLights(Parts.Body);
             services=Parts.Car.gameObject.AddComponent<S060FairlieServices>();services.Bind(model,Parts.Car.transform,Frames[1],Frames[0],material);
             appearance.FinishBody(model);
+            var rearSteam=S060FairlieRearSteam.Create(Parts.Car.transform);added.Add(rearSteam);
             // Reuse the existing finite-receiver compound and unchanged cylinder
             // dimensions. Only the primary boiler/firebox is simulated.
             simulation.Select(S060EngineMode.Meyer);
