@@ -57,7 +57,7 @@ namespace RearrangedS060
                 for(int i=0;i<3;i++)
                 {
                     var axle=Object.Instantiate(Parts.AxleFor(1).gameObject,parent);physical.Add(axle);axle.name="[axle] XV HTV "+group+" "+i;
-                    axle.transform.position=Parts.Car.transform.TransformPoint(new Vector3(0,.70f,S060XvHtvPlan.AxleZ(group,i)));
+                    axle.transform.position=Parts.Car.transform.TransformPoint(new Vector3(0,S060XvHtvPlan.Radius,S060XvHtvPlan.AxleZ(group,i)));
                     foreach(var r in axle.GetComponentsInChildren<Renderer>(true))r.enabled=false;
                     var pw=axle.GetComponent<PoweredWheel>()??throw new InvalidOperationException("Native powered axle missing.");
                     pw.wheelTransform=Frames[group].Find("Moving/Axle "+i+"/Wheel 1");powered.Add(pw);axle.SetActive(true);
@@ -73,7 +73,7 @@ namespace RearrangedS060
             {
                 bool rear=group==0;var bogie=rear?Parts.RearBogie:Parts.FrontBogie;var contacts=new int[Parts.Car.Bogies.Length];contacts[Array.IndexOf(Parts.Car.Bogies,bogie)]=3;
                 var slot=rear?simulation.Bank.HighPressure:simulation.Bank.LowPressure;
-                groups[group]=new S060IndependentDrive.Definition{Slot=slot,EngineRoot=Frames[group],Contacts=contacts,Radius=.70f,Role=rear?"XV HTV rear HP":"XV HTV front LP"};
+                groups[group]=new S060IndependentDrive.Definition{Slot=slot,EngineRoot=Frames[group],Contacts=contacts,Radius=S060XvHtvPlan.Radius,Role=rear?"XV HTV rear HP":"XV HTV front LP"};
                 var phase=slot.crankRotationReadOut??throw new InvalidOperationException("XV HTV native crank phase is unavailable.");
                 motions[group]=Parts.Car.gameObject.AddComponent<S060XvHtvMotion>();
                 motions[group].Bind(Frames[group],Parts.Car.transform,bogie,phase,group);

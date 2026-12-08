@@ -29,7 +29,7 @@ namespace RearrangedS060
             float lo=float.PositiveInfinity,hi=float.NegativeInfinity;
             foreach(int index in dome.sharedMesh.triangles)
             {float z=matrix.MultiplyPoint3x4(vertices[index]).z;lo=Mathf.Min(lo,z);hi=Mathf.Max(hi,z);}
-            safety=new Vector3(0,S060XvHtvPlan.DomeY(3.9135f)-3.9135f,1.30f-(lo+hi)*.5f);
+            safety=new Vector3(0,S060XvHtvPlan.DomeY(3.9135f)-3.9135f,1.50f-(lo+hi)*.5f);
         }
         internal static S060XvHtvPresentation Attach(TrainCar car,Transform body,float shift)
         {

@@ -275,7 +275,7 @@ internal static class Program
         var dr=new S060SavedState();Assert((int)dp["version"]==7&&dr.Load(dp)&&dr.Pending.Value.Equals(dryope)&&dr.WheelStates.SequenceEqual(new[]{1,2,1,2,1,2}),"Dryope preserves all active and dormant wheel damage");
         ds.RecordApplied(S060Selection.Stock);Assert(dr.Load(ds.Save())&&dr.WheelStates[5]==2,"Leaving Dryope retains dormant Fairlie damage");
         var xv=new S060Selection(S060Arrangement.XvHtv,1f);
-        Assert((int)S060Arrangement.XvHtv==10&&xv.FixedSize&&Math.Abs(xv.DriverDiameter-1.4f)<1e-6,"XV HTV appends a stable fixed 1.4 m identity");
+        Assert((int)S060Arrangement.XvHtv==10&&xv.FixedSize&&Math.Abs(xv.DriverDiameter-1.26f)<1e-6,"XV HTV appends a stable fixed 1.26 m identity");
         Invalid(()=>new S060Selection(S060Arrangement.XvHtv,.8f),"XV HTV rejects unauthored wheel scaling");
         var xs=new S060SavedState();xs.RecordApplied(xv);var xp=xs.Save();var xr=new S060SavedState();
         Assert((int)xp["version"]==8&&xr.Load(xp)&&xr.Pending.Value.Equals(xv)&&xr.WheelStates.Length==6,"XV HTV schema eight includes all six wheel states before first capture");

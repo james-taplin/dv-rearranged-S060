@@ -103,16 +103,16 @@ namespace RearrangedS060
             var used=source.sharedMesh.triangles.Select(i=>toCar.MultiplyPoint3x4(v[i])).ToArray();
             float lo=used.Min(p=>p.z),hi=used.Max(p=>p.z),cx=(used.Min(p=>p.x)+used.Max(p=>p.x))/2;
             float scale=(group==0?.28f:.39f)/.277f,sz=(b-a)/(hi-lo)*(group==0?1:-1);
-            var matrix=Matrix4x4.TRS(new Vector3(side*1.2f-cx*scale,.70f-S060Parts.DriverRadius*scale,(group==0?a:b)-lo*sz),Quaternion.identity,new Vector3(scale,scale,sz))*toCar;
+            var matrix=Matrix4x4.TRS(new Vector3(side*1.2f-cx*scale,S060XvHtvPlan.Radius-S060Parts.DriverRadius*scale,(group==0?a:b)-lo*sz),Quaternion.identity,new Vector3(scale,scale,sz))*toCar;
             // Fit the valve chest below the running plate while keeping the
             // barrel's HP/LP external proportions. Bore calibration is separate.
-            var chest=Matrix4x4.TRS(Vector3.up*.55f,Quaternion.identity,new Vector3(1,.5f,1));
+            var chest=Matrix4x4.TRS(Vector3.up*.585f,Quaternion.identity,new Vector3(1,.5f,1));
             // The stock branch-pipe socket ring on the chest top is unused: the
             // XV passages are internal, so its open port is not drawn.
             var stock=v.Select(toCar.MultiplyPoint3x4).ToArray();
             var ids=S060MeyerClearance.Islands(stock,Enumerable.Range(0,source.sharedMesh.subMeshCount).Select(source.sharedMesh.GetTriangles).ToArray(),out var islands);
             bool Port(int j){var b=islands[ids[j]];return b.min.y>1.46f&&b.min.z>2.95f&&b.max.z<3.35f&&b.size.x>.25f;}
-            Draw(parent,"Native cylinder "+side,Map(source.sharedMesh,j=>matrix.MultiplyPoint3x4(v[j]).y>1.10f?chest*matrix:matrix,"XV HTV native cylinder",include:j=>!Port(j)),source);
+            Draw(parent,"Native cylinder "+side,Map(source.sharedMesh,j=>matrix.MultiplyPoint3x4(v[j]).y>1.17f?chest*matrix:matrix,"XV HTV native cylinder",include:j=>!Port(j)),source);
             var lip=source.sharedMesh.triangles.Distinct().Select(j=>new{p=toCar.MultiplyPoint3x4(v[j]),j})
                 .Where(q=>Mathf.Abs(q.p.y-1.56729698f)<.00002f&&q.p.z>2.95f&&q.p.z<3.35f).Select(q=>(chest*matrix).MultiplyPoint3x4(v[q.j])).ToArray();
             if(lip.Length<16)throw new InvalidOperationException("Native XV HTV cylinder inlet lip missing.");

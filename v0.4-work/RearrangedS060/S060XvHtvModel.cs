@@ -55,8 +55,8 @@ namespace RearrangedS060
             {
                 // Under the cab the retained native body (cut at y 1.21) continues
                 // the frame; stop below it there so no faces coincide.
-                Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.63f,S060XvHtvPlan.CabFront+.07f),new Vector3(side*.56f+.014f,1.34f,stretcher));
-                Box(fixedBody,"Main plate frame under cab "+side,new Vector3(side*.56f-.014f,.63f,-3.4f),new Vector3(side*.56f+.014f,1.20f,S060XvHtvPlan.CabFront+.07f));
+                Box(fixedBody,"Main plate frame "+side,new Vector3(side*.56f-.014f,.56f,S060XvHtvPlan.CabFront+.07f),new Vector3(side*.56f+.014f,1.34f,stretcher));
+                Box(fixedBody,"Main plate frame under cab "+side,new Vector3(side*.56f-.014f,.56f,S060XvHtvPlan.AxleZ(0,0)-.35f),new Vector3(side*.56f+.014f,1.20f,S060XvHtvPlan.CabFront+.07f));
             }
             var gear=new S060XvHtvNativeGear(body,Meshes);
             for(int group=0;group<2;group++)BuildEngine(root,group,gear);
@@ -69,39 +69,40 @@ namespace RearrangedS060
         {
             var frame=Group(root,group==0?"Rear HP fixed engine":"Front LP fixed engine");
             var fixedParts=Group(frame,"Fixed");var moving=Group(frame,"Moving");
-            float cylinderA=group==0?1.80f:2.55f,cylinderB=group==0?2.55f:3.30f;
+            float cylinderA=group==0?S060XvHtvPlan.Gland(0):S060XvHtvPlan.CylinderCentre,cylinderB=group==0?S060XvHtvPlan.CylinderCentre:S060XvHtvPlan.Gland(1);
+            const float axle0=S060XvHtvPlan.Radius;
             foreach(int side in new[]{-1,1})
             {
                 float x=side*1.2f;
                 gear.Cylinder(fixedParts,group,side,cylinderA,cylinderB);
                 // Short rigid receiver connection between adjacent HP and LP.
-                Tube(fixedParts,"Central receiver "+side,new Vector3(x,1.20f,2.43f),new Vector3(x,1.20f,2.68f),.065f);
+                Tube(fixedParts,"Central receiver "+side,new Vector3(x,axle0+.50f,S060XvHtvPlan.CylinderCentre-.12f),new Vector3(x,axle0+.50f,S060XvHtvPlan.CylinderCentre+.13f),.065f);
                 float centre=S060XvHtvPlan.Centre(group);
                 float guide=centre+(group==0?S060XvHtvPlan.RodLength:-S060XvHtvPlan.RodLength);
-                foreach(float y in new[]{.53f,.91f})Box(fixedParts,"Crosshead guide "+side,new Vector3(x-.085f,y-.022f,guide-.45f),new Vector3(x+.085f,y+.022f,guide+.45f));
+                foreach(float y in new[]{axle0-.17f,axle0+.21f})Box(fixedParts,"Crosshead guide "+side,new Vector3(x-.085f,y-.022f,guide-S060XvHtvPlan.GuideHalf),new Vector3(x+.085f,y+.022f,guide+S060XvHtvPlan.GuideHalf));
                 for(int end=0;end<2;end++)
                 {
                     var cock=Group(fixedParts,"Cock "+(side>0?0:1)+" "+end);
-                    cock.localPosition=new Vector3(x,.29f,end==0?cylinderA+.08f:cylinderB-.08f);cock.localRotation=Quaternion.Euler(90,0,0);
+                    cock.localPosition=new Vector3(x,axle0-.41f,end==0?cylinderA+.08f:cylinderB-.08f);cock.localRotation=Quaternion.Euler(90,0,0);
                 }
                 gear.Rod(Group(moving,"Main rod "+side),"Native main rod",side,false,S060XvHtvPlan.RodLength);
                 gear.Piston(Group(moving,"Piston rod "+side),side);
                 gear.Crosshead(Group(moving,"Crosshead "+side),group,side);
                 for(int link=0;link<2;link++)gear.Rod(Group(moving,"Coupling rod "+side+" "+link),"Native coupling rod",side,true,S060XvHtvPlan.Pitch);
-                gear.Link(Group(moving,"Eccentric rod "+side),"Native eccentric rod",2.3f);
-                gear.Link(Group(moving,"Radius rod "+side),"Native radius rod",.90f);
+                gear.Link(Group(moving,"Eccentric rod "+side),"Native eccentric rod",1.6f);
+                gear.Link(Group(moving,"Radius rod "+side),"Native radius rod",.65f);
                 gear.Link(Group(moving,"Combination lever "+side),"Native combination lever",.37f);
                 gear.ValveSpindle(Group(moving,"Valve spindle "+side),side);
                 for(int axle=0;axle<3;axle++)
                 {
                     float z=S060XvHtvPlan.AxleZ(group,axle);
-                    Box(fixedParts,"Axlebox "+side+" "+axle,new Vector3(side*.52f-.09f,.56f,z-.13f),new Vector3(side*.52f+.09f,.84f,z+.13f));
+                    Box(fixedParts,"Axlebox "+side+" "+axle,new Vector3(side*.52f-.09f,axle0-.14f,z-.13f),new Vector3(side*.52f+.09f,axle0+.14f,z+.13f));
                     Box(fixedParts,"Leaf spring "+side+" "+axle,new Vector3(side*.56f-.065f,1.50f,z-.39f),new Vector3(side*.56f+.065f,1.58f,z+.39f));
                 }
             }
             for(int axle=0;axle<3;axle++)
             {
-                var steering=Group(moving,"Axle "+axle);steering.localPosition=new Vector3(0,.70f,S060XvHtvPlan.AxleZ(group,axle));
+                var steering=Group(moving,"Axle "+axle);steering.localPosition=new Vector3(0,S060XvHtvPlan.Radius,S060XvHtvPlan.AxleZ(group,axle));
                 bool outer=(group==0&&axle==0)||(group==1&&axle==2);Transform drive=null;
                 if(!outer)gear.Brakes(steering,axle);
                 if(outer)

@@ -3,13 +3,14 @@ using UnityEngine;
 
 namespace RearrangedS060
 {
-    // Historical overall wheelbase, wheel diameter and stroke. Intermediate
-    // axle spacing and fittings are a proportioned sketch, not a works drawing.
+    // A proportioned sketch, not a works drawing. James, 2026-12-07: body
+    // 2.5 m shorter than the first sketch, drivers, stroke and axle spacing
+    // reduced, and the rear engine moved back under the cab and bunker.
     internal static class S060XvHtvPlan
     {
-        internal const float Radius=.700f, Crank=.315f, Pitch=1.650f;
-        internal const float RearCentre=-1.350f, FrontCentre=6.450f, CylinderCentre=2.550f;
-        internal const float RodLength=2.700f, RodX=1.200f, CouplingX=1.080f;
+        internal const float Radius=.630f, Crank=.2835f, Pitch=1.500f;
+        internal const float RearCentre=-2.000f, FrontCentre=3.950f, CylinderCentre=(RearCentre+FrontCentre)/2;
+        internal const float RodLength=1.930f, GuideHalf=.400f, RodX=1.200f, CouplingX=1.080f;
         internal const float CabFront=-1.313f, BoilerY=2.406f, BoilerDiameter=1.450f;
         // Native jacket datum throughout: lower the forward barrel to the cab.
         internal static float DomeY(float y)=>y<=3.16f?y:3.16f+(y-3.16f)*.75f;
@@ -18,13 +19,15 @@ namespace RearrangedS060
         // Sketch allowance: 6 mm steel at 7,850 kg/m3 for added floor,
         // shoulders and two side walls; translated end plates are not counted.
         internal const float BunkerAddedSteel=(2.60f+1.15f+2*2.64f)*RearExtension*.006f*7850f;
-        internal const float BaseLengthOverBuffers=14.660f,LengthOverBuffers=BaseLengthOverBuffers+RearExtension,EmptyMass=74600f+BunkerAddedSteel;
+        internal const float BaseLengthOverBuffers=12.160f,LengthOverBuffers=BaseLengthOverBuffers+RearExtension,EmptyMass=74600f+BunkerAddedSteel;
         internal const float Water=8500f, Coal=2200f*BunkerFactor, BoilerDesignContents=6900f;
         internal const float ServiceMass=EmptyMass+Water+Coal+BoilerDesignContents;
         internal static float ReferenceCentreZ=>(92200f*CylinderCentre+(BunkerAddedSteel+3300f)*(BunkerFront+BunkerZ(NativeBunkerRear))*.5f)/ServiceMass;
         internal static float BunkerZ(float z)=>z>=BunkerFront?z:BunkerFront+(z-BunkerFront)*BunkerFactor;
         internal const float InnerPlay=.026f, OuterPlay=.037f;
         internal static float Centre(int group)=>group==0?RearCentre:FrontCentre;
+        // The opposed inner cylinders fill the space between the two guides.
+        internal static float Gland(int group)=>Centre(group)+(group==0?1:-1)*(RodLength+GuideHalf);
         internal static float AxleZ(int group,int axle)=>Centre(group)+(axle-1)*Pitch;
         internal static float Play(int group,int axle)=>axle==1?0:((group==0&&axle==0)||(group==1&&axle==2)?OuterPlay:InnerPlay);
         internal static Vector3 Pin(double turns,int side,int group,int axle,float x=CouplingX)

@@ -905,3 +905,16 @@ Use it alongside James's supplied photograph/text. Internal steam-space volumes,
 exact intermediate axle locations, full valve diagram and continuous steaming
 performance remain unverified. Do not promote those estimates to archival facts
 or silently change the schema-8 geometry/plant recipe for existing saved XV HTVs.
+
+## Shorter body and smaller drivers (8 December 2026)
+
+James: the first sketch was too long. This replaces the dimensions above.
+
+- Body and front engine 2.5 m shorter (buffer datum 12.160 m); one of the two
+  steam domes goes with the removed section.
+- Drivers 1.26 m, stroke 567 mm on the model, axle spacing 1.50 m, main rods
+  1.93 m. The opposed inner cylinders stay, 0.645 m long.
+- The rear engine moves 0.65 m back under the cab and bunker.
+- Boiler, stores, mass and engine calibration figures are unchanged. The
+  simulated stroke stays 630 mm, so the smaller wheels raise tractive force and
+  steam use per metre by about 11%.

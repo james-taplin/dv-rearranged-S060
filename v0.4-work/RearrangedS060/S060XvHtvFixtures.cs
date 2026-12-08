@@ -82,7 +82,7 @@ namespace RearrangedS060
             foreach(string name in new[]{"s060_dynamo_to_headlight","s060_dynamo_to_headlight_ctrl"})Copy(name,p=>new Vector3(p.x,p.y,TankZ(p.z,shift)));
             foreach(string name in new[]{"s060_bumper","s060_pilot"})Copy(name,p=>p+Vector3.forward*(p.z>0?shift:-S060XvHtvPlan.RearExtension));
             var dome=Part("s060_steam_dome");float centre=ReferencedBounds(dome,car).center.z;
-            foreach(float z in new[]{1.3f,4f})Alias(dome,car,parent,p=>new Vector3(p.x,S060XvHtvPlan.DomeY(p.y),p.z+z-centre),owned,"s060_steam_dome "+z,
+            foreach(float z in new[]{1.5f})Alias(dome,car,parent,p=>new Vector3(p.x,S060XvHtvPlan.DomeY(p.y),p.z+z-centre),owned,"s060_steam_dome "+z,
                 pointNormal:(p,n)=>new Vector3(n.x,p.y<=3.16f?n.y:n.y/.75f,n.z).normalized);
             float sand=ReferencedBounds(Part("s060_sand_dome_f"),car).center.z;
             Copy("s060_sand_dome_f",p=>p+Vector3.forward*(4.092069f+shift-2.71f-sand));

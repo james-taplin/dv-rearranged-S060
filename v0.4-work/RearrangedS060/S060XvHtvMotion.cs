@@ -76,7 +76,7 @@ namespace RearrangedS060
             {
                 float play=S060XvHtvPlan.Play(group,axle);
                 float z=S060XvHtvPlan.AxleZ(group,axle);
-                axles[axle].localPosition=new Vector3(Mathf.Clamp(poses[axle].x,-play,play),.70f,z);
+                axles[axle].localPosition=new Vector3(Mathf.Clamp(poses[axle].x,-play,play),S060XvHtvPlan.Radius,z);
                 bool outer=(group==0&&axle==0)||(group==1&&axle==2);
                 axles[axle].localRotation=outer?Quaternion.Euler(0,Mathf.Clamp(poses[axle].y,-2f,2f),0):Quaternion.identity;
                 for(int s=0;s<2;s++)
@@ -86,13 +86,13 @@ namespace RearrangedS060
             {
                 int side=s==0?-1:1;var pin=S060XvHtvPlan.Pin(turns,side,group,1,S060XvHtvPlan.RodX);
                 var crosshead=S060XvHtvPlan.Crosshead(turns,side,group);Fit(main[s],pin,crosshead);cross[s].localPosition=crosshead;
-                var gland=new Vector3(side*1.2f,.70f,group==0?1.80f:3.30f);Fit(piston[s],crosshead,gland);
+                var gland=new Vector3(side*1.2f,S060XvHtvPlan.Radius,S060XvHtvPlan.Gland(group));Fit(piston[s],crosshead,gland);
                 Vector3 WheelPin(int a)=>frame.InverseTransformPoint(cranks[a,s].TransformPoint(new Vector3(side*S060XvHtvPlan.CouplingX,0,S060XvHtvPlan.Crank)));
                 for(int i=0;i<2;i++)Fit(coupling[s,i],WheelPin(i),WheelPin(i+1));
                 // Schematic Heusinger links, driven by the same crank phase.
                 // Exact historical valve events remain the native engine's job.
                 var returnPin=frame.InverseTransformPoint(wheels[1,s].Find("Native return pin").position);
-                var expansion=new Vector3(side*1.28f,1.10f,group==0?.92f:4.18f);
+                var expansion=new Vector3(side*1.28f,S060XvHtvPlan.Radius+.40f,S060XvHtvPlan.Centre(group)+(group==0?1:-1)*(S060XvHtvPlan.RodLength-.34f));
                 var top=crosshead+new Vector3(side*.08f,.36f,0);
                 Fit(eccentric[s],returnPin,expansion);Fit(radius[s],expansion,top);Fit(combination[s],crosshead,top);
                 Fit(valve[s],top,new Vector3(top.x,top.y,gland.z));

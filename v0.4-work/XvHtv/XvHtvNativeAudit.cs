@@ -75,7 +75,7 @@ public static class XvHtvNativeAudit
             var support=mod.GetType("RearrangedS060.S060XvHtvSupport",true);var measure=support.GetMethod("MeasureBufferLength",All);
             float nativeLength=(float)measure.Invoke(null,new object[]{host.transform});
             Check(Mathf.Abs(nativeLength-9.313495f)<.0001f,"Buffer datum uses exact native buffer faces, rather than shell bounds");
-            float shift=14.660f-nativeLength;
+            float shift=12.160f-nativeLength;
             var plan=mod.GetType("RearrangedS060.S060XvHtvPlan",true);
             float rearExtension=(float)plan.GetField("RearExtension",All).GetRawConstantValue();
             var fittedStems=new List<(MeshFilter f,Mesh original,Mesh copy)>();
@@ -103,7 +103,7 @@ public static class XvHtvNativeAudit
             // The production measurement intentionally accepts only stock
             // baselines. Calculate the resulting moved faces independently.
             float front=nativeLength*.5f+shift,rear=-nativeLength*.5f-rearExtension;
-            Check(Mathf.Abs(front-rear-(14.660f+rearExtension))<.0001f,"Both-end extension follows the longer bunker while retaining the front datum");
+            Check(Mathf.Abs(front-rear-(12.160f+rearExtension))<.0001f,"Both-end extension follows the longer bunker while retaining the front datum");
             var pile=original.transform.Find("Indicators/I_CoalStorage");var coalHomes=pile.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh.vertices.Select(f.transform.TransformPoint).ToArray());
             var supply=Child(original.transform,"Interactables/Coal/CoalRefillTarget");var refill=supply.gameObject.AddComponent<BoxCollider>();refill.center=new Vector3(0,2.5f,-3.85f);refill.size=new Vector3(1.4f,1.5f,.65f);
             var coalProbe=XvHtvExternalAudit.PrepareCoal(game,sim,host.transform,original.transform);
@@ -169,7 +169,7 @@ public static class XvHtvNativeAudit
                     Check(crank.vertices.Where(p=>new Vector2(p.y,p.z).magnitude>.12f).All(p=>Mathf.Abs(p.x)>=face+.037f+new Vector2(p.y,p.z).magnitude*Mathf.Sin(2*Mathf.Deg2Rad)-.0005f),"Fixed crank web clears the steering wheel sweep at its own radius");
                     Check(crank.vertices.Where(p=>new Vector2(p.y,p.z).magnitude>.12f).Min(p=>Mathf.Abs(p.x))<face+.07f,"Fixed crank web sits on the wheel boss, not on a separate outboard stub");
                 }
-                Check(Mathf.Abs(wheelZ[2]-wheelZ[0]-3.30f)<.0001f,"Three coupled axles have authored 1.65 m spacing");
+                Check(Mathf.Abs(wheelZ[2]-wheelZ[0]-3.00f)<.0001f,"Three coupled axles have authored 1.50 m spacing");
                 foreach(float yaw in new[]{-2f,0f,2f})for(int phase=0;phase<=128;phase++)
                 {
                     float turns=phase/128f;Call(motion,"ApplyPose",turns,Enumerable.Repeat(new Vector2(.15f,yaw),3).ToArray());poses++;
@@ -177,7 +177,7 @@ public static class XvHtvNativeAudit
                     Check(fixedDrive.localToWorldMatrix==driveHome,"End drive shaft bearings stay fixed while hollow wheelset steers");
                     bool hollowClear=true;
                     foreach(float x in new[]{-.70f,.70f})for(int angle=0;angle<32;angle++)
-                    {float a=angle*Mathf.PI/16;var p=frame.Find("Moving/Axle "+outer).InverseTransformPoint(fixedDrive.TransformPoint(new Vector3(x,.09891f*.7f/.70662403f*Mathf.Cos(a),.09891f*.7f/.70662403f*Mathf.Sin(a))));if(new Vector2(p.y,p.z).magnitude>=.13f)hollowClear=false;}
+                    {float a=angle*Mathf.PI/16;var p=frame.Find("Moving/Axle "+outer).InverseTransformPoint(fixedDrive.TransformPoint(new Vector3(x,.09891f*.63f/.70662403f*Mathf.Cos(a),.09891f*.63f/.70662403f*Mathf.Sin(a))));if(new Vector2(p.y,p.z).magnitude>=.13f)hollowClear=false;}
                     Check(hollowClear,"Native inner shaft clears the hollow bore throughout bounded steering and sideplay");
                     for(int a=0;a<3;a++)
                     {
@@ -191,17 +191,17 @@ public static class XvHtvNativeAudit
                         {
                             // The middle journal carries two rod planes: its
                             // main-rod marker is at 1.20 m, coupling at 1.08 m.
-                            Vector3 Pin(int a)=>(a==outer?fixedDrive.Find("Crank "+side):moving.Find("Axle "+a+"/Wheel "+side)).TransformPoint(new Vector3(side*1.08f,0,.315f));
+                            Vector3 Pin(int a)=>(a==outer?fixedDrive.Find("Crank "+side):moving.Find("Axle "+a+"/Wheel "+side)).TransformPoint(new Vector3(side*1.08f,0,.2835f));
                             var coupling=moving.Find("Coupling rod "+side+" "+link+"/Native coupling rod");
                             Check((coupling.TransformPoint(Vector3.back*.5f)-Pin(link)).sqrMagnitude<.00000001f&&(coupling.TransformPoint(Vector3.forward*.5f)-Pin(link+1)).sqrMagnitude<.00000001f,"Coupling rod eyes follow fixed outer crank pins, independently of wheelset steering");
                         }
-                        Check(Mathf.Abs(rod.localScale.z-2.70f)<.00001f,"Main rod retains its actual fixed pin length");
-                        Check(Mathf.Abs(cross.localPosition.y-.70f)<.00001f,"Native-stroke crosshead remains on cylinder axis");
+                        Check(Mathf.Abs(rod.localScale.z-1.93f)<.00001f,"Main rod retains its actual fixed pin length");
+                        Check(Mathf.Abs(cross.localPosition.y-.63f)<.00001f,"Native-stroke crosshead remains on cylinder axis");
                         var casting=cross.Find("Native crosshead").GetComponent<MeshFilter>();var cb=casting.sharedMesh.bounds;
                         float castingMin=frame.InverseTransformPoint(casting.transform.TransformPoint(cb.min)).z,castingMax=frame.InverseTransformPoint(casting.transform.TransformPoint(cb.max)).z;
                         var guides=frame.Find("Fixed").GetComponentsInChildren<MeshFilter>().Where(f=>f.name=="Crosshead guide "+side).ToArray();
                         Check(guides.Length==2&&castingMin>=guides[0].sharedMesh.bounds.min.z+.001f&&castingMax<=guides[0].sharedMesh.bounds.max.z-.001f,"Entire native crosshead forging remains within the guide length throughout its stroke");
-                        Check(group==0?cross.localPosition.z+.10f<1.80f:cross.localPosition.z-.10f>3.30f,"Moving crosshead clears cylinder cover");
+                        Check(group==0?cross.localPosition.z+.10f<.33f:cross.localPosition.z-.10f>1.62f,"Moving crosshead clears cylinder cover");
                         var wheel=moving.Find("Axle 1/Wheel "+side);var nativePin=frame.InverseTransformPoint(wheel.Find("Native crank pin").position);
                         Check((nativePin-rod.localPosition).sqrMagnitude<.00000001f,"Native crank and main-rod bearing centres remain coincident through the cycle");
                         var nativeRod=rod.Find("Native main rod");var eyeA=frame.InverseTransformPoint(nativeRod.TransformPoint(Vector3.back*.5f));var eyeB=frame.InverseTransformPoint(nativeRod.TransformPoint(Vector3.forward*.5f));
@@ -210,20 +210,20 @@ public static class XvHtvNativeAudit
                 }
                 Call(motion,"ApplyPose",0f,new Vector2[3]);float p0=frame.Find("Moving/Crosshead 1").localPosition.z;
                 Call(motion,"ApplyPose",.5f,new Vector2[3]);float p1=frame.Find("Moving/Crosshead 1").localPosition.z;
-                Check(Mathf.Abs(Mathf.Abs(p1-p0)-.630f)<.00001f,"Actual animated piston stroke is 630 mm");
+                Check(Mathf.Abs(Mathf.Abs(p1-p0)-.567f)<.00001f,"Actual animated piston stroke is 567 mm");
                 var tyre=frame.Find("Moving/Axle 1/Wheel 1/Native S060 driver").GetComponent<MeshFilter>().sharedMesh;
                 Call(motion,"ApplyPose",.25f,new Vector2[3]);
-                var pin=frame.InverseTransformPoint(frame.Find("Moving/Axle 1/Wheel 1").TransformPoint(new Vector3(1.08f,0,.315f)));
-                Check(Mathf.Abs(pin.y-(.7f-.315f))<.00001f,"Positive native crank RPM rotates the front pin downward for forward rolling");
+                var pin=frame.InverseTransformPoint(frame.Find("Moving/Axle 1/Wheel 1").TransformPoint(new Vector3(1.08f,0,.2835f)));
+                Check(Mathf.Abs(pin.y-(.63f-.2835f))<.00001f,"Positive native crank RPM rotates the front pin downward for forward rolling");
                 float tread=tyre.vertices.Where(v=>v.x>.7375f&&v.x<.8025f).Max(v=>new Vector2(v.y,v.z).magnitude);
-                Check(Mathf.Abs(tread-.700f)<.0001f,"Native tread retains 1.400 m rolling diameter; flange is separately larger");
-                var journal=tyre.vertices.Where(v=>v.x>1.31f&&v.x<1.315f&&v.z>.20f).ToArray();
+                Check(Mathf.Abs(tread-.630f)<.0001f,"Native tread retains 1.260 m rolling diameter; flange is separately larger");
+                var journal=tyre.vertices.Where(v=>v.x>1.31f&&v.x<1.315f&&v.z>.17f).ToArray();
                 Check(journal.Length>8,"Native long crank journal survives mesh fitting");
-                Check(Mathf.Abs((journal.Min(v=>v.z)+journal.Max(v=>v.z))/2-.315f)<.0001f&&Mathf.Abs((journal.Min(v=>v.y)+journal.Max(v=>v.y))/2)<.0001f,"Actual native journal geometry has 315 mm throw");
+                Check(Mathf.Abs((journal.Min(v=>v.z)+journal.Max(v=>v.z))/2-.2835f)<.0001f&&Mathf.Abs((journal.Min(v=>v.y)+journal.Max(v=>v.y))/2)<.0001f,"Actual native journal geometry has 283.5 mm throw");
                 var arm=frame.Find("Moving/Axle 1/Wheel 1/Native return pin");Check(arm!=null,"Native return crank supplies the eccentric-rod attachment");
                 Check(frame.Find("Moving").GetComponentsInChildren<Transform>(true).Count(t=>t.name.StartsWith("Big end oil seat "))==6,"Six moving big-end oiling seats per engine, with no fixed shelves");
             }
-            Check(Mathf.Abs(frames[1].Find("Moving/Axle 2").localPosition.z-frames[0].Find("Moving/Axle 0").localPosition.z-11.1f)<.0001f,"Actual outer-axle span is 11.100 m");
+            Check(Mathf.Abs(frames[1].Find("Moving/Axle 2").localPosition.z-frames[0].Find("Moving/Axle 0").localPosition.z-8.95f)<.0001f,"Actual outer-axle span is 8.950 m");
             foreach(var r in paintedRenderers)Check(r.sharedMaterial==normal,"Actual DVCC material marker applies native body paint");
             source.sharedMaterial=repaint;Call(appearance,"Refresh");Check(paintedRenderers.All(r=>r.sharedMaterial==repaint),"DVCC repaint refresh updates painted sketch");
             XvHtvFinishAudit.Brakes(root,body,Check);
@@ -373,7 +373,7 @@ public static class XvHtvNativeAudit
                     Check((int)motion.GetType().GetProperty("Updates",All).GetValue(motion)==1&&(int)motion.GetType().GetProperty("SampledAxles",All).GetValue(motion)==2,"Native LateUpdate samples both movable axles even while crank phase is unavailable");
                     for(int axle=0;axle<3;axle++)
                     {
-                        float z=(group==0?-1.35f:6.45f)+(axle-1)*1.65f;var args=new object[]{carrier,frame,z,null};
+                        float z=(group==0?-2.00f:3.95f)+(axle-1)*1.50f;var args=new object[]{carrier,frame,z,null};
                         Check((bool)sampler.GetType().GetMethod("Sample",All).Invoke(sampler,args),"Native point-set axle sample succeeds: "+label);var raw=(Vector2)args[3];var expected=Curve(z);
                         Check(Mathf.Abs(raw.x-expected.x)<.0015f&&Mathf.Abs(Mathf.DeltaAngle(raw.y,expected.y))<.003f,"Axle sample matches independent analytic rail position and tangent: "+label);
                         var displayed=frame.Find("Moving/Axle "+axle);bool outer=group==0&&axle==0||group==1&&axle==2;float play=axle==1?0:outer?.037f:.026f;
@@ -401,7 +401,7 @@ public static class XvHtvNativeAudit
             var frame=template.Find(name);var meshes=frame.GetComponentsInChildren<MeshFilter>(true);var wheels=meshes.Where(f=>f.name=="Native S060 driver").ToArray();
             // Exact fitted native geometry over a complete wheel revolution.
             // Steering is yaw-only, so it cannot increase this vertical sweep.
-            float radius=wheels.Max(f=>f.sharedMesh.vertices.Max(p=>new Vector2(p.y,p.z).magnitude));float top=.70f+radius;
+            float radius=wheels.Max(f=>f.sharedMesh.vertices.Max(p=>new Vector2(p.y,p.z).magnitude));float top=.63f+radius;
             foreach(var spring in meshes.Where(f=>f.name.StartsWith("Leaf spring ")))
                 Check(spring.sharedMesh.bounds.min.y>top+.015f&&spring.sharedMesh.bounds.max.y<1.60f,"Spring block clears the complete native flange sweep and stays below the deck");
             foreach(var stay in meshes.Where(f=>f.name=="Oil shelf stay"))
@@ -494,11 +494,11 @@ public static class XvHtvNativeAudit
         foreach(string name in new[]{"s060_tank_l","s060_tank_r"})
         {
             var m=native.Find(name).GetComponent<MeshFilter>().sharedMesh;var b=m.bounds;
-            Check(b.size.z>9.3f&&b.size.y>1.1f&&b.min.y<1.67f&&b.max.y>2.8f,"Full-height extended side tank: "+name);
+            Check(b.size.z>6.8f&&b.size.y>1.1f&&b.min.y<1.67f&&b.max.y>2.8f,"Full-height extended side tank: "+name);
             Check(b.min.x*b.max.x>0&&Mathf.Min(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))>.70f,"Tank lies alongside boiler, leaving its centre clear: "+name);
             // The original front ladder sits beyond the stretching bay. Its
             // upright length stays native while the long central panel extends.
-            var p=m.vertices;var front=p.Where(v=>Mathf.Abs(v.x)>1.23f&&v.y>1.67f&&v.y<2.65f&&v.z>7.7f).ToArray();
+            var p=m.vertices;var front=p.Where(v=>Mathf.Abs(v.x)>1.23f&&v.y>1.67f&&v.y<2.65f&&v.z>5.2f).ToArray();
             Check(front.Length>20&&front.Max(v=>v.y)-front.Min(v=>v.y)>.9f,"Native tank-front access ladder retained: "+name);
         }
         Check(native.Find("s060_tank_l").GetComponent<MeshFilter>().sharedMesh.bounds.center.x*native.Find("s060_tank_r").GetComponent<MeshFilter>().sharedMesh.bounds.center.x<0,"Both opposite sides have distinct water tanks");
@@ -510,7 +510,7 @@ public static class XvHtvNativeAudit
             Check(m.vertices.All(p=>Mathf.Abs(p.x)<1.38f),"Projecting body/bunker footpegs and their fasteners are removed: "+name);
             var uv=m.uv;var side=m.GetTriangles(m.subMeshCount-1);
             Check(m.subMeshCount>=2&&side.Length>0,"Broad painted sides have a separate density-preserving skin slot: "+name);
-            Check(side.All(j=>uv[j].x>=-.001f&&uv[j].x<=1.001f)&&side.Max(j=>uv[j].y)-side.Min(j=>uv[j].y)>2,"Longitudinal paint UVs repeat instead of stretching a tiny atlas patch: "+name);
+            Check(side.All(j=>uv[j].x>=-.001f&&uv[j].x<=1.001f)&&side.Max(j=>uv[j].y)-side.Min(j=>uv[j].y)>1.2f,"Longitudinal paint UVs repeat instead of stretching a tiny atlas patch: "+name);
         }
         var bunkerMesh=native.Find("s060_bunker").GetComponent<MeshFilter>().sharedMesh;
         // The broad lower side panel is inset from the rear of the taller
@@ -518,9 +518,9 @@ public static class XvHtvNativeAudit
         float bunkerRear=bunkerMesh.vertices.Where(p=>Mathf.Abs(p.x)<.74f&&p.y>2.5f).Min(p=>p.z);
         Check(Mathf.Abs(bunkerRear-(-3.499817f+(-4.211569f+3.499817f)*2.5f))<.0002f,"Bunker shell length is exactly 2.5x about its fixed cab edge; rear="+bunkerRear.ToString("F6"));
         var compressor=native.Find("Front horizontal air compressor").GetComponent<MeshFilter>().sharedMesh.bounds;
-        Check(compressor.min.y>=1.68f&&compressor.max.y<2.08f&&compressor.min.z>7.9f&&compressor.max.z<9.1f,"Native compressor fits the front gap above the deck and below the smokebox");
+        Check(compressor.min.y>=1.68f&&compressor.max.y<2.08f&&compressor.min.z>5.4f&&compressor.max.z<6.6f,"Native compressor fits the front gap above the deck and below the smokebox");
         Check(template.transform.Find("Fixed body/Front air receiver")!=null,"Front gap includes receiver, mounting and connecting pipework");
-        Check(native.Cast<Transform>().Count(t=>t.name.StartsWith("s060_steam_dome "))==2,"Both steam domes use the LMS native donor");
+        Check(native.Cast<Transform>().Count(t=>t.name.StartsWith("s060_steam_dome "))==1,"The remaining steam dome uses the LMS native donor");
         var cab=template.transform.Find("Retained S060 cab and bunker").GetComponent<MeshFilter>().sharedMesh;
         float Area(Mesh m,Matrix4x4 matrix)
         {

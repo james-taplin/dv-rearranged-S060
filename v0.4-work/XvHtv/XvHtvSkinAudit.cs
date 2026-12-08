@@ -33,7 +33,7 @@ public static class XvHtvSkinAudit
             var crop=r.sharedMaterials.Last().mainTexture as Texture2D;
             check(crop!=null&&crop!=native&&crop.width<native.width&&crop.height<native.height&&crop.wrapModeU==TextureWrapMode.Clamp&&crop.wrapModeV==TextureWrapMode.Repeat,"Clean native panel crop repeats longitudinally without sampling other atlas parts: "+name);
             var ids=m.GetTriangles(m.subMeshCount-1);var uv=m.uv;
-            check(ids.Length>0&&ids.All(i=>uv[i].x>-.001f&&uv[i].x<1.001f)&&ids.Max(i=>uv[i].y)-ids.Min(i=>uv[i].y)>2f,"Extended panel keeps native texture density instead of stretching a small patch: "+name);
+            check(ids.Length>0&&ids.All(i=>uv[i].x>-.001f&&uv[i].x<1.001f)&&ids.Max(i=>uv[i].y)-ids.Min(i=>uv[i].y)>1.2f,"Extended panel keeps native texture density instead of stretching a small patch: "+name);
             var pixels=(Color32[])type.GetMethod("Read",All).Invoke(null,new object[]{crop,false});var exported=new Texture2D(crop.width,crop.height,TextureFormat.RGBA32,false);exported.SetPixels32(pixels);exported.Apply();
             File.WriteAllBytes(Path.Combine(Environment.GetEnvironmentVariable("XVHTV_OUTPUT"),"saxon-skin-"+name+".png"),exported.EncodeToPNG());Object.DestroyImmediate(exported);
         }

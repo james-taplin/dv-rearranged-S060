@@ -70,7 +70,7 @@ public static class XvHtvBodyAudit
         Check(native.Find("Native S060 smokebox and front castings").GetComponent<MeshFilter>().sharedMesh.triangles.Length>3000,"Detailed native smokebox and dynamo castings are reused",ref checks);
         foreach(string part in new[]{"s060_boiler_jacket_1","s060_boiler_jacket_2","s060_boiler_jacket_3","s060_boiler_band_1","s060_boiler_band_2"})
         {var m=native.Find(part).GetComponent<MeshFilter>().sharedMesh;Check(m.normals.Length==m.vertexCount&&m.uv.Length==m.vertexCount,"Native boiler profile retains source normals and UVs: "+part,ref checks);}
-        Check(native.Cast<Transform>().Count(t=>t.name.StartsWith("s060_boiler_jacket_2"))>=4,"Long boiler uses clean native extension panels at near-stock texture density",ref checks);
+        Check(native.Cast<Transform>().Count(t=>t.name.StartsWith("s060_boiler_jacket_2"))>=2,"Long boiler uses clean native extension panels at near-stock texture density",ref checks);
         Check(!template.GetComponentsInChildren<Transform>(true).Any(t=>t.name.StartsWith("Oil shelf")||t.name.StartsWith("Oil seat")),"Obsolete fixed oil shelves, stays and seats are absent",ref checks);
         var enclosure=template.transform.Find("Fixed body/Enclosed native firebox and ashpan").GetComponent<MeshFilter>().sharedMesh;
         var cab=template.transform.Find("Retained S060 cab and bunker").GetComponent<MeshFilter>().sharedMesh;

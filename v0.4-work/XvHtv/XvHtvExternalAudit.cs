@@ -94,7 +94,7 @@ public static class XvHtvExternalAudit
     public static void ValidateEffects(Dictionary<Transform,Vector3> homes,Transform car,float frontShift,Action<bool,string> check)
     {
         foreach(var entry in homes)
-        {var delta=entry.Key.name=="SteamSafetyRelease"?new Vector3(0,(3.16f+(3.9135f-3.16f)*.75f)-3.9135f,1.3f-.702515f):entry.Key.name=="Whistle"?Vector3.zero:Vector3.forward*frontShift;check((car.InverseTransformPoint(entry.Key.position)-entry.Value-delta).sqrMagnitude<.000001f,"Native emitter/dynamo control follows its actual lowered fitting: "+entry.Key.name);}
+        {var delta=entry.Key.name=="SteamSafetyRelease"?new Vector3(0,(3.16f+(3.9135f-3.16f)*.75f)-3.9135f,1.5f-.702515f):entry.Key.name=="Whistle"?Vector3.zero:Vector3.forward*frontShift;check((car.InverseTransformPoint(entry.Key.position)-entry.Value-delta).sqrMagnitude<.000001f,"Native emitter/dynamo control follows its actual lowered fitting: "+entry.Key.name);}
     }
     public static void ValidateEffectsRestored(Dictionary<Transform,Vector3> homes,Transform car,Action<bool,string> check)
     {foreach(var entry in homes)check((car.InverseTransformPoint(entry.Key.position)-entry.Value).sqrMagnitude<.00000001f,"Native emitter/control original placement restores: "+entry.Key.name);}

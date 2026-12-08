@@ -39,7 +39,7 @@ namespace RearrangedS060
             var filter=body.GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s060_body");
             if(!filter.sharedMesh.isReadable)throw new InvalidOperationException("Native split S060 body is not readable.");
             FrontShift=S060XvHtvPlan.BaseLengthOverBuffers-MeasureBufferLength(car.transform);
-            if(FrontShift<4f||FrontShift>8f)throw new InvalidOperationException("Native S060 body no longer matches the measured XV HTV datum.");
+            if(FrontShift<1.5f||FrontShift>5.5f)throw new InvalidOperationException("Native S060 body no longer matches the measured XV HTV datum.");
             if(!restoring && !S060MultiplayerSync.ApplyingRemote)
                 foreach(var hit in UnityEngine.Physics.OverlapBox(car.transform.TransformPoint(new Vector3(0,1.7f,6.1f)),new Vector3(1.65f,1.7f,4.0f),car.transform.rotation))
                 {var other=hit.GetComponentInParent<TrainCar>();if(other!=null&&other!=car)throw new InvalidOperationException("Move clear of the vehicle ahead before extending to XV HTV.");}
