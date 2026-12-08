@@ -224,6 +224,7 @@ namespace RearrangedS060
                     Meshes.Add(cut);f.sharedMesh=cut;
                 }
             }
+            BuildFrontChassis(source);
             var clearance=S060FairlieClearance.CylinderSweep(car,engines);
             if(clearance.Length>0)foreach(var filter in body.GetComponentsInChildren<MeshFilter>(true))
             {
@@ -245,6 +246,21 @@ namespace RearrangedS060
                 if(!replaced.Any(h=>h.filter==filter))replaced.Add((filter,filter.sharedMesh));
                 Meshes.Add(trimmed);filter.sharedMesh=trimmed;
             }
+        }
+        // James: the front end showed daylight under the boiler. A fixed frame
+        // as wide as the native S060 plates (x +/-.61) runs from the firebox
+        // enclosure to the buffer beam, turning down behind it to carry the
+        // front equipment. Full width stays above the swinging wheel crowns
+        // (up to 1.50); the deeper part is a narrower web inside them, over the
+        // bogie frame (top 1.34, ending at z 3.55, behind the downturn).
+        private void BuildFrontChassis(MeshRenderer source)
+        {
+            const float half=.61f,rear=.16f,knee=3.60f,beam=3.84f,low=.96f,under=1.38f,flange=1.51f,top=1.62f,web=.38f;
+            var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
+            b.Box(new Vector3(-half,flange,rear),new Vector3(half,top,beam));
+            b.Box(new Vector3(-web,under,rear),new Vector3(web,flange,beam));
+            b.Box(new Vector3(-half,low,knee),new Vector3(half,flange,beam));
+            NativePart(BodyRoot.transform,Finish(b,"Fairlie front chassis"),source);
         }
         // Authoring entry point: only original procedural geometry is exported.
         internal void BuildFixedBody(Transform root, Material[] dark)
