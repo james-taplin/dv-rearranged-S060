@@ -182,6 +182,7 @@ namespace RearrangedS060
         private Mesh drawgear;
         private GameObject drawgearObject;
         private GameObject interior, exterior;
+        private readonly HashSet<Collider> doorways = new HashSet<Collider>();
 
         internal S060TenderBody(TrainCar car) { this.car = car; }
 
@@ -235,6 +236,8 @@ namespace RearrangedS060
             car.ExternalInteractableAboutToBeUnloaded += UnloadExterior;
             LoadInterior(car.loadedInterior);
             LoadExterior(car.loadedExternalInteractables);
+            rearGear.Sweep = ClearDoorways;
+            ClearDoorways();
         }
 
         // Bring the tender up to the frame end. The stock rear coupling datum
@@ -646,6 +649,32 @@ namespace RearrangedS060
                 exteriorParts.Hide(value.transform.Find(path));
         }
 
+        // Each stock side door has a player box and a walkable box. Hiding the
+        // door objects does not reliably remove them in game, so also disable
+        // whatever door-shaped collider stands in either doorway, wherever it
+        // is parented, and keep it that way.
+        private void ClearDoorways()
+        {
+            if (car == null) return;
+            foreach (var (root, space) in new[] { (car.transform, car.transform), (car.interior, car.interior) })
+            {
+                if (root == null) continue;
+                foreach (var c in root.GetComponentsInChildren<Collider>(true))
+                {
+                    if (!c.enabled || c.isTrigger || !(c is BoxCollider)) continue;
+                    if (!InDoorway(CarBounds(c, space))) continue;
+                    if (doorways.Add(c)) fixedParts.Disable(c);
+                    else c.enabled = false;
+                }
+            }
+        }
+
+        // The stock door leaf: X 1.20 to 1.25, Y 1.62 to 2.40, Z -3.39 to -2.81.
+        internal static bool InDoorway(Bounds b) =>
+            Mathf.Abs(b.center.x) > 1.15f && Mathf.Abs(b.center.x) < 1.28f && b.size.x < .12f &&
+            b.min.y > 1.55f && b.max.y < 2.46f && b.size.y > .5f &&
+            b.min.z > -3.45f && b.max.z < -2.75f;
+
         private void UnloadExterior(GameObject value)
         {
             if (value != exterior) return;
@@ -666,6 +695,7 @@ namespace RearrangedS060
             UnloadExterior(exterior);
             if (rearGear != null) { rearGear.Dispose(); rearGear = null; }
             fixedParts.Restore();
+            doorways.Clear();
             if (drawgearObject != null) drawgearObject.SetActive(false);
             Destroy(drawgearObject);
             Destroy(drawgear);
@@ -766,6 +796,7 @@ namespace RearrangedS060
     internal sealed class S060TenderRearGear : MonoBehaviour, IDisposable
     {
         internal Transform[] Roots = Array.Empty<Transform>();
+        internal Action Sweep;
         private readonly Dictionary<Renderer, (bool enabled, bool forced)> hidden = new Dictionary<Renderer, (bool, bool)>();
         private float next;
 
@@ -788,6 +819,7 @@ namespace RearrangedS060
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + .25f;
             Refresh();
+            Sweep?.Invoke();
         }
 
         public void Dispose()
@@ -796,6 +828,7 @@ namespace RearrangedS060
                 if (pair.Key != null) { pair.Key.enabled = pair.Value.enabled; pair.Key.forceRenderingOff = pair.Value.forced; }
             hidden.Clear();
             Roots = Array.Empty<Transform>();
+            Sweep = null;
             if (this != null) { if (Application.isPlaying) Destroy(this); else DestroyImmediate(this); }
         }
     }

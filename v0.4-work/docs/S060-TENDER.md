@@ -128,3 +128,11 @@ The stepped cuts that left notches under the rear roof are replaced by narrow
 cuts below the ceiling, so the roof ends in one line at Z -3.47. The single
 roof sheet behind the ceiling liner is closed with an end face, an underside
 strip and two eave corner blocks. Appearance in game is for James.
+
+## 8 December: side doorway blockers
+
+The stock door leaf has a player box and a walkable box per side (X 1.20-1.23,
+Y 1.62-2.40, Z -3.39 to -2.81). Hiding the door objects left a blocker in game;
+door-shaped box colliders in either doorway are now disabled wherever parented,
+rechecked with the rear-gear watcher and restored with the conversion. Where the
+game had put them is not established. Needs James to walk out both sides.
