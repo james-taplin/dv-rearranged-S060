@@ -370,6 +370,29 @@ namespace RearrangedS060
                 float scale=parent.name=="Moving"||name.StartsWith("Driven gear ")?1f:Mathf.Min(.018f,.026f/Mathf.Max(extent,.001f));
                 for(int j=0;j<3;j++)uv[i+j]=new Vector2(.524f+(Vector3.Dot(b.V[i+j],u)-u0)*scale,.133f+(Vector3.Dot(b.V[i+j],v)-v0)*scale);
             }
+            // The large cylinder castings show a per-triangle patch as repeating
+            // stripes; map each of these as one continuous surface instead.
+            bool barrel=name.StartsWith("Horizontal cylinder ")||name.StartsWith("Cylinder cover ");
+            if(barrel||name.StartsWith("Steam chest "))
+            {
+                const float scale=.012f;var centre=Vector3.zero;foreach(var p in b.V)centre+=p/b.V.Count;
+                for(int i=0;i<uv.Length;i++)
+                {
+                    var normal=n[i];var p=b.V[i]-centre;
+                    if(barrel&&Mathf.Abs(normal.y)<.5f)
+                    {
+                        // Round barrel: smooth shading, arc mirrored so no seam.
+                        var radial=new Vector3(b.V[i].x,0,b.V[i].z);float radius=radial.magnitude;n[i]=radial/radius;
+                        uv[i]=new Vector2(.524f+Mathf.Abs(Mathf.Atan2(radial.x,radial.z))*radius*scale,.133f+p.y*scale);
+                    }
+                    else
+                    {
+                        var u=(Mathf.Abs(normal.y)>.9f?Vector3.right:Vector3.Cross(Vector3.up,normal)).normalized;var v=Vector3.Cross(normal,u);
+                        uv[i]=new Vector2(.524f+Vector3.Dot(p,u)*scale,.133f+Vector3.Dot(p,v)*scale);
+                    }
+                }
+                m.normals=n;
+            }
             m.uv=uv;m.RecalculateTangents();m.RecalculateBounds();Meshes.Add(m);
             var t=Group(parent,name);t.gameObject.AddComponent<MeshFilter>().sharedMesh=m;t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=surface;return t;
         }
