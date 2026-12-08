@@ -925,3 +925,5 @@ rear fittings follow the rear sheet and the upper tail lamp has packing.
 2026-12-08: drivers a further 10% down (1.134 m, stroke 510 mm). Engine centres
 -2.24 / 4.16, axle spacing 1.50, rods and guides unchanged; the opposed
 cylinders fill the wider space at 0.87 m. Frame bottom 0.50.
+
+2026-12-08: seatings under the lower tail lamps close the gap to the floor plate.

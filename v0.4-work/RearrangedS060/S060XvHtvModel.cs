@@ -68,6 +68,15 @@ namespace RearrangedS060
             }
             // Packing between the bunker's rear sheet and the upper tail lamp.
             Box(fixedBody,"Upper tail lamp packing",new Vector3(-.17f,3.00f,-4.170f-S060XvHtvPlan.RearExtension),new Vector3(.17f,3.30f,S060XvHtvPlan.BunkerZ(S060XvHtvPlan.RearFace)+.004f));
+            // Seatings under the lower tail lamps: their native feet stop
+            // 28 mm and more above the bunker floor plate.
+            float lampFoot=-S060XvHtvPlan.RearExtension;
+            foreach(int side in new[]{-1,1})
+            {
+                float x0=Mathf.Min(side*.895f,side*1.138f),x1=Mathf.Max(side*.895f,side*1.138f);
+                Box(fixedBody,"Lower tail lamp toe seating "+side,new Vector3(x0,1.238f,lampFoot-3.989f),new Vector3(x1,1.272f,lampFoot-3.962f));
+                Box(fixedBody,"Lower tail lamp seating "+side,new Vector3(x0,1.238f,lampFoot-4.150f),new Vector3(x1,1.304f,lampFoot-3.989f));
+            }
             var gear=new S060XvHtvNativeGear(body,Meshes);
             for(int group=0;group<2;group++)BuildEngine(root,group,gear);
             S060XvHtvPipes.Build(root,fixedBody,necks,surface,Meshes,frontShift);
