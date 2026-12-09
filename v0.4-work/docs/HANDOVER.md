@@ -1,21 +1,20 @@
-## Fairlie bunkers moved inside the tank skin and deepened - 9 December 2026
+## Fairlie bunkers re-fitted to James's white boxes - 9 December 2026
 
-James: the dark grey bunkers clipped the outer skin; make them deeper, down to
-the tank bottom, with only a small lip above the tank top. Only the top view and
-a side view reached me; the depth is my reading of the side view.
+James sent the two marked images (top and side) and said my first attempt had
+misread them. Measured against the old box (x -1.42..-.86, y 2.35..3.05, z
+-1.30..0.35) in the side view (about 164 px/m): the marked box runs from the
+tank-top line (about y 2.79) down to about y 1.80, same length, and in the top
+view it is the old footprint moved inward off the skin.
 
-- From the native `s060_body` mesh: tank outer skin |x| 1.28-1.31, top rim
-  y 2.93, floor y 1.66. Bunker walls now x -1.215..-.86 (outer wall inside the
-  skin), floor y 1.66, top y 3.00 (`S060FairliePlan.Bunker*`). The tank cut-out
-  keeps the skin outside x -1.22, so only the top deck is removed.
-- The native coal pile/pickup/receiver placement follows the new box
-  (`S060FairlieCab.CoalPlacement`: floor +0.04 to 0.05 under the rim). Audit
-  bounds in `Fairlie/*Audit.cs` updated, not run (Unity audits fail here).
-- The plates are in the Fairlie bundle: re-exported with
-  `Fairlie/Build.CarChanger.ps1` (authoring passed, bundle SHA256 308D0570...,
-  staged in `build/fairlie-0.4/car-changer-candidate`). A core-only install does
-  not show this; the bundle must be installed with the matching core.
-  Not installed, not seen in game.
+- Bunker now x -1.255..-.78 (outer wall inside the skin, tank outer face |x|
+  1.28-1.31), y 1.80..2.86 (lip about 0.07 over the tank top), z unchanged
+  (`S060FairliePlan.Bunker*`). The tank cut-out follows `BunkerInnerX`, and the
+  skin outside `SkinKeepX` stays. The first attempt (y 1.66..3.00, x -1.215..-.86)
+  is superseded.
+- Coal placement follows the box; `Fairlie/*Audit.cs` bounds updated, not run
+  (Unity audits fail here). Bundle re-exported with `Fairlie/Build.CarChanger.ps1`
+  and staged in `build/fairlie-0.4/car-changer-candidate`; a core-only install
+  does not show this. Not installed, not seen in game.
 
 ## Dryope moving parts on the stock S060 valve-gear steel - 9 December 2026
 

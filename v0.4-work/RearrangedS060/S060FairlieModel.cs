@@ -109,7 +109,7 @@ namespace RearrangedS060
                 }
                 return result;
             }
-            var pocketPlanes=new[]{(axis:0,edge:S060FairliePlan.SkinKeepX,above:true),(axis:0,edge:-.86f,above:false),(axis:1,edge:2.35f,above:true),(axis:1,edge:3.30f,above:false),(axis:2,edge:S060FairliePlan.BunkerOuterZ,above:false),(axis:2,edge:S060FairliePlan.CabFront,above:true)};
+            var pocketPlanes=new[]{(axis:0,edge:S060FairliePlan.SkinKeepX,above:true),(axis:0,edge:S060FairliePlan.BunkerInnerX,above:false),(axis:1,edge:2.35f,above:true),(axis:1,edge:3.30f,above:false),(axis:2,edge:S060FairliePlan.BunkerOuterZ,above:false),(axis:2,edge:S060FairliePlan.CabFront,above:true)};
             bool reverse=!sourceSpace&&matrix.determinant<0;
             for (int sub = 0; sub < src.subMeshCount; sub++)
             {
@@ -119,7 +119,7 @@ namespace RearrangedS060
                     var a=Vertex(input[i]);var b=Vertex(input[i+(reverse?2:1)]);var c=Vertex(input[i+(reverse?1:2)]);
                     var low=Vector3.Min(a.Position,Vector3.Min(b.Position,c.Position));var high=Vector3.Max(a.Position,Vector3.Max(b.Position,c.Position));
                     if(high.z<minimumZ||high.y<minimumY||low.y>maximumY)continue;
-                    bool pocketOverlap=coalPocket&&low.x<=-.86f&&high.y>=2.35f&&low.y<=3.30f&&low.z<=S060FairliePlan.BunkerOuterZ&&high.z>=S060FairliePlan.CabFront;
+                    bool pocketOverlap=coalPocket&&low.x<=S060FairliePlan.BunkerInnerX&&high.y>=2.35f&&low.y<=3.30f&&low.z<=S060FairliePlan.BunkerOuterZ&&high.z>=S060FairliePlan.CabFront;
                     if(low.z>=minimumZ&&low.y>=minimumY&&high.y<=maximumY&&!pocketOverlap)
                     {output.Add(Add(a));output.Add(Add(b));output.Add(Add(c));continue;}
                     // Clip only crossing faces. Transform only vertices actually
