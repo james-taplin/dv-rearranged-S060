@@ -1,3 +1,22 @@
+## Full coal and water after every conversion - 9 December 2026
+
+James, from the Saxon HUD (water 4.5 and coal 1.2 shown nearly empty after the
+switch): an S060 converted through the mod must always have full coal and
+water, and moving to smaller stores must discard the excess safely.
+
+- `S060Stores.Fill`: after every live arrangement change (`S060Conversion.SwitchTo`,
+  not a saved-game restore) the loco's `water` and `coal` containers are set to
+  capacity, and mass is refreshed immediately. Simulation authority only; a
+  failed fill is logged and leaves the conversion in place.
+- The excess discard was already in place: switching away from a larger store
+  first restores stock capacity (`S060MeyerCapacity.Dispose` clamps and logs what
+  was dropped), and the new arrangement is then filled.
+- 0-6-0 Tender: its bunker store is zero capacity (coal is on the tender), so it
+  is untouched. The side tanks fill. The spawned tender's own stores are not
+  filled here.
+- Runtime build: 0 warnings. 258 functional and 47 transaction checks pass. The
+  Fairlie fixed bodywork is unchanged, so the installed bundle stays valid.
+
 ## Fairlie bodywork bundle rebuilt to match the installed runtime - 9 December 2026
 
 James's sweep of the 14:15 install (core `938F716B...`, from `6453198f`) showed

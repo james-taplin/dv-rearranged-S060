@@ -266,7 +266,14 @@ namespace RearrangedS060
         {
 #if B99_S060_FUNCTIONAL
             S060PowerBoost.Off(car);
-            try { SwitchToCore(car, selection, restoring); }
+            try
+            {
+                SwitchToCore(car, selection, restoring);
+                // Fail-safe: a fill error must not undo a completed conversion.
+                if (!restoring)
+                    try { S060Stores.Fill(car); }
+                    catch (Exception ex) { Main.Logger.LogException(car.ID + ": coal and water could not be filled", ex); }
+            }
             finally { S060PowerBoost.Refresh(car); }
 #else
             SwitchToCore(car, selection, restoring);
