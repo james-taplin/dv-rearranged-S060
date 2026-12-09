@@ -258,3 +258,40 @@ HP no longer backs up. The remaining shortfall at 50 km/h on short cutoff
 comes from elsewhere, probably the drop as HP releases into the receiver plus
 the native valve-flow cap. It is not yet isolated. The Saxon also fades from
 its 1.8 kg/s HP flow and small drivers.
+
+## Short-cutoff weakness traced (9 December 2026)
+
+`tests/Articulated/CompoundLossProbe.cs` (runs with the matrix) instruments
+each compound stage against the native stock engine at the weak points.
+Output: `power-matrix/2026-12-09/compound-loss-probe.txt`. Findings and fixes:
+
+1. **LP fed steam below saturation.** The ideal-gas receiver fell to about
+   99 C at 2 bar (saturation 120 C). LP reads that as intake temperature, so
+   its native condensation ratio dropped below 1, where native mean pressure
+   subtracts work. LP did 0.6 kNm from 1.05 kg/s. Fixed: the receiver
+   temperature handed to LP is floored at native SteamTables saturation.
+   Meyer 50 km/h, 25%: 0.80 -> 0.86x stock.
+2. **HP valve flow under-sized for the cylinders.** Native caps each
+   stroke's steam at throttleMaxFlow for the time the valve is open; stock
+   is 2 kg/s for 84.5 L. The Saxon HP had 1.8 kg/s for 95.8 L on small
+   drivers (admission 4.5 bar where stock gets 7.2), and the Meyer's
+   longer-stroke HP had 2 kg/s for 92.9 L. Fixed in stock proportion: Meyer
+   HP 2.2, Saxon HP 2.27 kg/s. LP flows stay (they are also the blast
+   capacity, so changing them would weaken the draught; tested, no pull effect).
+3. **LP cutoff rule is not the lever.** Volume ratio x0.7 was worse and x1.4
+   gained at most 6%; the x1.0 rule stays.
+
+Result, pull vs stock:
+
+| Point | Meyer | Saxon |
+|---|---|---|
+| 30 km/h, 25% | 1.36 | 1.15 |
+| 50 km/h, 25% | 1.07 | 0.85 |
+| 50 km/h, 50% | 1.15 | 1.08 |
+| 70 km/h, 25% | 0.92 | 0.82 |
+| 70 km/h, 50% | 1.04 | 0.66 |
+
+Both now draw up to their scaled HP flow (2.2 / 2.27 kg/s) where steam
+limits. The Saxon still fades above about 50 km/h: its 0.567 m drivers turn
+1.26x faster than stock at the same speed, so each stroke has less valve
+time. That follows the native valve law for small drivers.

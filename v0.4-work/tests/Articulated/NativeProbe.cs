@@ -142,6 +142,7 @@ internal static partial class NativeProbe
             var stage = ProductionStageCrossCheck(args[2]);
             File.WriteAllLines(Path.ChangeExtension(args[2], ".stage-cross-check.csv"), new[] { "speedKmh,reverser,nativeKN,nativeKgS,stageKN,stageKgS,stageOverNative" }
                 .Concat(stage.Select(r => string.Join(",", r))));
+            CompoundLossProbe();
             Console.WriteLine(checks + " checks passed; power matrix written. No Unity scene or driving executed.");
             return;
         }
@@ -315,7 +316,7 @@ internal static partial class NativeProbe
     private static void CalibrationPrecision()
     {
         Check(S060SteamCalibration.Meyer.HpBore == .42 && S060SteamCalibration.Meyer.LpBore == .594 && S060SteamCalibration.Meyer.Stroke == .6707097 &&
-            S060SteamCalibration.Meyer.HpChest == .2 && S060SteamCalibration.Meyer.LpChest == .4 && S060SteamCalibration.Meyer.HpFlow == 2 && S060SteamCalibration.Meyer.LpFlow == 4, "Shared cycle dimensions retain the original double constants exactly");
+            S060SteamCalibration.Meyer.HpChest == .2 && S060SteamCalibration.Meyer.LpChest == .4 && S060SteamCalibration.Meyer.HpFlow == 2.2 && S060SteamCalibration.Meyer.LpFlow == 4, "Shared cycle dimensions retain the original double constants exactly");
         Check(S060SteamCalibration.Meyer.NativeHpBore == .42f && S060SteamCalibration.Meyer.NativeLpBore == .594f &&
             S060SteamCalibration.Meyer.NativeStroke == 2 * .33535485f && S060SteamCalibration.Meyer.HpChestLitres == 200f && S060SteamCalibration.Meyer.LpChestLitres == 400f, "Shared proxy/native dimensions retain the original float constants exactly");
         Check(BitConverter.SingleToInt32Bits(S060SteamCalibration.Dockside.Stroke) == BitConverter.SingleToInt32Bits(.47091934f) &&

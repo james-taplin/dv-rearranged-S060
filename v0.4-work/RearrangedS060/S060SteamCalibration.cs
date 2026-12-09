@@ -14,7 +14,12 @@ namespace RearrangedS060
             // the former 70/160 L estimates, smaller than one cylinder's
             // full-gear fill, halved admission pressure (9 Dec 2026).
             internal const float HpChestLitres = 225f, LpChestLitres = 540f;
-            internal const float HpFlow = 1.8f, LpFlow = 4.3f;
+            // Valve flow in the stock S060's proportion to cylinder volume
+            // (2 kg/s for 84.5 L, 23.66 kg/s per cubic metre). The native
+            // valve-flow cap limits each stroke's steam at speed, so an
+            // under-sized flow starved admission (9 Dec 2026).
+            // HP only: LP flow is also the blast capacity (draught), so it stays.
+            internal const float HpFlow = 2.27f, LpFlow = 4.3f;
             internal const double ReceiverVolume = .080;
 #if B99_S060_ARTICULATED || B99_MEYER
             internal static MeyerCompoundCycle CreateCycle() => new MeyerCompoundCycle(HpBore,LpBore,Stroke,
@@ -24,13 +29,15 @@ namespace RearrangedS060
         internal static class Meyer
         {
             internal const double HpBore = .42, LpBore = .594, Stroke = .6707097;
-            internal const double HpChest = .2, LpChest = .4, HpFlow = 2, LpFlow = 4;
+            // HP valve flow in the stock S060's proportion to cylinder volume
+            // (2 kg/s for 84.5 L); LP flow is the blast capacity and stays.
+            internal const double HpChest = .2, LpChest = .4, HpFlow = 2.2, LpFlow = 4;
             internal const float NativeHpBore = (float)HpBore, NativeLpBore = (float)LpBore, NativeStroke = (float)Stroke;
             internal const float HpChestLitres = 200, LpChestLitres = 400;
             internal const float NativeCrankRadius = .33535485f;
 #if B99_S060_ARTICULATED || B99_MEYER
             internal static MeyerCompoundCycle CreateCycle() =>
-                new MeyerCompoundCycle(HpBore, LpBore, Stroke, HpChest, LpChest, HpFlow);
+                new MeyerCompoundCycle(HpBore, LpBore, Stroke, HpChest, LpChest, HpFlow, lpFlow: LpFlow);
 #endif
         }
         internal static class Dockside

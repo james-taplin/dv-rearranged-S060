@@ -1,3 +1,15 @@
+## Compound short-cutoff weakness traced and fixed - 9 December 2026
+
+James: still too weak. `CompoundLossProbe` found (a) LP intake temperature
+below saturation driving native condensation ratio under 1, fixed with a
+saturation floor (`MeyerNativeStage.ReceiverSteamCelsius`); (b) HP valve flow
+under-sized for the cylinders, fixed in stock proportion (Meyer HP 2 -> 2.2,
+Saxon HP 1.8 -> 2.27 kg/s; LP flows unchanged as they set blast capacity).
+Meyer is now 1.04-1.36x stock at speed except 70 km/h, 25% (0.92); Saxon
+above stock to 50 km/h on 50%, fading beyond on its small drivers.
+Power matrix, functional, multiplayer managed, Transactions, articulated
+native probe pass. Not packaged or installed; no game run.
+
 ## Compound LP cutoff - 9 December 2026
 
 LP cutoff = max(HP cutoff, HP/LP volume ratio) in the cycle and in the LP
