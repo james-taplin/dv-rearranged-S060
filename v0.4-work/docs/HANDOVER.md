@@ -1,3 +1,23 @@
+## Fairlie coal boxes checked: coal coverage and nothing else inside - 9 December 2026
+
+James asked for a check that the coal levels fill both boxes and that nothing
+but coal (no water, no other meshes) is in them.
+
+- Coal: recomputed the placement for all seven native stages (stages 1-4 are a
+  top layer plus the full-size `coal5` base, 5-7 are single layers). Every stage
+  spans the whole bunker length (z -1.22..0.27 between end plates -1.27..0.32)
+  and the whole width between the walls (.355 m); heights rise from the floor
+  (y 1.85) to the rim (2.81) with fill, stage 7 a thin sheet on the floor.
+- Other meshes: the native body had nine small ladder rungs (x -.876, every
+  .11 m from y 1.89) and the tank's cab-end bulkhead (z -1.30, y 1.55..2.33) inside
+  the box below the old cut-out line (y 2.35), so five rungs would poke out at low
+  coal. The cut-out now starts at the bunker floor (`BunkerFloorY`), so they and
+  the bulkhead part inside the box are removed. The native tank has no water
+  mesh in the body export; the water-hatch lids are hidden (front) or sit on the
+  opposite rear side. Same `Section` cut serves both boxes (rear is the copy).
+- Runtime only, functional suite 258 passed; the Unity coal audit was not run.
+  Not installed, not seen in game.
+
 ## Fairlie rear end: closed shells, whole lower fittings, mirrored lamps - 9 December 2026
 
 James's in-game test (with `d020f1b9` installed) still showed gaps, broken
