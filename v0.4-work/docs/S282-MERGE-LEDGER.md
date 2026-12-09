@@ -126,7 +126,19 @@ Points to settle before porting:
    2-8-2. Switching back to stock restores the exact original boiler and
    firebox values. The Shay and Dryope geared drives still need their own
    check in the power matrix.
-4. **Gauge and readout:** read S060's native safety-valve pressure and the
+4. **Compound interaction (found 9 Dec 2026, after the HP intake fix
+   `a2e655d5`):**
+   - **Pressure:** the extra pressure reaches the compounds without new code.
+     `MeyerNativeStage` passes the live boiler pressure to
+     `MeyerCompoundCycle.Advance` every tick, and the native-law HP intake
+     fills the chest up to that pressure.
+   - **Flow:** a flow boost does not reach them. The cycle copies its maximum
+     flow once, when it is built (`Stage.MaximumIntake` is readonly; Meyer and
+     XV HTV cycles come from `S060SteamCalibration.*.CreateCycle`), so a
+     PowerBoost-style write to `throttleMaxFlow` would change only the native
+     readout and `BlastCapacity`. Give the cycle a settable intake scale that
+     the boost sets and restores, and include it in the power matrix.
+5. **Gauge and readout:** read S060's native safety-valve pressure and the
    cab gauge's maximum from the live definition, and confirm the gauge range
    covers the boosted pressure.
 
