@@ -156,6 +156,52 @@ namespace RearrangedS060
             for (int sub = 0; sub < tris.Count; sub++) mesh.SetTriangles(tris[sub],sub);
             mesh.RecalculateBounds(); return mesh;
         }
+        // Whole triangles only (no clipping, so shells stay closed), in datum
+        // space. keep receives the triangle's three datum-space positions.
+        // Parts whose car-space bounds start at or ahead of this z are front-end fittings.
+        internal const float FrontEndZoneZ = 2.0f;
+        // LMS split parts keep the whole body's vertex buffer, so mesh bounds
+        // span the loco; measure only the vertices the part's triangles use.
+        internal static bool UsedBounds(MeshFilter f, Transform datum, out Vector3 low)
+        {
+            low=Vector3.positiveInfinity;
+            if(!f.sharedMesh.isReadable)return false;
+            var m=datum.worldToLocalMatrix*f.transform.localToWorldMatrix;var v=f.sharedMesh.vertices;
+            foreach(int i in f.sharedMesh.triangles)low=Vector3.Min(low,m.MultiplyPoint3x4(v[i]));
+            return low.z<float.PositiveInfinity;
+        }
+        internal static Mesh WholeTriangles(MeshFilter source, Transform datum, Func<Vector3,Vector3,Vector3,bool> keep, string name)
+        {
+            var src=source.sharedMesh;
+            if(src==null||!src.isReadable)throw new InvalidOperationException("Readable native mesh required: "+source.name);
+            var matrix=datum.worldToLocalMatrix*source.transform.localToWorldMatrix;var normalMatrix=matrix.inverse.transpose;
+            var v=src.vertices;var n=src.normals;var uv=src.uv;var uv2=src.uv2;var colors=src.colors;var tangent=src.tangents;
+            var p=v.Select(x=>matrix.MultiplyPoint3x4(x)).ToArray();
+            var map=new Dictionary<int,int>();var order=new List<int>();var tris=new List<int[]>();
+            for(int sub=0;sub<src.subMeshCount;sub++)
+            {
+                var t=src.GetTriangles(sub);var output=new List<int>();
+                for(int i=0;i<t.Length;i+=3)
+                {
+                    if(!keep(p[t[i]],p[t[i+1]],p[t[i+2]]))continue;
+                    for(int k=0;k<3;k++){if(!map.TryGetValue(t[i+k],out int id)){id=order.Count;map.Add(t[i+k],id);order.Add(t[i+k]);}output.Add(id);}
+                }
+                tris.Add(output.ToArray());
+            }
+            var mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            mesh.vertices=order.Select(i=>p[i]).ToArray();
+            if(n.Length==v.Length)mesh.normals=order.Select(i=>normalMatrix.MultiplyVector(n[i]).normalized).ToArray();
+            if(uv.Length==v.Length)mesh.uv=order.Select(i=>uv[i]).ToArray();
+            if(uv2.Length==v.Length)mesh.uv2=order.Select(i=>uv2[i]).ToArray();
+            if(colors.Length==v.Length)mesh.colors=order.Select(i=>colors[i]).ToArray();
+            if(tangent.Length==v.Length)mesh.tangents=order.Select(i=>{var d=matrix.MultiplyVector(new Vector3(tangent[i].x,tangent[i].y,tangent[i].z)).normalized;return new Vector4(d.x,d.y,d.z,tangent[i].w<0?-1:1);}).ToArray();
+            mesh.subMeshCount=tris.Count;for(int sub=0;sub<tris.Count;sub++)mesh.SetTriangles(tris[sub],sub);
+            mesh.RecalculateBounds();return mesh;
+        }
+        // The front lower-body rule, shared by the live front (kept) and its
+        // rear copy: a triangle is retired only if all three corners are in the
+        // retired underframe band.
+        internal static bool FrontRetired(Vector3 p)=>p.y<1.65f&&p.z>-3.45f&&p.z<S060FairliePlan.NativeEndZ;
         // Native cab rear wall (inner face z -3.45): the coal hatch is a framed
         // plate x .81..1.14, y 2.09..2.39. Cut exactly that rectangle (frame, its
         // corner bolts and the wall behind it) and turn it 180 degrees about the
@@ -251,8 +297,18 @@ namespace RearrangedS060
                 var matrix = car.worldToLocalMatrix * f.transform.localToWorldMatrix;
                 var b = f.sharedMesh.bounds;
                 if (matrix.MultiplyPoint3x4(b.center).z + b.extents.magnitude < S060FairliePlan.CabFront) continue;
-                float minimumY=f.name=="s060_pilot"?-1000f:1.60f;
-                var copy = Section(f,car,S060FairliePlan.CabFront,minimumY,"Fairlie rear " + f.name,true);
+                // Front-end parts that reach below y 1.60 (lower lamps, handle,
+                // air pump ...) are copied whole, never cut there, so the rear end
+                // is complete. Others keep the proven section copy. The native cylinders are supplied by the Fairlie gear.
+                if(f.name.IndexOf("cylinder",StringComparison.OrdinalIgnoreCase)>=0)continue;
+                bool endPart=f.name!="s060_body"&&f.name!="s060_pilot"&&UsedBounds(f,car,out var low)&&low.z>=FrontEndZoneZ&&low.y<1.60f;
+                Mesh copy;
+                if(endPart)copy=WholeTriangles(f,car,(a,c,d)=>true,"Fairlie rear "+f.name);
+                else
+                {
+                    float minimumY=f.name=="s060_pilot"?-1000f:1.60f;
+                    copy = Section(f,car,S060FairliePlan.CabFront,minimumY,"Fairlie rear " + f.name,true);
+                }
                 if (copy.vertexCount == 0) { Object.DestroyImmediate(copy); continue; }
                 NativePart(rear,copy,renderer);
                 if(f.name=="s060_body")
@@ -260,7 +316,9 @@ namespace RearrangedS060
                     // The native front end (z >= NativeEndZ, below the plate) is kept
                     // as is at the front (see Retired below) and copied reversed
                     // onto the rear end.
-                    var end=Section(f,car,S060FairliePlan.NativeEndZ,-1000f,"Fairlie rear native end",false,false,1.60f);
+                    // Whole triangles kept by the front's own rule below the
+                    // plate in the end zone: closed shells, no cut faces.
+                    var end=WholeTriangles(f,car,(a,c,d)=>!(FrontRetired(a)&&FrontRetired(c)&&FrontRetired(d))&&Mathf.Min(a.y,Mathf.Min(c.y,d.y))<1.60f&&Mathf.Max(a.z,Mathf.Max(c.z,d.z))>=S060FairliePlan.NativeEndZ,"Fairlie rear native end");
                     if(end.vertexCount==0)Object.DestroyImmediate(end);else NativePart(rear,end,renderer);
                 }
             }
@@ -317,7 +375,7 @@ namespace RearrangedS060
                 if (!f.sharedMesh.isReadable) throw new InvalidOperationException("Native Fairlie shell is not readable.");
                 var original=f.sharedMesh; var local=car.worldToLocalMatrix*f.transform.localToWorldMatrix;
                 var vertices=original.vertices; var copy=Object.Instantiate(original); copy.name="Fairlie local fixed-frame relief";
-                bool Retired(Vector3 p) => f.name!="s060_tank_l"&&((p.y<1.65f && p.z>-3.45f && p.z<S060FairliePlan.NativeEndZ) || (p.z < S060FairliePlan.CabRear-.005f));
+                bool Retired(Vector3 p) => f.name!="s060_tank_l"&&(FrontRetired(p) || (p.z < S060FairliePlan.CabRear-.005f));
                 // The native cab-side ladders (rails and rungs, x +-1.15..1.45,
                 // y .40..1.40, z -3.43..-2.77) are not underframe; keep them.
                 bool Ladder(Vector3 p) => f.name=="s060_body"&&Mathf.Abs(p.x)>1.15f&&Mathf.Abs(p.x)<1.45f&&p.y>.40f&&p.y<1.40f&&p.z>-3.43f&&p.z<-2.77f;

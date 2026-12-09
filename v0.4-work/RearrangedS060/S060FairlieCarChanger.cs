@@ -36,7 +36,6 @@ namespace RearrangedS060
         private object frontLight, rearLight;
         internal MaterialHolder Materials {get;private set;}
         internal Action PresentationChanged;
-        internal static float RearLampShift=>MeyerPlan.BulkheadRear-.13f-.85f-MeyerPlan.NativeRearLampGlassZ;
         internal static MeshRenderer BodyMaterialSource(Transform body)
         {
             bool Far(Transform part){for(var t=part;t!=null&&t!=body;t=t.parent)if(t.name.IndexOf("LOD1",StringComparison.OrdinalIgnoreCase)>=0)return true;return false;}
@@ -202,32 +201,33 @@ namespace RearrangedS060
         {
             var parent=new GameObject("[Fairlie CC light templates]");parent.SetActive(false);templates.Add(parent);
             var markers=new GameObject("Rear lamp positions");markers.transform.SetParent(parent.transform,false);
-            float shift=RearLampShift;
-            var rear=car.transform.Find("LocoS060_Headlights/RearSide");
-            foreach(var t in body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_lower_left"||t.name=="s060_taillight_lower_right")
-                    .Concat(new[]{rear.Find("s060_headlight_glass_R_LO")}))
-            {
-                if(t==null)throw new InvalidOperationException("Native rear lamp geometry missing.");
-                var m=t.localToWorldMatrix;var p=m.GetColumn(3);p+=(Vector4)car.transform.TransformVector(new Vector3(0,0,shift));m.SetColumn(3,p);
-                Move(markers,car.transform,t,t.parent.worldToLocalMatrix*m);
-            }
-            var frontGlass=car.transform.Find("LocoS060_Headlights/FrontSide/s060_headlight_glass_F_HI");
-            var oldHigh=rear.Find("s060_headlight_glass_R_HI");
-            var frontBounds=CarBounds(frontGlass.GetComponent<MeshFilter>(),car.transform);var rearBounds=CarBounds(oldHigh.GetComponent<MeshFilter>(),car.transform);
+            // The Fairlie's rear end is the front end turned about the cab
+            // (S060FairlieModel copies the front lower lamps whole), so each rear
+            // glass goes to the mirror of its front glass, as the high lamp did.
+            // The native cab-end lamp housings are retired below, not shifted.
+            var rear=car.transform.Find("LocoS060_Headlights/RearSide");var front=car.transform.Find("LocoS060_Headlights/FrontSide");
             float Ratio(float a,float b)=>a>.00001f&&b>.00001f?a/b:1f;
-            var scale=new Vector3(Ratio(frontBounds.size.x,rearBounds.size.x),Ratio(frontBounds.size.y,rearBounds.size.y),Ratio(frontBounds.size.z,rearBounds.size.z));
-            var desired=Matrix4x4.Translate(S060FairliePlan.RearPoint(frontBounds.center))*Matrix4x4.Scale(scale)*Matrix4x4.Translate(-rearBounds.center)*car.transform.worldToLocalMatrix*oldHigh.localToWorldMatrix;
-            Move(markers,car.transform,oldHigh,oldHigh.parent.worldToLocalMatrix*car.transform.localToWorldMatrix*desired);
+            void Mirror(string frontName,string rearName)
+            {
+                var frontGlass=front.Find(frontName);var rearGlass=rear.Find(rearName);
+                if(frontGlass==null||rearGlass==null)throw new InvalidOperationException("Native lamp glass missing: "+frontName+"/"+rearName);
+                var frontBounds=CarBounds(frontGlass.GetComponent<MeshFilter>(),car.transform);var rearBounds=CarBounds(rearGlass.GetComponent<MeshFilter>(),car.transform);
+                var scale=new Vector3(Ratio(frontBounds.size.x,rearBounds.size.x),Ratio(frontBounds.size.y,rearBounds.size.y),Ratio(frontBounds.size.z,rearBounds.size.z));
+                var desired=Matrix4x4.Translate(S060FairliePlan.RearPoint(frontBounds.center))*Matrix4x4.Scale(scale)*Matrix4x4.Translate(-rearBounds.center)*car.transform.worldToLocalMatrix*rearGlass.localToWorldMatrix;
+                Move(markers,car.transform,rearGlass,rearGlass.parent.worldToLocalMatrix*car.transform.localToWorldMatrix*desired);
+            }
+            Mirror("s060_headlight_glass_F_LO","s060_headlight_glass_R_LO");
+            Mirror("s060_headlight_glass_F_HI","s060_headlight_glass_R_HI");
             var container=new GameObject("[Fairlie CC lamp positions]");container.transform.SetParent(car.transform,false);markerRoots.Add(container);
             var positions=new ChangeObject(container.transform,markers,Array.Empty<GameObject>(),false,Materials);changes.Add(positions);EnsurePlacement(positions,car.transform);
             // LMS supplies near and distant copies with the same part name.
             // Retire and restore both through the existing DVCC visual lease.
-            var oldHousings=body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_upper").Select(t=>t.gameObject).ToArray();
-            if(oldHousings.Length==0)throw new InvalidOperationException("Native split upper rear lamp housings are missing.");
+            var oldHousings=body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_upper"||t.name=="s060_taillight_lower_left"||t.name=="s060_taillight_lower_right").Select(t=>t.gameObject).ToArray();
+            if(!oldHousings.Any(h=>h.name=="s060_taillight_upper")||!oldHousings.Any(h=>h.name=="s060_taillight_lower_left"))throw new InvalidOperationException("Native split rear lamp housings are missing.");
             changes.Add(new ChangeObject(car.transform,null,oldHousings,true,Materials));
             var cfg=ScriptableObject.CreateInstance<LocoS060440Config>();templatesConfig=cfg;
             cfg.RearSettings.TopGlarePosition=S060FairliePlan.RearPoint(cfg.FrontSettings.TopGlarePosition);
-            cfg.RearSettings.LeftGlarePosition+=Vector3.forward*shift;cfg.RearSettings.RightGlarePosition+=Vector3.forward*shift;
+            cfg.RearSettings.LeftGlarePosition=S060FairliePlan.RearPoint(cfg.FrontSettings.LeftGlarePosition);cfg.RearSettings.RightGlarePosition=S060FairliePlan.RearPoint(cfg.FrontSettings.RightGlarePosition);
             // 1.5.4 writes HighBeamMesh to the low filter. Keep its mesh slots
             // null and retain the actual native controlled glass renderer.
             frontLight=Native("HeadlightChanges.LocoS060440HeadlightChanger",cfg,car,Enum.Parse(NativeType("HeadlightChanges.HeadlightDirection"),"Front"));Invoke(frontLight,"Apply");

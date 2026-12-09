@@ -154,12 +154,12 @@ public static class FairlieNativeAudit
             }));
             Check(!windowMesh.isReadable,"Rear-boiler copying does not alter native window readability");windowRenderer.enabled=false;
             var rearBody=(GameObject)modelType.GetField("BodyRoot",All).GetValue(model);
-            float lampShift=(float)mod.GetType("RearrangedS060.S060FairlieCarChanger",true).GetProperty("RearLampShift",All).GetValue(null,null);
             // The separate actual-DVCC fixture exercises and restores these
             // native moves. Apply the same runtime datum to this render/contact
             // fixture, which intentionally has no active TrainCar startup.
-            foreach(var part in body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_lower_left"||t.name=="s060_taillight_lower_right"))part.position+=clone.transform.TransformVector(Vector3.forward*lampShift);
-            foreach(var renderer in body.GetComponentsInChildren<Renderer>(true).Where(r=>r.name=="s060_taillight_upper"))renderer.enabled=false;
+            // Runtime retires the native cab-end lamp housings; the rear end lamps
+            // are the front lower lamps copied whole by BuildBody.
+            foreach(var renderer in body.GetComponentsInChildren<Renderer>(true).Where(r=>r.name=="s060_taillight_upper"||r.name=="s060_taillight_lower_left"||r.name=="s060_taillight_lower_right"))renderer.enabled=false;
             var plan=mod.GetType("RearrangedS060.S060FairliePlan",true);float rearCoupler=(float)plan.GetField("RearCouplerZ",All).GetRawConstantValue();
             Check(Mathf.Abs(rearCoupler-(-4.8f-4.57f))<.00001f,"Rear native coupler datum mirrors the original front anchor around the cab.");
             float rearOffset=rearCoupler+4.57f;NativeCouplingPreview.Apply(clone,owned,rearOffset,rearOffset,true);

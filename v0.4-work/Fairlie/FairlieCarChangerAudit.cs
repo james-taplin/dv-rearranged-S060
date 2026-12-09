@@ -72,7 +72,7 @@ public static class FairlieCarChangerAudit
         {
             string letter=side=="FrontSide"?"F":"R";var root=Child(host,"LocoS060_Headlights/"+side);
             var high=Mesh(root,"s060_headlight_glass_"+letter+"_HI",mat);high.transform.localPosition=new Vector3(0,side=="FrontSide"?3.36f:3.113f,side=="FrontSide"?3.88f:-4.31f);
-            Mesh(root,"s060_headlight_glass_"+letter+"_LO",mat);
+            var low=Mesh(root,"s060_headlight_glass_"+letter+"_LO",mat);low.transform.localPosition=new Vector3(0,side=="FrontSide"?1.402f:1.556f,side=="FrontSide"?4.006f:-4.216f);
             var type=game.GetType("DV.Simulation.Cars.Headlight",true);
             foreach(string name in new[]{"HeadlightHigh","HeadlightsLowRight","HeadlightsLowLeft"})
             {
@@ -191,7 +191,9 @@ public static class FairlieCarChangerAudit
             Check((nativeHigh.position-new Vector3(0,3.36f,-8.68f)).sqrMagnitude<.000001f,"CC high lamp glass matches the opposed smokebox position.");
             Check(nativeHigh.GetComponent<MeshRenderer>()==nativeHighRenderer&&nativeHigh.GetComponent<MeshFilter>().sharedMesh==nativeHighMesh&&nativeHigh.gameObject.activeSelf,"Native high glass renderer and mesh references remain under the original light controller.");
             var lower=body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_lower_left"||t.name=="s060_taillight_lower_right").ToArray();
-            Check(lower.Length==4&&lower.All(t=>Mathf.Abs(t.localPosition.z+4.72f)<.001f),"Both LODs of both lower lamps match the rear beam fitting.");
+            Check(lower.Length==4&&lower.All(t=>!t.gameObject.activeSelf),"Both LODs of both native cab-end lower lamps retire; the rear end carries the front lower lamps.");
+            var nativeLow=host.transform.Find("LocoS060_Headlights/RearSide/s060_headlight_glass_R_LO");
+            Check((nativeLow.position-new Vector3(0,1.402f,-8.806f)).sqrMagnitude<.000001f,"CC low lamp glass matches the opposed front low lamp.");
             Check(host.GetComponentsInChildren(cc.GetType("CarChanger.Game.Components.AppliedChange",true),true).Length==0,"No independently saved CC arrangement was introduced.");
             // Explicit streaming/repaint calls exercise the same native CC helpers.
             Call(cab,"Refresh");Check(coal.GetComponentsInChildren(game.GetType("LocoResourceReceiver",true),false).Length==2&&coal.GetComponentsInChildren(game.GetType("ShovelCoalPile",true),true).Length==2,"Repaint/reapply retains exactly two finite pickups and two refill receivers.");
@@ -208,7 +210,7 @@ public static class FairlieCarChangerAudit
             Check(coal.Find("CoalRefillTarget").gameObject.activeSelf&&inside.transform.Find("Static/s060_cab").gameObject.activeSelf,"Native refill and static cabin restore on removal.");
             Check(external.GetComponentsInChildren<HingeJoint>(true).SequenceEqual(hinges),"Cab removal preserves the exact original joint instances.");
             Object.DestroyImmediate(detailCopy.gameObject);Call(appearance,"Dispose");Call(appearance,"Dispose");Check(root.GetComponentsInChildren<MeshRenderer>(true).Length==0,"Repeated removal clears all authored fixed bodywork.");
-            Check(upper.All(t=>t.gameObject.activeSelf)&&lower.All(t=>t.localPosition==Vector3.zero),"CC lamp removal restores both LODs' native visibility and transforms.");
+            Check(upper.All(t=>t.gameObject.activeSelf)&&lower.All(t=>t.gameObject.activeSelf&&t.localPosition==Vector3.zero),"CC lamp removal restores both LODs' native visibility and transforms.");
             Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Removal preserves physical ownership.");
             File.WriteAllText(Path.Combine(output,"car-changer-validation.json"),JsonUtility.ToJson(new Report{passed=true,checks=checks},true));return checks;
         }

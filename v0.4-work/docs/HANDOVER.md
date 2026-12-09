@@ -1,3 +1,40 @@
+## Fairlie rear end: closed shells, whole lower fittings, mirrored lamps - 9 December 2026
+
+James's in-game test (with `d020f1b9` installed) still showed gaps, broken
+faces and floating lamps at the rear end; the front was fine.
+
+- Causes:
+  - the rear copy of the front end was clipped at z 3.55 and y 1.60, leaving
+    open shells (single-faced beam block, see-through);
+  - every other front-end part was copied only above y 1.60, which halved the
+    lower lamps and dropped the rest. LMS split parts keep the whole body's
+    vertex buffer, so their mesh bounds span the loco and could not identify
+    front-end parts;
+  - the native cab-end tail lamps were shifted by the Meyer's measurements
+    (`RearLampShift`, to z about -8.94) with nothing under them.
+- Fix:
+  - `S060FairlieModel.WholeTriangles` copies whole triangles (no clipping)
+    using the front's own rule (`FrontRetired`, now shared with the live front
+    relief), so the rear end is the closed front end turned about the cab;
+  - front-end parts whose used vertices (`UsedBounds`) start at z >= 2.0 and
+    reach below y 1.60 (lower lamps, handle, air pump) are copied whole;
+    others keep the section copy;
+  - the native cylinders are skipped (the Fairlie gear supplies them);
+  - `S060FairlieCarChanger.BindLights` retires both cab-end lower lamp
+    housings with the upper one, mirrors the rear low and high glass from the
+    front glass, and mirrors the rear glare positions; `RearLampShift` is
+    removed.
+- Offline:
+  - the rear review render now matches the front (red beam closed, both lower
+    lamps, chimney lip);
+  - the Car Changer fixture checks the retired housings and the mirrored low
+    glass (44 checks pass);
+  - the model audit still fails only the stale water-hatch check;
+  - 258 functional checks pass.
+- Restaged `build/stage-full-20261209/RearrangedS060`: core `3BD14CA5...`,
+  multiplayer `D8654E3E...`, Dryope bundle `3D392F98...` differ from the
+  install. Not installed, not seen in game.
+
 ## Fairlie coal hatches: sliced from the interior cab, uniform at top - 9 December 2026
 
 James: the hatches were meant to copy the native cab's rear-wall coal hatch
