@@ -1,3 +1,39 @@
+## Fairlie bodywork bundle rebuilt to match the installed runtime - 9 December 2026
+
+James's sweep of the 14:15 install (core `938F716B...`, from `6453198f`) showed
+two problems: the Fairlie bunkers had not changed, and a floating, half
+see-through brown panel sat at the cab front over the firebox. The log
+(`Player-prev.log`) has no S060 exceptions; every arrangement converted and
+restored cleanly.
+
+- Cause: that install was core-only. The fixed Fairlie bodywork, including
+  both bunkers, is the Car Changer bundle `assets/Fairlie/fairlie_bodywork`,
+  baked from `S060FairlieModel.BuildFixedBody`. The installed bundle is from
+  2 December (`7BDBF5E0...`, old bunker x -1.42..-.86, y 2.35..3.05, outside
+  the tank skin). The runtime's cuts, coal placement and hatches assume the
+  refitted bunker, so the game ran a mismatched pair. The floating panel most
+  likely comes from that mismatch; this is not yet confirmed.
+- Rebuilt with `Fairlie/Build.CarChanger.ps1` from runtime `938F716B...`
+  (the installed core):
+  - bundle `E5BBCB9B203F4253034DD951849DE35CCB852673BDA1014FA1E4D1E3AF3F3926`,
+    authoring validation passed (21 meshes, geometry preserved);
+  - staged in `build/fairlie-0.4/car-changer-candidate/RearrangedS060`.
+  Not installed (James: commit and rebuild only).
+- Checks:
+  - the Car Changer validation inside `Fairlie/Test.Model.ps1` passed 43
+    checks;
+  - the model audit still fails only its stale 17 Nov water-hatch check (the
+    bunker deliberately covers the left hatch);
+  - `Test.MeyerCarChanger.ps1` still fails its retained-geometry provenance
+    check;
+  - both were known failures before this change.
+- Next:
+  - install the bundle together with the core;
+  - James checks the bunkers and cab front; if the panel remains, trace it as a
+    runtime bug.
+  - Any future Fairlie install must compare the installed bundle with one
+    rebuilt from the same commit.
+
 ## Power boost checkbox (S282 merge ledger C3) - 9 December 2026
 
 James: build the boost checkbox; converted arrangements only, S282's 40% margin.
