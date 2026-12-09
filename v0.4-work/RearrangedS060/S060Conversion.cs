@@ -223,6 +223,9 @@ namespace RearrangedS060
             var errors = new List<Exception>();
             void Attempt(Action action) { try { action(); } catch (Exception ex) { errors.Add(ex); } }
             active.TryGetValue(car, out var state);
+#if B99_S060_FUNCTIONAL
+            Attempt(() => S060PowerBoost.Off(car));
+#endif
             if (state != null) state.CleanupPending = true;
             Attempt(() => S060Oiling.Select(car, S060Selection.Stock));
             Attempt(() => S060OilCups.Release(car));
@@ -255,7 +258,22 @@ namespace RearrangedS060
             }
         }
 
+        internal static IEnumerable<TrainCar> ConvertedCars() => new List<TrainCar>(active.Keys);
+
+        // The power boost is switched off before any change and re-applied
+        // after, so its originals are always the settled arrangement's own.
         internal static void SwitchTo(TrainCar car, S060Selection selection, bool restoring = false)
+        {
+#if B99_S060_FUNCTIONAL
+            S060PowerBoost.Off(car);
+            try { SwitchToCore(car, selection, restoring); }
+            finally { S060PowerBoost.Refresh(car); }
+#else
+            SwitchToCore(car, selection, restoring);
+#endif
+        }
+
+        private static void SwitchToCore(TrainCar car, S060Selection selection, bool restoring)
         {
             if (!S060MultiplayerSync.BeforeSwitch(car) && !(restoring && S060MultiplayerSync.MayRestoreSaved)) throw new InvalidOperationException("Only the host can apply arrangements.");
             if (!S060Parts.IsS060(car)) throw new InvalidOperationException("Select an S060.");

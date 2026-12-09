@@ -56,7 +56,10 @@ namespace RearrangedS060
         internal sealed class Stage
         {
             internal readonly Vessel Chest;
-            internal readonly double SweptPerRevolution, MaximumIntake;
+            internal readonly double SweptPerRevolution, BaseIntake;
+            // S060PowerBoost scales regulator/valve flow (1 = calibrated).
+            internal double IntakeScale = 1;
+            internal double MaximumIntake => BaseIntake * IntakeScale;
             // Native piston mechanics may request shaft torque. The circuit
             // still owns the steam transfer and caps work by actual enthalpy.
             // This delegate is runtime wiring, never part of a saved vessel.
@@ -67,12 +70,21 @@ namespace RearrangedS060
                 if (!(bore > 0 && stroke > 0 && maximumIntake > 0)) throw new ArgumentException("Invalid Meyer stage calibration.");
                 Chest = new Vessel(chestCubicMetres);
                 SweptPerRevolution = 4 * Math.PI * bore * bore / 4 * stroke; // two double-acting cylinders
-                MaximumIntake = maximumIntake;
+                BaseIntake = maximumIntake;
             }
             internal void Clear() { Torque = Intake = Exhaust = Vent = VentEnergy = 0; }
         }
 
         internal readonly Stage Hp, Lp;
+        internal double IntakeScale
+        {
+            get => Hp.IntakeScale;
+            set
+            {
+                if (!(value >= 1 && value <= S060PowerBoostLimits.MaximumScale)) throw new ArgumentOutOfRangeException(nameof(value));
+                Hp.IntakeScale = Lp.IntakeScale = value;
+            }
+        }
         internal readonly Vessel Receiver;
         internal double BoilerMass, BoilerEnergy, AtmosphereMass, AtmosphereEnergy, Work, HeatLoss;
         internal double StoredMass => Hp.Chest.Mass + Receiver.Mass + Lp.Chest.Mass;

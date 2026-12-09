@@ -20,7 +20,7 @@
     <Compile Include="..\..\RearrangedS060\S060XvHtvPlan.cs" />
     <Compile Include="..\..\RearrangedS060\ConventionalPhysics.cs" />
     <Compile Include="..\..\RearrangedS060\MeyerNativeStage.cs" />
-    <Compile Include="..\..\RearrangedS060\MeyerCompoundCycle.cs" />
+    <Compile Include="..\..\RearrangedS060\MeyerCompoundCycle.cs" /><Compile Include="..\..\RearrangedS060\S060PowerBoostLimits.cs" />
     <Reference Include="DV.Simulation"><HintPath>$(PublicizedSimulation)</HintPath></Reference>
     <Reference Include="DV.Utils"><HintPath>$(ManagedPath)\DV.Utils.dll</HintPath></Reference>
     <Reference Include="UnityEngine"><HintPath>$(ManagedPath)\UnityEngine.dll</HintPath></Reference>

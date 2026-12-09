@@ -128,6 +128,16 @@ internal static partial class NativeProbe
             // full-gear rows must equal the envelope's native Stock060 points.
             TractionEnvelope();
             PowerMatrix(args[2], args[3]);
+            BoostedPowerMatrix(Path.ChangeExtension(args[2], ".boosted.csv"));
+            {
+                var c = S060SteamCalibration.Meyer.CreateCycle();
+                double hp = c.Hp.MaximumIntake, lp = c.Lp.MaximumIntake;
+                c.IntakeScale = S060PowerBoostLimits.MaximumScale;
+                Check(Math.Abs(c.Hp.MaximumIntake - hp * 1.2) < 1e-9 && Math.Abs(c.Lp.MaximumIntake - lp * 1.2) < 1e-9, "Power boost scales both compound stage intakes");
+                bool scaleRefused = false; try { c.IntakeScale = 1.3; } catch (ArgumentOutOfRangeException) { scaleRefused = true; }
+                Check(scaleRefused && c.IntakeScale == S060PowerBoostLimits.MaximumScale, "Compound intake scale refuses values above the boost");
+                c.IntakeScale = 1; Check(c.Hp.MaximumIntake == hp && c.Lp.MaximumIntake == lp, "Compound intake scale restores the calibrated flows exactly");
+            }
             foreach (float speed in new[] { 5f, 15f, 30f })
             {
                 double envelopeKn = Point("Stock060", speed).Value<double>("meanForceN") / 1000;

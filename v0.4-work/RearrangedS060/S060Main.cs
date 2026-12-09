@@ -40,6 +40,7 @@ namespace RearrangedS060
 #if B99_MEYER
                 MeyerRuntime.Register(harmony);
 #endif
+                S060Settings.PowerBoostChanged = S060PowerBoost.RefreshAll;
                 S060MultiplayerSync.Initialize();
                 entry.OnUpdate = (mod, dt) => S060MultiplayerSync.Tick();
                 entry.OnGUI = mod => S060OptionsWindow.Draw();

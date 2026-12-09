@@ -109,7 +109,7 @@ live components together, restores the exact originals on switch, rollback and
 pool, and has the host decide in multiplayer. S282's `6d143bb9` found that
 pressure alone gave little gain at speed until steam flow was also scaled.
 
-Status: `decide`. James asked for:
+Status: `built 9 Dec 2026` (S060PowerBoost; see HANDOVER). Point 5, the gauge range, is still open. James asked for:
 
 - one checkbox in the root S060 UMM settings;
 - about +3 bar boiler pressure;

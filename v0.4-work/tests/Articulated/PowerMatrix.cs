@@ -65,36 +65,7 @@ internal static partial class NativeProbe
         foreach (float speed in speeds)
         foreach (float reverser in reversers)
         {
-            var bank = Bank(); Connect(bank); bank.Select(profile.Mode);
-            bool compound = profile.Mode == S060EngineMode.Meyer || profile.Mode == S060EngineMode.XvHtv;
-            float wheelRpm = speed / 3.6f * 60f / (2 * (float)Math.PI * profile.Radius);
-            cocks.Value = 0; rpm.Value = wheelRpm; throttle.Value = 1;
-            if (compound)
-            {
-                // As XvHtvChecks: both compound stages read one crank speed.
-                var common = Input("matrixRpm", wheelRpm);
-                foreach (var slot in new[] { bank.Main, bank.Auxiliary }) slot.Selected.crankRpm.port = common;
-            }
-            bank.Rear.reverserControl.port.Value = reverser;
-            bank.Rear.intakePressure.port.Value = MatrixBoilerBarAbs;
-            foreach (var slot in new[] { bank.Rear, bank.Front }.Where(s => s.Selected != null))
-            { slot.Selected.waterInCylindersNormalizedReadOut.Value = 0; slot.Selected.temperatureInCylinders = MatrixBoilerC; }
-            Tick(bank, 6000);
-            double force = 0, steam = 0, chest = 0;
-            const int samples = 3000;
-            for (int i = 0; i < samples; i++)
-            {
-                Tick(bank, 1);
-                double f = (bank.Rear.torqueOut.Value + bank.Front.torqueOut.Value) / profile.Radius;
-                Check(!double.IsNaN(f) && !double.IsInfinity(f) && f >= -1, "Power matrix force is finite and non-negative");
-                force += f;
-                // Boiler draw: compounds take boiler steam through HP only; LP reads the receiver.
-                steam += bank.Main.intakeFlowReadOut.Value + (compound || bank.Auxiliary.Selected == null ? 0 : bank.Auxiliary.intakeFlowReadOut.Value);
-                chest += bank.Main.Selected.steamChestPressureReadOut.Value;
-            }
-            force /= samples; steam /= samples; chest /= samples;
-            double receiver = profile.Mode == S060EngineMode.Meyer ? bank.Compound.Cycle.Receiver.Pressure / 1e5
-                : profile.Mode == S060EngineMode.XvHtv ? bank.XvCompound.Cycle.Receiver.Pressure / 1e5 : double.NaN;
+            var (force, steam, chest, receiver) = MeasurePoint(profile, speed, reverser, false);
             if (profile.Name == "Stock 0-6-0") stock[(speed, reverser)] = force;
             double dryGrip = NativeSlipCoefficient * profile.Share * profile.MassKg * Gravity;
             double adhesiveWeight = profile.Share * profile.MassKg * Gravity;
@@ -109,6 +80,80 @@ internal static partial class NativeProbe
         Console.WriteLine($"Power matrix: {rows.Count} rows ({MatrixProfiles().Length} arrangements x {speeds.Length} speeds x {reversers.Length} reverser settings) -> {csvPath}");
         foreach (var r in rows.Where(r => r[3] == "1.00"))
             Console.WriteLine($"  {r[0],-18} {r[2],3} km/h full gear: {r[9],6} kN, {r[11]} kg/s, chest {r[12]} bar g, x{r[14]} stock, {r[15]} t, x{r[18]} dry grip, adhesion factor {r[19]}");
+    }
+
+    // One matrix point. boosted mirrors S060PowerBoost: +BoostBar at the boiler, and every
+    // engine's throttleMaxFlow plus both compound cycles' intake scaled by MaximumScale.
+    private static (double force, double steam, double chest, double receiver) MeasurePoint(MatrixProfile profile, float speed, float reverser, bool boosted)
+    {
+        var bank = Bank(); Connect(bank); bank.Select(profile.Mode);
+        bool compound = profile.Mode == S060EngineMode.Meyer || profile.Mode == S060EngineMode.XvHtv;
+        if (boosted) BoostBank(bank);
+        float boilerBarAbs = MatrixBoilerBarAbs + (boosted ? (float)S060PowerBoostLimits.BoostBar : 0f);
+        float wheelRpm = speed / 3.6f * 60f / (2 * (float)Math.PI * profile.Radius);
+        cocks.Value = 0; rpm.Value = wheelRpm; throttle.Value = 1;
+        if (compound)
+        {
+            // As XvHtvChecks: both compound stages read one crank speed.
+            var common = Input("matrixRpm", wheelRpm);
+            foreach (var slot in new[] { bank.Main, bank.Auxiliary }) slot.Selected.crankRpm.port = common;
+        }
+        bank.Rear.reverserControl.port.Value = reverser;
+        bank.Rear.intakePressure.port.Value = boilerBarAbs;
+        foreach (var slot in new[] { bank.Rear, bank.Front }.Where(s => s.Selected != null))
+        { slot.Selected.waterInCylindersNormalizedReadOut.Value = 0; slot.Selected.temperatureInCylinders = MatrixBoilerC; }
+        Tick(bank, 6000);
+        double force = 0, steam = 0, chest = 0;
+        const int samples = 3000;
+        for (int i = 0; i < samples; i++)
+        {
+            Tick(bank, 1);
+            double f = (bank.Rear.torqueOut.Value + bank.Front.torqueOut.Value) / profile.Radius;
+            Check(!double.IsNaN(f) && !double.IsInfinity(f) && f >= -1, "Power matrix force is finite and non-negative");
+            force += f;
+            // Boiler draw: compounds take boiler steam through HP only; LP reads the receiver.
+            steam += bank.Main.intakeFlowReadOut.Value + (compound || bank.Auxiliary.Selected == null ? 0 : bank.Auxiliary.intakeFlowReadOut.Value);
+            chest += bank.Main.Selected.steamChestPressureReadOut.Value;
+        }
+        force /= samples; steam /= samples; chest /= samples;
+        double receiver = profile.Mode == S060EngineMode.Meyer ? bank.Compound.Cycle.Receiver.Pressure / 1e5
+            : profile.Mode == S060EngineMode.XvHtv ? bank.XvCompound.Cycle.Receiver.Pressure / 1e5 : double.NaN;
+        return (force, steam, chest, receiver);
+    }
+
+    private static readonly System.Reflection.FieldInfo MatrixEngineFlow = typeof(ReciprocatingSteamEngine).GetField("throttleMaxFlow");
+    private static void BoostBank(S060EngineBank bank)
+    {
+        foreach (var slot in new[] { bank.Main, bank.Auxiliary })
+        foreach (var engine in slot.Engines.Where(e => e != null))
+            MatrixEngineFlow.SetValue(engine, (float)MatrixEngineFlow.GetValue(engine) * (float)S060PowerBoostLimits.MaximumScale);
+        bank.Compound.Cycle.IntakeScale = S060PowerBoostLimits.MaximumScale;
+        bank.XvCompound.Cycle.IntakeScale = S060PowerBoostLimits.MaximumScale;
+    }
+
+    // Boosted pass: every converted arrangement (the stock 0-6-0 is never boosted).
+    internal static void BoostedPowerMatrix(string csvPath)
+    {
+        var speeds = new[] { 5f, 15f, 30f, 50f, 70f };
+        var reversers = new[] { 1f, .5f, .25f };
+        var rows = new List<string[]>();
+        var header = new[] { "arrangement", "speedKmh", "reverser", "meanForceKN", "boostedForceKN", "boostGain", "boilerSteamKgS", "boostedSteamKgS", "vsDryGrip", "boostedVsDryGrip", "boostedAdhesionFactor" };
+        foreach (var profile in MatrixProfiles().Where(p => p.Name != "Stock 0-6-0"))
+        foreach (float speed in speeds)
+        foreach (float reverser in reversers)
+        {
+            var plain = MeasurePoint(profile, speed, reverser, false);
+            var boost = MeasurePoint(profile, speed, reverser, true);
+            double dryGrip = NativeSlipCoefficient * profile.Share * profile.MassKg * Gravity, adhesiveWeight = profile.Share * profile.MassKg * Gravity;
+            Check(boost.force >= plain.force * .98, profile.Name + " boost does not reduce pull at " + speed + " km/h, reverser " + reverser);
+            rows.Add(new[] { profile.Name, F(speed, 0), F(reverser, 2), F(plain.force / 1000, 1), F(boost.force / 1000, 1),
+                plain.force > 1 ? F(boost.force / plain.force, 2) : "", F(plain.steam, 2), F(boost.steam, 2), F(plain.force / dryGrip, 2), F(boost.force / dryGrip, 2),
+                boost.force > 1 ? F(adhesiveWeight / boost.force, 1) : "" });
+        }
+        File.WriteAllLines(csvPath, new[] { string.Join(",", header) }.Concat(rows.Select(r => string.Join(",", r.Select(Csv)))));
+        Console.WriteLine($"Boosted power matrix: {rows.Count} rows -> {csvPath}");
+        foreach (var r in rows.Where(r => r[2] == "1.00"))
+            Console.WriteLine($"  {r[0],-18} {r[1],3} km/h full gear: {r[3],6} -> {r[4],6} kN (x{r[5]}), steam {r[6]} -> {r[7]} kg/s, x{r[9]} dry grip, FOA {r[10]}");
     }
 
     // Single-stage cross-check (S282 6b6cc83f approach). The compound rows come from S060's

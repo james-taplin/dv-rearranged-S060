@@ -1,3 +1,49 @@
+## Power boost checkbox (S282 merge ledger C3) - 9 December 2026
+
+James: build the boost checkbox; converted arrangements only, S282's 40% margin.
+
+- `S060PowerBoost` ports S282 `PowerBoost` (`ef68129b`, `6d143bb9`). One
+  checkbox in the root S060 UMM settings (`powerBoost`, off by default). It
+  raises both safety-valve pressures by 2.8 bar, the firebox coal capacity
+  (with its combustion rate and heat) by 1.2, and every engine's
+  `throttleMaxFlow` by 1.2. It also halves the explosion curve's climb with
+  health (S282 `HalvedMargin`: a boosted boiler at working pressure explodes
+  below about 40% body health instead of about 20%). Low-water explosions are
+  unchanged.
+- Compounds: `MeyerCompoundCycle.IntakeScale` (1 to 1.2) scales both stages'
+  intake, since the cycle copies its flows when built. The dormant engine modes
+  are scaled too, and the cached exhaust blast capacity is re-read.
+- The stock 0-6-0 is never boosted. Only the simulation authority boosts, so
+  offline play and the host decide; clients mirror the host.
+- Ordering: `S060Conversion.SwitchTo` switches the boost off before any change
+  and re-applies it after, and pooling (`Release`) switches it off first. Its
+  captured originals are therefore always the settled arrangement's own values
+  (XV HTV edits the boiler definition) and never stack. A failed boost leaves
+  the arrangement running unboosted, with a log entry. Toggling the setting
+  applies at once to converted locomotives.
+- Offline matrix (`Test.PowerMatrix.ps1`, now also writing
+  `power-matrix.boosted.csv`; copy in `docs/power-matrix/2026-12-09/`):
+  - every converted arrangement gains about 1.20x at 5 km/h and 1.26-1.50x at
+    30-70 km/h in full gear;
+  - Meyer and Fairlie start at 99.8 to 120.2 kN (FOA 6.0 and 6.2);
+  - Saxon starts at 147 to 177 kN (FOA 5.3).
+  The matrix holds the boiler at the boosted valve pressure. Whether the
+  boiler sustains that in game is untested.
+- Checks:
+  - runtime build has 0 warnings and 0 errors;
+  - 258 functional checks pass;
+  - 66,591 native engine-bank checks pass;
+  - 47 transaction checks pass;
+  - the matrix run passes, including the new intake-scale checks.
+  - `tests/Meyer` fails "Internal substeps give consistent results across
+    native tick sizes" at untouched HEAD `d020f1b9` too, so it predates this
+    change and is not fixed here.
+- Gaps:
+  - the S060's own safety-valve pressure and the cab gauge's maximum against
+    the boosted pressure (ledger C3 point 5) are not yet confirmed from the
+    installed prefab;
+  - not installed and not run in game.
+
 ## Fairlie end structures: native S060 front end kept at both ends - 9 December 2026
 
 James: both ends have floating and see-through parts (buffers and red beam block
