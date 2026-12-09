@@ -16,6 +16,14 @@ view it is the old footprint moved inward off the skin.
   and staged in `build/fairlie-0.4/car-changer-candidate`; a core-only install
   does not show this. Not installed, not seen in game.
 
+- Coal looked broken in the old bunkers (James's screenshot: a thin twisted
+  strip). The native coal is seven thin layers (`build/qa/fairlie-native-coal.json`);
+  layers 1-4 are only about 55% as long as 5-7 (x +-0.7 against +-1.27), and one
+  pile-wide scale made them a short strip. `S060FairlieCab.CoalPlacement` now
+  takes each stage's own length and width (`StageBounds`) and keeps the pile-wide
+  height, so every level fills the bunker. Runtime only; the Unity coal preview
+  audit was updated but not run. Not seen in game.
+
 ## Dryope moving parts on the stock S060 valve-gear steel - 9 December 2026
 
 James: the Dryope's new gear parts looked like default shiny metal. Cause: the

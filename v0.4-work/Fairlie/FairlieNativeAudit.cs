@@ -365,7 +365,8 @@ public static class FairlieNativeAudit
         var piles=new Dictionary<bool,Bounds>();
         foreach(bool rear in new[]{false,true})foreach(var layer in data.meshes)
         {
-            var placement=(Matrix4x4)mod.GetType("RearrangedS060.S060FairlieCab",true).GetMethod("CoalPlacement",All).Invoke(null,new object[]{bounds,rear});
+            var layerBounds=new Bounds(layer.vertices[0],Vector3.zero);foreach(var p in layer.vertices)layerBounds.Encapsulate(p);
+            var placement=(Matrix4x4)mod.GetType("RearrangedS060.S060FairlieCab",true).GetMethod("CoalPlacement",All,null,new[]{typeof(Bounds),typeof(Bounds),typeof(bool)},null).Invoke(null,new object[]{bounds,layerBounds,rear});
             var mesh=new Mesh{name=layer.name,vertices=layer.vertices.Select(placement.MultiplyPoint3x4).ToArray(),uv=layer.uv,triangles=layer.triangles};mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);
             var go=new GameObject(layer.name+" (local native preview only)");go.transform.SetParent(car,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=material;
