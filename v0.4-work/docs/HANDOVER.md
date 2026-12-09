@@ -1,3 +1,26 @@
+## Dryope oil cups ride the rods - 9 December 2026
+
+James: move the Dryope's oil cups from the shelves above the drivers to the
+coupling-rod big ends, add a cup on the crosshead, remove the shelves.
+
+- Four cups a side (eight): one on top of each of the three coupling-rod bosses
+  and one on the outer face of the crosshead (mid-height, 30 mm forward of
+  centre). Seats are children of the animated `Rod boss` / `Crosshead`
+  transforms, which `S060DryopeMotion` only translates, so the cups stay
+  upright and travel with the motion. Circuits: big ends 2/0/6 (right 5/3/9),
+  crosshead 1 (right 4). `S060OilingTopology.DrivenAxles(Dryope)` is now 4
+  (circuits 6 and 9 were dormant for it before; they start full).
+- The shelves and their supports are switched off at runtime
+  (`S060Dryope.RetireOilShelves`). The `dryope_machinery` bundle and the model
+  source are unchanged, so the unused shelf meshes and fixed `Oil seat` groups
+  remain in the bundle (and `DryopeNativeAudit` still counts six seats). No
+  Unity export was run.
+- Validation: Build.Runtime 0 warnings/0 errors; functional 258 checks pass.
+  `tests/Oiling` does not build here (missing native references; not caused by
+  this change). Placement is computed from mesh bounds and my reading of
+  James's markup, not seen in game: check the crosshead cup's position and that
+  all eight cups can be filled. Not installed.
+
 ## 0-6-0 Tender spawns its tender again - 9 December 2026
 
 James: the tender did not spawn on the installed `99b81a1c` build (it did on the

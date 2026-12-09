@@ -64,6 +64,7 @@ namespace RearrangedS060
             {hiddenRenderers.Add((r,r.enabled));r.enabled=false;}
             RelieveShell(Parts.Body);
             presentation=S060CarChangerBodywork.AttachPrefab(Parts.Car,Parts.Body,S060DryopeAssets.Resolve(),"Dryope machinery");
+            RetireOilShelves();
             var nativeWheels=Parts.Body.GetComponentsInChildren<MeshFilter>(true);
             S060DryopeWheels.Bind(Root,
                 nativeWheels.FirstOrDefault(f=>f.sharedMesh!=null&&f.sharedMesh.name=="s060_Wheels_02")?.sharedMesh,
@@ -111,7 +112,42 @@ namespace RearrangedS060
                 shell.Add((f,original,copy));f.sharedMesh=copy;
             }
         }
-        internal Dictionary<int,Transform> OilSeats()=>Enumerable.Range(0,6).ToDictionary(i=>i,i=>Root.Find("LOD0/Fixed/Oil seat "+i));
+        // The authored bundle still carries the fixed oil shelves above the drivers
+        // (and their supports). Cups now ride the rods, so the shelves are switched off
+        // in this instance; the bundle itself is unchanged.
+        private void RetireOilShelves()
+        {
+            foreach(var t in Root.GetComponentsInChildren<Transform>(true))
+                if(t!=null&&t.name.StartsWith("Oil shelf",StringComparison.Ordinal))t.gameObject.SetActive(false);
+        }
+        // Four cups a side, all upright and travelling with the motion: one on top of
+        // each coupling-rod big end (the rod boss follows the wheel pin) and one on
+        // the outer face of the crosshead. The boss and crosshead transforms are only
+        // translated by S060DryopeMotion, so children keep the car's orientation.
+        internal Dictionary<int,Transform> OilSeats()
+        {
+            var moving=Root.Find("LOD0/Moving");
+            var result=new Dictionary<int,Transform>();
+            foreach(bool left in new[]{true,false})
+            {
+                int side=left?-1:1;var circuits=S060OilingTopology.SideCircuits(S060Arrangement.Dryope,left);
+                for(int axle=0;axle<3;axle++)
+                {
+                    var boss=moving.Find("Rod boss "+side+" "+axle);
+                    var bounds=boss.GetComponent<MeshFilter>().sharedMesh.bounds;
+                    result.Add(circuits[axle==0?0:axle==1?1:3],OilSeat(boss,"big end "+axle,new Vector3(bounds.center.x,bounds.max.y,0)));
+                }
+                // Outer face of the central block (CrossheadBlock: +/-.08 m in X), mid-height.
+                result.Add(circuits[2],OilSeat(moving.Find("Crosshead "+side),"crosshead",new Vector3(side*.08f,0,.03f)));
+            }
+            return result;
+        }
+        private static Transform OilSeat(Transform parent,string name,Vector3 local)
+        {
+            var seat=parent.Find("[S060 oil seat] "+name);
+            if(seat==null){seat=new GameObject("[S060 oil seat] "+name).transform;seat.SetParent(parent,false);}
+            seat.localPosition=local;seat.localRotation=Quaternion.identity;return seat;
+        }
         private void Hide(GameObject go){hidden.Add((go,go.activeSelf));go.SetActive(false);}
         protected override void Undo()
         {
