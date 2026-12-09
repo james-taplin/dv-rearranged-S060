@@ -1,7 +1,8 @@
 # S060 power matrix
 
-Run 9 December 2026 on `0.4.0-release` after `05a5f2e0` (S282 merge ledger item
-C2). This is a read-only diagnostic. It changes no runtime code and is not
+Run 9 December 2026 on `0.4.0-release` (S282 merge ledger item C2). First run after
+`05a5f2e0`; grip revised the same day to each arrangement's working mass, after the
+Meyer and Fairlie were given their added weight. This is a read-only diagnostic. It changes no runtime code and is not
 shipped.
 
 Rerun it with `.\Test.PowerMatrix.ps1`. Output goes to `build/power-matrix/`,
@@ -21,16 +22,20 @@ with provenance. The CSVs from this run are kept in
   - 5, 15, 30, 50 and 70 km/h;
   - reverser 1.0, 0.5 and 0.25 (cutoff 0.90, 0.475 and 0.26);
   - 6,000 warm-up ticks, then the mean of 3,000 ticks.
-- **Grip:** the native kernel's dry grip, 0.26 × driver share × 50 t × g; sand
-  ×1.25. All rows use the 50 t reference mass.
+- **Grip:** the native kernel's dry grip, 0.26 × driver share × working mass ×
+  g; sand ×1.25. The adhesion factor is adhesive weight ÷ pull; a factor of
+  about 4 or more was the normal design rule.
+- **Working mass:** the stock S060's 50 t datum (41 t dry plus supplies), plus
+  whatever the runtime adds to dry mass and stores. The matrix reads these from
+  source and fails if they drift.
 - **Checks:**
   - the matrix's stock rows must equal the existing native traction envelope
     at 5, 15 and 30 km/h;
   - three production radii it copies are checked against source;
   - 585,100 checks pass.
 
-**Not modelled:** the boiler (it is an infinite 16 bar supply), real
-arrangement masses, trains, gradients, ECS slip, and driver technique. The
+**Not modelled:** the boiler (it is an infinite 16 bar supply), trains,
+gradients, ECS slip, and driver technique. The
 results show what each engine can deliver, not sustained haulage.
 
 ## Pull in kN (multiple of stock at the same point)
@@ -72,11 +77,34 @@ Short cutoff, reverser 0.25:
 The full grid, including the conventional and geared rows at short cutoff, is
 in the CSV.
 
-**Dry grip:** 127.5 kN for full-share arrangements, 96.9 kN on the 0-4-0 and
-95.6 kN on the 0-6-2; sanding gives ×1.25. At 5 km/h in full gear the Meyer,
-Fairlie (1.33× dry grip), Saxon (1.77×), Dryope (1.17×) and Shay (1.09×) can
-out-pull their grip. That is expected starting behaviour, but they need
-notching up or sand.
+## Working mass, grip and adhesion at the start (5 km/h, full gear)
+
+| Arrangement | Working mass | Dry grip | Start pull | Adhesion factor |
+|---|---|---|---|---|
+| Stock 0-6-0, Tender | 50.0 t | 127.5 kN | 75 kN | 6.6 |
+| 0-4-0 (0.76 share) | 50.0 t | 96.9 kN | 75 kN | 5.0 |
+| 0-6-2 (0.75 share, coal 1.4×) | 50.5 t | 96.5 kN | 75 kN | 5.0 |
+| Short 0-6-0, 0-8-0 | 50.0 t | 127.5 kN | 92 kN | 5.3 |
+| 0-10-0 | 50.0 t | 127.5 kN | 104 kN | 4.7 |
+| Meyer | 74.1 t | 188.9 kN | 170 kN | 4.3 |
+| Fairlie | 75.9 t | 193.6 kN | 170 kN | 4.4 |
+| Saxon XV HTV | 96.0 t | 244.7 kN | 226 kN | 4.2 |
+| Dockside | 50.0 t | 127.5 kN | 110 kN | 4.5 |
+| Dryope | 50.0 t | 127.5 kN | 149 kN | 3.3 |
+| Shay | 50.0 t | 127.5 kN | 138 kN | 3.5 |
+
+- **Meyer, 74.1 t:** 50 t + 17.46 t added dry mass (fourth wheelset and rods,
+  second engine unit, two bogie frames, 4.8 m more frame, new tanks and
+  hopper) + 4.3 t more water + 2.3 t more coal.
+- **Fairlie, 75.9 t:** 50 t + 14 t rear machinery and body + 11.9 t second
+  boiler (8.3 t steel and 3.6 t water, sized from the stock S060 boiler).
+- **Saxon, 96.0 t:** its existing 75.05 t dry plus 8.5 t water, 5.5 t coal and
+  6.9 t boiler contents.
+
+With these masses every arrangement's starting pull is within the normal
+design range, except the geared Dryope and Shay. Those are on the edge, as
+geared engines built to pull hard at low speed often were, and they will slip
+on a full-gear start without sand.
 
 ## Cross-check of the compound model
 
@@ -112,8 +140,10 @@ from reading the native source; confirm it before changing anything.
 
 ## Findings
 
-1. **The compounds' advantage is mostly model inflation, not compounding.**
-   The Meyer and Fairlie show 1.5–2.3× stock pull from the same 2 kg/s. The
+1. **Starting pull is now right for the weight; power at speed is not.** With
+   their real working masses, the Meyer, Fairlie and Saxon start within normal
+   adhesion. Power at speed is set by steam, not weight. There the Meyer and
+   Fairlie still show 1.5–1.65× stock from the same 2 kg/s, and the
    cross-check shows about 1.1–1.6× of that arises even with stock cylinders
    and no compounding. The 9 December HP intake fix (`a2e655d5`) was correct
    against the native fill law, but it let more steam into a stage that

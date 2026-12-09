@@ -253,6 +253,11 @@ bank or additional boiler/firebox component is created.
 
 Added dry mass is provisionally 14,000 kg for the rear machinery/body. This is
 an engineering estimate, not a historical weighing or accepted gameplay tune.
+On 9 December 2026 (James) a second boiler's weight was added on top: 11,900 kg,
+being 8,300 kg estimated steel and 3,600 kg water, sized from the native S060
+boiler (1.25 m x 4.6 m, 3,600 kg spawn water). It sits at the mirrored barrel,
+z -6.44, y 2.2. The rear boiler stays unsimulated, so its water is fixed weight
+and does not drain. Total added mass is 25,900 kg.
 It changes this car's mass controller and centre of mass only; native mass and
 adhesion calculations remain authoritative. Changing away restores both.
 

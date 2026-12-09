@@ -17,11 +17,14 @@ internal static partial class NativeProbe
     // Native AdhesionControllerSystem: dry grip = wheelslipFrictionCoef (.26 native S060) x driver
     // weight; B99PhysicsState scales the coefficient so grip = .26 x share x mass x g (verified by
     // NativeSlipKernel). Sand multiplies by the native sand coefficient (1.25 measured there).
+    // Mass is each arrangement's full working mass: the stock 50 t datum (41 t dry plus supplies)
+    // plus what the runtime adds to dry mass and to stores. Arrangements the runtime does not
+    // reweigh keep 50 t.
     private const double NativeSlipCoefficient = .26, Gravity = 9.81;
 
     private sealed class MatrixProfile
     {
-        public string Name; public S060EngineMode Mode; public float Radius; public int Powered, Total; public float Share; public string Source;
+        public string Name; public S060EngineMode Mode; public float Radius; public int Powered, Total; public float Share; public string Source; public float MassKg = ReferenceMassKg;
     }
 
     private static MatrixProfile[] MatrixProfiles() => new[]
@@ -32,19 +35,22 @@ internal static partial class NativeProbe
         P("Short 0-6-0", S060EngineMode.Simple, S060Selection.StockDiameter / 2 * S060Selection.SmallSixScale, 3, 3, ConventionalPhysics.RatedDriverWeightFraction(3, 3), "S060Rescaled"),
         P("0-8-0", S060EngineMode.Simple, S060Selection.StockDiameter / 2 * S060EightLayout.MaximumScale, 4, 4, ConventionalPhysics.RatedDriverWeightFraction(4, 4), "S060EightCoupled"),
         P("0-10-0", S060EngineMode.Simple, S060TenLayout.Diameter / 2, 5, 5, ConventionalPhysics.RatedDriverWeightFraction(5, 5), "S060TenLayout"),
-        P("0-6-2", S060EngineMode.Simple, S060Selection.StockDiameter / 2, 3, 4, S060TrailingLayout.DriverWeightFraction, "S060SixTwo"),
-        P("Meyer 0-4+4-0T", S060EngineMode.Meyer, S060Parts_DriverRadius, 4, 4, 1f, "S060Articulated (Meyer cycle)"),
-        P("Fairlie 0-6+6-0T", S060EngineMode.Meyer, S060Parts_DriverRadius, 6, 6, 1f, "S060Fairlie (Meyer cycle)"),
-        P("Saxon XV HTV", S060EngineMode.XvHtv, S060XvHtv_Radius, 6, 6, 1f, "S060XvHtv (XV cycle)"),
+        P("0-6-2", S060EngineMode.Simple, S060Selection.StockDiameter / 2, 3, 4, S060TrailingLayout.DriverWeightFraction, "S060SixTwo", ReferenceMassKg + SixTwoExtraCoalKg),
+        P("Meyer 0-4+4-0T", S060EngineMode.Meyer, S060Parts_DriverRadius, 4, 4, 1f, "S060Articulated (Meyer cycle)",
+            ReferenceMassKg + MeyerAddedDryMassKg + (MeyerWaterL - StockWaterL) + (MeyerCoalKg - StockCoalKg)),
+        P("Fairlie 0-6+6-0T", S060EngineMode.Meyer, S060FairliePlan.DriverRadius, 6, 6, 1f, "S060Fairlie (Meyer cycle)", ReferenceMassKg + S060FairliePlan.TotalAddedMass),
+        P("Saxon XV HTV", S060EngineMode.XvHtv, S060XvHtvPlan.Radius, 6, 6, 1f, "S060XvHtv (XV cycle)", S060XvHtvPlan.ServiceMass),
         P("Dockside 0-4-4-0T", S060EngineMode.Dockside, S060SteamCalibration.Dockside.DriverRadius, 4, 4, 1f, "S060Articulated (Dockside)"),
         P("Dryope geared", S060EngineMode.Dryope, S060Selection.DryopeRollingRadius, 3, 3, 1f, "S060Dryope"),
         P("Shay", S060EngineMode.Shay, S060Selection.ShayRollingRadius, 4, 4, 1f, "S060Shay"),
     };
-    // Production constants from files the probe does not compile (S060Parts, S060XvHtvPlan,
-    // S060FairliePlan); MatrixInputs() below fails if they drift.
-    private const float S060Parts_DriverRadius = 0.712128f, S060XvHtv_Radius = .567f;
-    private static MatrixProfile P(string n, S060EngineMode m, float r, int p, int t, float s, string src) =>
-        new MatrixProfile { Name = n, Mode = m, Radius = r, Powered = p, Total = t, Share = s, Source = src };
+    // Production constants from files the probe does not compile (S060Parts, S060MeyerSupport,
+    // S060MeyerCapacity, S060SixTwo bunker); MatrixInputs() below fails if they drift. Stock tank
+    // and bunker are the native S060's 4,500 L and 1,200 kg (docs/meyer/R2-PLAN.md).
+    private const float S060Parts_DriverRadius = 0.712128f, MeyerAddedDryMassKg = 17460f,
+        MeyerWaterL = 8800f, MeyerCoalKg = 3500f, StockWaterL = 4500f, StockCoalKg = 1200f, SixTwoExtraCoalKg = StockCoalKg * (1.4f - 1f); // S060ConventionalBunkerPlan.SixTwoFactor via S060MeyerCapacity.ScaleCoal
+    private static MatrixProfile P(string n, S060EngineMode m, float r, int p, int t, float s, string src, float mass = ReferenceMassKg) =>
+        new MatrixProfile { Name = n, Mode = m, Radius = r, Powered = p, Total = t, Share = s, Source = src, MassKg = mass };
 
     internal static void PowerMatrix(string csvPath, string sourceRoot)
     {
@@ -54,7 +60,7 @@ internal static partial class NativeProbe
         var rows = new List<string[]>();
         var stock = new Dictionary<(float, float), double>();
         var header = new[] { "arrangement", "mode", "speedKmh", "reverser", "cutoff", "driverRadiusM", "poweredAxles", "totalAxles", "driverShare",
-            "meanForceKN", "wheelPowerKW", "boilerSteamKgS", "chestBarG", "receiverBarG", "vsStock", "dryGripKN", "sandedGripKN", "vsDryGrip", "source" };
+            "meanForceKN", "wheelPowerKW", "boilerSteamKgS", "chestBarG", "receiverBarG", "vsStock", "workingMassT", "dryGripKN", "sandedGripKN", "vsDryGrip", "adhesionFactor", "source" };
         foreach (var profile in MatrixProfiles())
         foreach (float speed in speeds)
         foreach (float reverser in reversers)
@@ -90,17 +96,19 @@ internal static partial class NativeProbe
             double receiver = profile.Mode == S060EngineMode.Meyer ? bank.Compound.Cycle.Receiver.Pressure / 1e5
                 : profile.Mode == S060EngineMode.XvHtv ? bank.XvCompound.Cycle.Receiver.Pressure / 1e5 : double.NaN;
             if (profile.Name == "Stock 0-6-0") stock[(speed, reverser)] = force;
-            double dryGrip = NativeSlipCoefficient * profile.Share * ReferenceMassKg * Gravity;
+            double dryGrip = NativeSlipCoefficient * profile.Share * profile.MassKg * Gravity;
+            double adhesiveWeight = profile.Share * profile.MassKg * Gravity;
             float cutoff = Lerp(calibration.Value<float>("minCutoff"), calibration.Value<float>("maxCutoff"), reverser);
             rows.Add(new[] { profile.Name, profile.Mode.ToString(), F(speed, 0), F(reverser, 2), F(cutoff, 3), F(profile.Radius, 4),
                 profile.Powered.ToString(), profile.Total.ToString(), F(profile.Share, 3),
                 F(force / 1000, 1), F(force * speed / 3.6 / 1000, 0), F(steam, 2), F(chest - 1, 1), double.IsNaN(receiver) ? "" : F(receiver - 1, 1),
-                F(force / stock[(speed, reverser)], 2), F(dryGrip / 1000, 1), F(dryGrip * 1.25 / 1000, 1), F(force / dryGrip, 2), profile.Source });
+                F(force / stock[(speed, reverser)], 2), F(profile.MassKg / 1000, 1), F(dryGrip / 1000, 1), F(dryGrip * 1.25 / 1000, 1), F(force / dryGrip, 2),
+                force > 1 ? F(adhesiveWeight / force, 1) : "", profile.Source });
         }
         File.WriteAllLines(csvPath, new[] { string.Join(",", header) }.Concat(rows.Select(r => string.Join(",", r.Select(Csv)))));
         Console.WriteLine($"Power matrix: {rows.Count} rows ({MatrixProfiles().Length} arrangements x {speeds.Length} speeds x {reversers.Length} reverser settings) -> {csvPath}");
         foreach (var r in rows.Where(r => r[3] == "1.00"))
-            Console.WriteLine($"  {r[0],-18} {r[2],3} km/h full gear: {r[9],6} kN, {r[11]} kg/s, chest {r[12]} bar g, x{r[14]} stock, x{r[17]} dry grip");
+            Console.WriteLine($"  {r[0],-18} {r[2],3} km/h full gear: {r[9],6} kN, {r[11]} kg/s, chest {r[12]} bar g, x{r[14]} stock, {r[15]} t, x{r[18]} dry grip, adhesion factor {r[19]}");
     }
 
     // Single-stage cross-check (S282 6b6cc83f approach). The compound rows come from S060's
@@ -183,8 +191,11 @@ internal static partial class NativeProbe
     {
         string Read(string file) => File.ReadAllText(Path.Combine(root, "RearrangedS060", file));
         Check(Read("S060Parts.cs").Contains("DriverRadius = 0.712128f"), "Power matrix stock driver radius matches S060Parts");
-        Check(Read("S060FairliePlan.cs").Contains("DriverRadius = .712128f"), "Power matrix Fairlie driver radius matches S060FairliePlan");
-        Check(Read("S060XvHtvPlan.cs").Contains("Radius=.567f"), "Power matrix XV HTV driver radius matches S060XvHtvPlan");
+        Check(Read("S060MeyerSupport.cs").Contains("internal const float AddedDryMass = 17460f;"), "Power matrix Meyer added dry mass matches S060MeyerSupport");
+        Check(Read("S060ConventionalStretch.cs").Contains("SixTwoFactor = 1.4f") && Read("S060SixTwo.cs").Contains("S060MeyerCapacity.ScaleCoal"), "Power matrix 0-6-2 coal matches its bunker factor");
+        Check(Read("S060MeyerCapacity.cs").Contains("internal const float Water = 8800f, Coal = 3500f;"), "Power matrix Meyer stores match S060MeyerCapacity");
+        Check(Read("S060FairlieSupport.cs").Contains("dryMass + S060FairliePlan.TotalAddedMass"), "Power matrix Fairlie mass matches what S060FairlieSupport applies");
+        Check(Read("S060XvHtvSupport.cs").Contains("S060XvHtvPlan.EmptyMass"), "Power matrix XV HTV mass matches what S060XvHtvSupport applies");
         Check(Read("S060Articulated.cs").Contains("Physics.Apply(IsMeyer ? S060Parts.DriverRadius : .5f"), "Power matrix Meyer/Dockside radii match S060Articulated");
     }
 

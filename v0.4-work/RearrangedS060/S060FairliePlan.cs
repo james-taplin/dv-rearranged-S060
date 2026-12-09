@@ -18,6 +18,20 @@ namespace RearrangedS060
         // Estimated added dry machinery/shell mass. The rear vessel contains no
         // simulated water or steam; original resource and boiler capacities stay.
         public const float AddedDryMass = 14000f;
+        // Second boiler (James, 9 Dec 2026). The rear barrel is decorative and
+        // unsimulated, so a working boiler's steel and water are carried as
+        // fixed dry mass on top of the rear machinery above. Sized from the
+        // native S060 boiler (1.25 m x 4.6 m, 3,600 kg spawn water). Steel is an
+        // estimate: 14 mm barrel shell 2.0 t, tubes 1.3 t, firebox with
+        // wrapper, stays and tubeplates 3.5 t, smokebox, dome, fittings and
+        // cladding 1.5 t. Its water does not drain with use.
+        public const float SecondBoilerSteelMass = 8300f, SecondBoilerWaterMass = 3600f;
+        public const float SecondBoilerMass = SecondBoilerSteelMass + SecondBoilerWaterMass;
+        // Mirror of the front barrel (cab front to +4.6 m) about the cab
+        // centre, on an estimated 2.2 m boiler axis.
+        public static readonly Vector3 SecondBoilerCentre = new Vector3(0f, 2.2f, 2 * CabCentre - (CabFront + 4.6f / 2));
+        public static readonly Vector3 RearMachineryCentre = new Vector3(0f, 1.6f, -5.3f);
+        public const float TotalAddedMass = AddedDryMass + SecondBoilerMass;
         public static readonly float[] Axles = { InnerAxle, 0f, OuterAxle };
         public static Vector3 RearPoint(Vector3 front) => new Vector3(-front.x, front.y, 2 * CabCentre - front.z);
         public static float Centre(bool rear) => rear ? RearCentre : FrontCentre;

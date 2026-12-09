@@ -1,3 +1,26 @@
+## Meyer and Fairlie carry their added weight; power matrix uses working mass - 9 December 2026
+
+James: the bigger arrangements must carry their extra metal and boiler as
+vehicle weight, as S282 does. Fairlie and Saxon already reweighed; Meyer did not.
+
+- Fairlie: on top of the existing 14 t rear machinery, a second boiler of
+  11.9 t (8.3 t estimated steel, 3.6 t water from the native S060 boiler
+  definition: 1.25 m x 4.6 m, 3,600 kg spawn water), centred on the mirrored
+  barrel. Working mass about 75.9 t.
+- Meyer: `S060MeyerSupport.AddedDryMass` 17,460 kg on S282 BodyMassFormula
+  allowances (fourth wheelset and rods, second engine unit, two bogie frames,
+  4.8 m longer frame, new tanks and hopper), applied on Apply and restored on
+  Restore with centre of mass. With its larger stores, about 74.1 t working.
+- Power matrix grip and a new adhesion-factor column now use each
+  arrangement's working mass, read from source with drift checks. Starting
+  adhesion factors: Meyer 4.3, Fairlie 4.4, Saxon 4.2 (normal design range);
+  Dryope 3.3 and Shay 3.5 are on the edge. See `docs/POWER-MATRIX.md`.
+
+Validation: power matrix 585,103 checks, functional 258, multiplayer managed
+suites, Transactions 47, XV HTV offline 45,900 checks / 790 poses all pass.
+Not built into a package, not installed, no game run. Masses are engineering
+estimates; heavier cars brake, couple and climb differently in-game (James).
+
 ## Compound HP intake follows the native fill law — 9 December 2026
 
 Player report: on the Meyer, the CHEST dial reached 12-13 bar only with the

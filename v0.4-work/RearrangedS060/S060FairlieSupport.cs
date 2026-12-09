@@ -97,8 +97,10 @@ namespace RearrangedS060
                     Relocate(target.bogie, new Vector3(0, target.bogie.startingLocalPosition.y, target.z), target.bogie.startingLocalRotation, null);
                 using var zCouplers = S060ZCouplers.Follow(car.rearCoupler);
                 MoveRearCoupling();
-                HarmonyLib.AccessTools.PropertySetter(typeof(TrainMassController), "CarMass").Invoke(car.massController,new object[]{dryMass + S060FairliePlan.AddedDryMass});
-                car.rb.centerOfMass = (centreOfMass*dryMass + new Vector3(0,1.6f,-5.3f)*S060FairliePlan.AddedDryMass)/(dryMass+S060FairliePlan.AddedDryMass);
+                // Rear machinery plus the second boiler's steel and water.
+                HarmonyLib.AccessTools.PropertySetter(typeof(TrainMassController), "CarMass").Invoke(car.massController,new object[]{dryMass + S060FairliePlan.TotalAddedMass});
+                car.rb.centerOfMass = (centreOfMass*dryMass + S060FairliePlan.RearMachineryCentre*S060FairliePlan.AddedDryMass
+                    + S060FairliePlan.SecondBoilerCentre*S060FairliePlan.SecondBoilerMass)/(dryMass+S060FairliePlan.TotalAddedMass);
                 car.massController.UpdateTrainCarMass();
                 // SetupTrainCar reparents collision out of [colliders] into
                 // the live rigidbody root; use its cached native reference.

@@ -16,6 +16,8 @@
     <Compile Include="..\..\RearrangedS060\S060EightLayout.cs" />
     <Compile Include="..\..\RearrangedS060\S060TenLayout.cs" />
     <Compile Include="..\..\RearrangedS060\S060TrailingLayout.cs" />
+    <Compile Include="..\..\RearrangedS060\S060FairliePlan.cs" />
+    <Compile Include="..\..\RearrangedS060\S060XvHtvPlan.cs" />
     <Compile Include="..\..\RearrangedS060\ConventionalPhysics.cs" />
     <Compile Include="..\..\RearrangedS060\MeyerNativeStage.cs" />
     <Compile Include="..\..\RearrangedS060\MeyerCompoundCycle.cs" />
