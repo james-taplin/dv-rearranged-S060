@@ -512,10 +512,15 @@ namespace RearrangedS060
             foreach(int side in new[]{-1,1})
             {
                 const float back=-1.95f,front=.16f,bottom=1.16f,shoulder=1.60f,top=2.88f,lower=.44f,upper=.74f;
+                // Only the part below the shoulder (the firebox and ashpan under the
+                // cab floor) reaches back to z -1.95. The upper part starts at the
+                // cab front wall: run to -1.95 it stood 0.64 m into the cab beside
+                // the backhead, open at the back (James, 9 Dec 2026, red slab).
+                const float upperBack=S060FairliePlan.CabFront;
                 var shell=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
                 shell.Quad(new Vector3(side*lower,bottom,back),new Vector3(side*lower,bottom,front),new Vector3(side*lower,shoulder,front),new Vector3(side*lower,shoulder,back),Vector3.right*side);
-                shell.Quad(new Vector3(side*upper,shoulder,back),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,top,front),new Vector3(side*upper,top,back),Vector3.right*side);
-                shell.Quad(new Vector3(side*lower,shoulder,back),new Vector3(side*lower,shoulder,front),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,shoulder,back),Vector3.down);
+                shell.Quad(new Vector3(side*upper,shoulder,upperBack),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,top,front),new Vector3(side*upper,top,upperBack),Vector3.right*side);
+                shell.Quad(new Vector3(side*lower,shoulder,upperBack),new Vector3(side*lower,shoulder,front),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,shoulder,upperBack),Vector3.down);
                 shell.Quad(new Vector3(0,bottom,front),new Vector3(side*lower,bottom,front),new Vector3(side*lower,shoulder,front),new Vector3(0,shoulder,front),Vector3.forward);
                 shell.Quad(new Vector3(0,shoulder,front),new Vector3(side*upper,shoulder,front),new Vector3(side*upper,top,front),new Vector3(0,top,front),Vector3.forward);
                 shell.Quad(new Vector3(0,bottom,back),new Vector3(side*lower,bottom,back),new Vector3(side*lower,bottom,front),new Vector3(0,bottom,front),Vector3.down);
@@ -526,7 +531,7 @@ namespace RearrangedS060
                 // only below the cab floor pit, under the native firedoor.
                 const float ashpanTop=1.34f;
                 shell.Quad(new Vector3(0,bottom,back),new Vector3(side*lower,bottom,back),new Vector3(side*lower,ashpanTop,back),new Vector3(0,ashpanTop,back),Vector3.back);
-                shell.Quad(new Vector3(0,top,back),new Vector3(side*upper,top,back),new Vector3(side*upper,top,front),new Vector3(0,top,front),Vector3.up);
+                shell.Quad(new Vector3(0,top,upperBack),new Vector3(side*upper,top,upperBack),new Vector3(side*upper,top,front),new Vector3(0,top,front),Vector3.up);
                 Draw(root,Finish(shell,"Firebox exterior enclosure "+side),dark);
             }
             var backhead=Group(root,"Rear backhead - no controls or simulation").transform;
