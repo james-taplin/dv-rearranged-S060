@@ -109,7 +109,7 @@ namespace RearrangedS060
                 }
                 return result;
             }
-            var pocketPlanes=new[]{(axis:0,edge:-.86f,above:false),(axis:1,edge:2.35f,above:true),(axis:1,edge:3.30f,above:false),(axis:2,edge:S060FairliePlan.BunkerOuterZ,above:false),(axis:2,edge:S060FairliePlan.CabFront,above:true)};
+            var pocketPlanes=new[]{(axis:0,edge:S060FairliePlan.SkinKeepX,above:true),(axis:0,edge:-.86f,above:false),(axis:1,edge:2.35f,above:true),(axis:1,edge:3.30f,above:false),(axis:2,edge:S060FairliePlan.BunkerOuterZ,above:false),(axis:2,edge:S060FairliePlan.CabFront,above:true)};
             bool reverse=!sourceSpace&&matrix.determinant<0;
             for (int sub = 0; sub < src.subMeshCount; sub++)
             {
@@ -278,9 +278,10 @@ namespace RearrangedS060
             {
                 var bunker=Group(root,rearBunker?"Rear fireman bunker":"Front fireman bunker").transform;
                 if(rearBunker){bunker.localPosition=new Vector3(0,0,2*S060FairliePlan.CabCentre);bunker.localRotation=S060FairliePlan.Facing(true);}
-                Box(bunker,"Coal bunker bottom",new Vector3(-1.42f,2.35f,-1.30f),new Vector3(-.86f,2.38f,outer),dark);
-                foreach(float x in new[]{-1.42f,-.89f})Box(bunker,"Coal bunker side",new Vector3(x,2.38f,-1.30f),new Vector3(x+.03f,3.05f,outer),dark);
-                foreach(float z in new[]{-1.30f,outer-.03f})Box(bunker,"Coal bunker end",new Vector3(-1.42f,2.38f,z),new Vector3(-.86f,3.05f,z+.03f),dark);
+                const float x0=S060FairliePlan.BunkerOuterX,x1=S060FairliePlan.BunkerInnerX,y0=S060FairliePlan.BunkerFloorY,y1=y0+S060FairliePlan.BunkerWall,y2=S060FairliePlan.BunkerTopY,w=S060FairliePlan.BunkerWall;
+                Box(bunker,"Coal bunker bottom",new Vector3(x0,y0,-1.30f),new Vector3(x1,y1,outer),dark);
+                foreach(float x in new[]{x0,x1-w})Box(bunker,"Coal bunker side",new Vector3(x,y1,-1.30f),new Vector3(x+w,y2,outer),dark);
+                foreach(float z in new[]{-1.30f,outer-w})Box(bunker,"Coal bunker end",new Vector3(x0,y1,z),new Vector3(x1,y2,z+w),dark);
             }
             // Same stepped exterior enclosure used by the native S060-derived
             // XV fit. Leave the rear firedoor open, but close side/bottom FX

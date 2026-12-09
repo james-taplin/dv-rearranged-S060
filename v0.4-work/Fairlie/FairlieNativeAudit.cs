@@ -369,7 +369,7 @@ public static class FairlieNativeAudit
             var mesh=new Mesh{name=layer.name,vertices=layer.vertices.Select(placement.MultiplyPoint3x4).ToArray(),uv=layer.uv,triangles=layer.triangles};mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);
             var go=new GameObject(layer.name+" (local native preview only)");go.transform.SetParent(car,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=material;
-            Check((rear?mesh.bounds.min.x>0&&mesh.bounds.max.z< -3.487f:mesh.bounds.max.x<0&&mesh.bounds.min.z> -1.313f)&&mesh.bounds.min.y>2.38f&&mesh.bounds.max.y<3.05f,"Native coal layer remains on its fireman side, outside the cab and between the bunker floor and rim.");
+            Check((rear?mesh.bounds.min.x>0&&mesh.bounds.max.z< -3.487f:mesh.bounds.max.x<0&&mesh.bounds.min.z> -1.313f)&&mesh.bounds.min.y>1.69f&&mesh.bounds.max.y<3.0f,"Native coal layer remains on its fireman side, outside the cab and between the bunker floor and rim.");
             Expect(rear?mesh.bounds.min.z>=-4.8f-.321f:mesh.bounds.max.z<=.321f,"Native coal layer stays inside the extended "+(rear?"rear":"front")+" bunker's outer end plate.");
             if(piles.TryGetValue(rear,out var pile)){pile.Encapsulate(mesh.bounds);piles[rear]=pile;}else piles[rear]=mesh.bounds;
         }

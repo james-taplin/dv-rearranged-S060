@@ -9,6 +9,12 @@ namespace RearrangedS060
         // Outer end of each fireman bunker, past the native water-hatch lid
         // (z -.248..+.292) that James asked the bunker to cover (17 Nov 2026).
         public const float BunkerOuterZ = .35f;
+        // Bunker section (front-left frame; the rear one is its mirror). The
+        // native tank skin outside SkinKeepX (outer face |x| 1.28-1.31, top rim
+        // to y 2.93) stays; the bunker sits inside it, from the tank floor up to
+        // a small lip over the rim (9 Dec 2026).
+        public const float BunkerOuterX = -1.215f, BunkerInnerX = -.86f, SkinKeepX = -1.22f;
+        public const float BunkerFloorY = 1.66f, BunkerTopY = 3.00f, BunkerWall = .03f;
         public const float FrontCentre = .1498f, RearCentre = -4.9498f;
         public const float DriverRadius = .712128f, CrankRadius = .33535485f;
         public const float InnerAxle = -1.5476f, OuterAxle = 1.5508f;

@@ -149,7 +149,7 @@ public static class FairlieCarChangerAudit
             foreach(var renderer in models.SelectMany(m=>m.GetComponentsInChildren<Renderer>(true)))
             {
                 var bounds=renderer.bounds;bool front=bounds.center.x<0;
-                Check((front?bounds.min.x>=-1.421f&&bounds.max.x<=-.859f&&bounds.min.z>=-1.301f&&bounds.max.z<=.321f:bounds.min.x>=.859f&&bounds.max.x<=1.421f&&bounds.min.z>=-5.121f&&bounds.max.z<=-3.499f)&&bounds.min.y>=2.38f&&bounds.max.y<=3.05f,"Native paired coal stage fits its fireman-side external bunker.");
+                Check((front?bounds.min.x>=-1.216f&&bounds.max.x<=-.859f&&bounds.min.z>=-1.301f&&bounds.max.z<=.321f:bounds.min.x>=.859f&&bounds.max.x<=1.216f&&bounds.min.z>=-5.121f&&bounds.max.z<=-3.499f)&&bounds.min.y>=1.69f&&bounds.max.y<=3.0f,"Native paired coal stage fits its fireman-side external bunker.");
                 FairlieNativeAudit.Expect(bounds.size.z>=1.45f,"Native paired coal stage fills the extended bunker length (z "+bounds.size.z.ToString("F2")+" m).");
             }
             Set(indicator,"Value",.25f);Check(models[0].activeSelf&&!models[1].activeSelf,"Native depletion selects the low stage for both bunkers together.");

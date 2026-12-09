@@ -59,8 +59,11 @@ namespace RearrangedS060
             // Fill the bunker between its end plates (inner faces z -1.27 and
             // BunkerOuterZ-.03), keeping the original .045 m end clearance.
             const float back=-1.27f,forward=S060FairliePlan.BunkerOuterZ-.03f,length=forward-back-.09f;
-            var front=Matrix4x4.TRS(new Vector3(-1.14f,2.74f,(back+forward)/2),Quaternion.Euler(0,90,0),
-                new Vector3(length/bounds.size.x,.52f/bounds.size.y,.48f/bounds.size.z))*Matrix4x4.Translate(-bounds.center);
+            // Between the bunker's walls and from just above its floor to just under its rim.
+            float inner=S060FairliePlan.BunkerInnerX-S060FairliePlan.BunkerWall-.03f,outerX=S060FairliePlan.BunkerOuterX+S060FairliePlan.BunkerWall+.03f;
+            float floor=S060FairliePlan.BunkerFloorY+S060FairliePlan.BunkerWall+.01f,rim=S060FairliePlan.BunkerTopY-.05f;
+            var front=Matrix4x4.TRS(new Vector3((inner+outerX)/2,(floor+rim)/2,(back+forward)/2),Quaternion.Euler(0,90,0),
+                new Vector3(length/bounds.size.x,(rim-floor)/bounds.size.y,(inner-outerX)/bounds.size.z))*Matrix4x4.Translate(-bounds.center);
             return rear?Matrix4x4.TRS(new Vector3(0,0,2*S060FairliePlan.CabCentre),S060FairliePlan.Facing(true),Vector3.one)*front:front;
         }
         private readonly S060EventGuard events=new S060EventGuard("Fairlie cab coal and fittings");
