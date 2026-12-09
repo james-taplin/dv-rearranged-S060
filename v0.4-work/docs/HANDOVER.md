@@ -1,3 +1,25 @@
+## Compound HP intake follows the native fill law — 9 December 2026
+
+Player report: on the Meyer, the CHEST dial reached 12-13 bar only with the
+reverser near mid-gear. Any working cutoff dropped it to about 6 bar, while
+the boiler blew off steam that never reached the cylinders.
+`MeyerCompoundCycle` admitted boiler steam to the HP chest at
+`throttleMaxFlow x regulator x sqrt((boiler - chest) / boiler)`. Native
+`ReciprocatingSteamEngine.SimulateSteamChest` has no such taper: it admits up
+to `throttleMaxFlow x regulator` until the chest reaches boiler pressure. The
+HP intake now uses the native law, and `pressureRoom` still caps the chest at
+boiler pressure. Receiver→LP transfer is unchanged. This applies to the
+Meyer, Fairlie and XV HTV, which share the cycle.
+
+Offline sweep of the production cycle (Meyer calibration, 15 bar abs boiler,
+full regulator). At 30 km/h and 50% cutoff the HP chest is 11.4 bar g at
+2.0 kg/s, previously 7.3 bar g at 1.34 kg/s. At 30 km/h it holds 13.9 bar g
+through 35% cutoff, previously 9.1 bar g. The Meyer suite passes 89 checks,
+Functional 258, multiplayer 219/63/32 and XV HTV offline 45,900. Not seen in
+game. Pull, acceleration and blast/draught at the higher steam rate need
+James's driving check, and the planned power matrix (S282 ledger C2) should
+re-baseline the compounds.
+
 ## One branch for the 0.4 release — 7 December 2026
 
 James asked for all 0.4 work to be committed on **`0.4.0-release`**, in

@@ -104,7 +104,14 @@ namespace RearrangedS060
                 double dt = Math.Min(.005, remaining); remaining -= dt;
                 double supplyP = Math.Max(Atmosphere, boilerBarAbsolute * 100000);
                 double supplyT = Math.Max(298.15, Math.Min(1500, boilerCelsius + 273.15));
-                double requested = IntakeMass(supplyP, Hp.Chest.Pressure, Hp.MaximumIntake * Clamp01(regulator), dt);
+                // Native ReciprocatingSteamEngine.SimulateSteamChest admits up to
+                // throttleMaxFlow x regulator until the chest reaches boiler
+                // pressure, with no orifice taper. The former sqrt taper here cut
+                // HP admission to ~45% near working pressure, so the chest only
+                // held pressure at short cutoff and the boiler blew off unused
+                // steam (player report, 9 Dec 2026). pressureRoom below still
+                // stops the chest exceeding boiler pressure.
+                double requested = BoilerIntakeMass(supplyP, Hp.Chest.Pressure, Hp.MaximumIntake * Clamp01(regulator), dt);
                 // Pressure-limited filling; source carries enthalpy, not an
                 // arbitrary second boiler/pressure multiplier for the LP stage.
                 double pressureRoom = Math.Max(0, supplyP * Hp.Chest.Volume / (Gamma - 1) - Hp.Chest.Energy);
@@ -177,6 +184,9 @@ namespace RearrangedS060
             AtmosphereMass += packet.Mass; AtmosphereEnergy += packet.Energy;
         }
 
+        private static double BoilerIntakeMass(double source, double destination, double capacity, double dt) =>
+            source <= Math.Max(Atmosphere, destination) ? 0 : capacity * dt;
+        // HP exhaust receiver to LP chest: unchanged tapered transfer.
         private static double IntakeMass(double source, double destination, double capacity, double dt) =>
             source <= Math.Max(Atmosphere, destination) ? 0 : capacity * Math.Sqrt((source - Math.Max(Atmosphere, destination)) / source) * dt;
         internal static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
