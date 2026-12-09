@@ -21,6 +21,7 @@ namespace RearrangedS060
         private readonly List<(LODGroup group,LOD[] levels,Vector3 point,float size)> lodHomes=new List<(LODGroup,LOD[],Vector3,float)>();
         private readonly List<Transform> engines=new List<Transform>();
         private readonly List<(Renderer renderer,bool enabled)> retired=new List<(Renderer,bool)>();
+        private readonly List<(Transform part,Vector3 position)> raised=new List<(Transform,Vector3)>();
         internal GameObject BodyRoot;
         private S060BodyPipes nativeBranches;
         private Transform nativeBody,carRoot;
@@ -281,6 +282,17 @@ namespace RearrangedS060
                 if(found){lodHomes.Add((group,levels,group.localReferencePoint,group.size));group.SetLODs(changed);group.RecalculateBounds();}
             }
             attachFixedBody(BodyRoot.transform);
+            // The native rear brake-release cable base (box and red lever) stays
+            // at the native rear end, now mid-loco beside the rear engine's
+            // first drivers, hanging below the frame. Lift it to the frame
+            // underside (about y 1.40; James's screenshot, an estimate).
+            foreach(var t in car.GetComponentsInChildren<Transform>(true))
+            {
+                if(t.name!="CableBase model"&&t.name!="CableBaseLever model")continue;
+                var at=car.InverseTransformPoint(t.position);
+                if(at.z<-5.8f||at.z>-3.0f||Mathf.Abs(at.x)>1f)continue;
+                raised.Add((t,t.position));t.position+=car.TransformVector(new Vector3(0,.28f,0));
+            }
             // Remove only fixed underframe and bunker geometry. Do not affect
             // live interior controls, cab windows, coal supply or fire effects.
             foreach(var f in filters.Where(f => f.name=="s060_body" || f.name=="s060_tank_l" || f.name.StartsWith("s060_bunker",StringComparison.Ordinal)))
@@ -289,8 +301,11 @@ namespace RearrangedS060
                 var original=f.sharedMesh; var local=car.worldToLocalMatrix*f.transform.localToWorldMatrix;
                 var vertices=original.vertices; var copy=Object.Instantiate(original); copy.name="Fairlie local fixed-frame relief";
                 bool Retired(Vector3 p) => f.name!="s060_tank_l"&&((p.y<1.65f && p.z>-3.45f && p.z<4.20f) || (p.z < S060FairliePlan.CabRear-.005f));
+                // The native cab-side ladders (rails and rungs, x +-1.15..1.45,
+                // y .40..1.40, z -3.43..-2.77) are not underframe; keep them.
+                bool Ladder(Vector3 p) => f.name=="s060_body"&&Mathf.Abs(p.x)>1.15f&&Mathf.Abs(p.x)<1.45f&&p.y>.40f&&p.y<1.40f&&p.z>-3.43f&&p.z<-2.77f;
                 for(int sub=0;sub<original.subMeshCount;sub++)
-                {var t=original.GetTriangles(sub);var output=new List<int>();for(int i=0;i<t.Length;i+=3) if(!Enumerable.Range(0,3).All(k=>Retired(local.MultiplyPoint3x4(vertices[t[i+k]])))){output.Add(t[i]);output.Add(t[i+1]);output.Add(t[i+2]);}copy.SetTriangles(output,sub);}
+                {var t=original.GetTriangles(sub);var output=new List<int>();for(int i=0;i<t.Length;i+=3) if(Enumerable.Range(0,3).All(k=>Ladder(local.MultiplyPoint3x4(vertices[t[i+k]])))||!Enumerable.Range(0,3).All(k=>Retired(local.MultiplyPoint3x4(vertices[t[i+k]])))){output.Add(t[i]);output.Add(t[i+1]);output.Add(t[i+2]);}copy.SetTriangles(output,sub);}
                 replaced.Add((f,original)); Meshes.Add(copy); f.sharedMesh=copy;
                 if(f.name=="s060_body"||f.name=="s060_tank_l")
                 {
@@ -504,6 +519,7 @@ namespace RearrangedS060
         public void Dispose()
         {
             foreach(var h in lodHomes)if(h.group!=null){h.group.SetLODs(h.levels);h.group.localReferencePoint=h.point;h.group.size=h.size;}lodHomes.Clear();
+            foreach(var h in raised)if(h.part!=null)h.part.position=h.position;raised.Clear();
             foreach(var h in retired)if(h.renderer!=null)h.renderer.enabled=h.enabled;retired.Clear();engines.Clear();
             foreach(var h in replaced)if(h.filter!=null)h.filter.sharedMesh=h.original;replaced.Clear();cranklessWheels.Clear();
             nativeBranches?.Dispose();nativeBranches=null;

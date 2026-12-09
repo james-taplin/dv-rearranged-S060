@@ -1,3 +1,21 @@
+## Fairlie cab-side ladders restored, brake-release lever lifted - 9 December 2026
+
+James: bring back the ladders either side (white marks) and raise the floating
+red brake release so it hangs from the underside of the loco.
+
+- Ladders: the native s060_body cab-side ladders (rails and rungs, x +-1.15..1.45,
+  y .40..1.40, z -3.43..-2.77; 44 triangles, nothing else in that box) sat below
+  the y 1.65 underframe cut and were retired with it. `S060FairlieModel.BuildBody`
+  now keeps triangles wholly inside that box. The native grab colliders were
+  never removed.
+- Brake release: the native rear cable base (`CableBase model`, `CableBaseLever
+  model`) stays at the native rear end, now beside the rear engine's first
+  drivers, below the frame. Found by name under the car with z -5.8..-3.0 and
+  raised 0.28 m (frame underside about y 1.40, read from his screenshot: an
+  estimate, and I could not confirm in the native data that this is the exact
+  object he circled). Restored on Dispose.
+- Runtime only; functional suite 258 passed. Not installed, not seen in game.
+
 ## Fairlie front-left coal hatch cut from the native cab - 9 December 2026
 
 James: copy the native cab's rear-wall coal hatch onto the Fairlie's front wall
