@@ -315,7 +315,7 @@ namespace RearrangedS060
                     Meshes.Add(cut);f.sharedMesh=cut;
                 }
             }
-            BuildFrontChassis(source);
+            BuildFrontChassis(source);BuildRearChassis(source);
             var clearance=S060FairlieClearance.CylinderSweep(car,engines);
             if(clearance.Length>0)foreach(var filter in body.GetComponentsInChildren<MeshFilter>(true))
             {
@@ -352,6 +352,20 @@ namespace RearrangedS060
             b.Box(new Vector3(-web,under,rear),new Vector3(web,flange,beam));
             b.Box(new Vector3(-half,low,knee),new Vector3(half,flange,beam));
             NativePart(BodyRoot.transform,Finish(b,"Fairlie front chassis"),source);
+        }
+        // James: the rear half shows daylight between the bottom of the tank and
+        // the drivers (red box on his screenshot, cab to the end beam). Same
+        // section as the front chassis above, mirrored about the cab: a flange
+        // x +/-.61 at y 1.51..1.62 over the wheel crowns, and a narrower web
+        // x +/-.38 down to y 1.38 inside them. z runs from the cab's rear wall
+        // to just short of the mirrored front downturn (-8.40).
+        private void BuildRearChassis(MeshRenderer source)
+        {
+            const float half=.61f,web=.38f,under=1.38f,flange=1.51f,top=1.62f,front=S060FairliePlan.CabRear,end=-8.40f;
+            var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
+            b.Box(new Vector3(-half,flange,end),new Vector3(half,top,front));
+            b.Box(new Vector3(-web,under,end),new Vector3(web,flange,front));
+            NativePart(BodyRoot.transform,Finish(b,"Fairlie rear chassis"),source);
         }
         // Authoring entry point: only original procedural geometry is exported.
         internal void BuildFixedBody(Transform root, Material[] dark)

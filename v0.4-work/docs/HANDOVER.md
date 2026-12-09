@@ -1,3 +1,17 @@
+## Fairlie rear chassis under the tank - 9 December 2026
+
+James: fill the see-through gap between the bottom of the rear tank and the
+drivers (red box on his screenshot), the rear-half counterpart of yesterday's
+front chassis.
+
+- `S060FairlieModel.BuildRearChassis`: same section as `BuildFrontChassis`
+  (flange x +-.61, y 1.51..1.62 over the wheel crowns; web x +-.38 down to
+  y 1.38 inside them), z -8.40..-3.487 (cab rear wall to just short of the
+  mirrored front downturn). Native body material, same paint spot as the front
+  one. The front chassis' downturn at the buffer beam is not mirrored.
+- Dimensions from the screenshot (drivers 1.42 m = about 207 px, gap y 1.36..1.62);
+  runtime only, functional suite passed, not installed, not seen in game.
+
 ## Fairlie cab-side ladders restored, brake-release lever lifted - 9 December 2026
 
 James: bring back the ladders either side (white marks) and raise the floating
