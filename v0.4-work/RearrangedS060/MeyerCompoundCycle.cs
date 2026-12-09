@@ -133,7 +133,7 @@ namespace RearrangedS060
                 lpMass = Math.Min(lpMass, lpRoom / Math.Max(1, Cp * Receiver.Temperature));
                 var transferred = Receiver.Take(lpMass);
                 Lp.Chest.Add(transferred); Lp.Intake += transferred.Mass;
-                var tail = Expand(Lp, Atmosphere, cutoff, lpRpm, sign, dt);
+                var tail = Expand(Lp, Atmosphere, LpCutoff(cutoff, maximumCutoff), lpRpm, sign, dt);
                 AtmosphereMass += tail.Mass; AtmosphereEnergy += tail.Energy;
                 Vent(Lp, cocks, lpCracked, dt);
                 HeatLoss += Receiver.Cool(dt);
@@ -214,6 +214,14 @@ namespace RearrangedS060
         // Native SteamTables.SteamSpecificVolume / SteamSpecificVolumeToPressure (bar abs, L/kg).
         private static double NativeSpecificVolume(double bar) => 1720 * Math.Pow(bar, -.951);
         private static double NativePressure(double litresPerKg) => Math.Pow(litresPerKg / 1720, -1.0515248);
+        // LP cutoff (James, 9 Dec 2026). Real compounds gave LP a longer cutoff
+        // than HP. With one shared cutoff the receiver backed up on short
+        // cutoff and HP did little work (Meyer 0.67x, Saxon 0.42x stock at
+        // 50 km/h, 25%). LP's cut-off volume is never less than HP's swept
+        // volume, so it can take HP's exhaust at about HP release pressure:
+        // LP cutoff = max(HP cutoff, HP/LP volume ratio), within maxCutoff.
+        internal double LpCutoff(double hpCutoff, double maximumCutoff) =>
+            Math.Min(Math.Max(hpCutoff, Hp.SweptPerRevolution / Lp.SweptPerRevolution), Math.Max(hpCutoff, maximumCutoff));
         internal static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
         private static double Clamp01(double value) => Math.Max(0, Math.Min(1, value));
     }

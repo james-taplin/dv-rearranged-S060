@@ -47,6 +47,8 @@ namespace RearrangedS060
             crankRotation = Mathf.Repeat(crankRotation + crankRpm.Value / 60 * delta, 1);
             isReverserForward = reverserControl.Value >= 0;
             cutoff = Mathf.Lerp(minCutoff, maxCutoff, Mathf.Abs(reverserControl.Value));
+            // LP valve events and expansion follow the compound's LP cutoff.
+            if (!highPressure) cutoff = (float)owner.Cycle.LpCutoff(cutoff, maxCutoff);
             condensationExpansionRatio = CondensationExpansionRatio();
             inletMask = 0;
             for (int i = 0; i < numCylinders; i++)

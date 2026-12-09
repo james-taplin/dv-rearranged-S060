@@ -235,3 +235,26 @@ weaker than stock from the same steam: at 50 km/h, 25% reverser the Meyer is
 0.67x and the Saxon 0.42x. HP and LP share one cutoff, so the receiver backs
 up and HP does little work. Real compounds gave LP a longer cutoff than HP.
 The Saxon also fades in full gear at speed (1.8 kg/s HP flow, small drivers).
+
+## LP cutoff (9 December 2026)
+
+James approved giving LP a longer cutoff. `MeyerCompoundCycle.LpCutoff`:
+LP cutoff = max(HP cutoff, HP/LP swept-volume ratio), within maxCutoff. So
+LP's cut-off volume never falls below HP's swept volume and can take HP's
+exhaust near HP release pressure. Fixed LP cutoff: Meyer 0.50, Saxon 0.42;
+full gear stays full gear on both. The LP stage's native valve events and
+expansion use the same cutoff.
+
+| Pull vs stock, same point | Before | After |
+|---|---|---|
+| Meyer 30 km/h, 25% | 0.91 | 1.04 |
+| Meyer 50 km/h, 25% | 0.67 | 0.80 |
+| Meyer 50 km/h, 50% | 0.98 | 0.98 |
+| Saxon 30 km/h, 25% | 0.55 | 0.62 |
+| Saxon 50 km/h, 25% | 0.42 | 0.61 |
+
+Receiver pressure on short cutoff at speed now falls to about 1-2 bar g, so
+HP no longer backs up. The remaining shortfall at 50 km/h on short cutoff
+comes from elsewhere, probably the drop as HP releases into the receiver plus
+the native valve-flow cap. It is not yet isolated. The Saxon also fades from
+its 1.8 kg/s HP flow and small drivers.

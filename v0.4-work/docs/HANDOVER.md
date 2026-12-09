@@ -1,3 +1,12 @@
+## Compound LP cutoff - 9 December 2026
+
+LP cutoff = max(HP cutoff, HP/LP volume ratio) in the cycle and in the LP
+stage's native mechanics (Meyer 0.50, Saxon 0.42 fixed; full gear unchanged).
+At 50 km/h, 25%: Meyer 0.67 -> 0.80x stock, Saxon 0.42 -> 0.61x. Remaining
+short-cutoff shortfall at speed is not yet isolated. Power matrix, functional,
+multiplayer managed, Transactions, articulated native probe pass. Not packaged
+or installed; no game run.
+
 ## Compound stage follows native admission - 9 December 2026
 
 James approved the fix after the admission probe (`2c54b6ea`).
