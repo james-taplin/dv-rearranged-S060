@@ -257,7 +257,7 @@ namespace RearrangedS060
 
         internal static void SwitchTo(TrainCar car, S060Selection selection, bool restoring = false)
         {
-            if (!S060MultiplayerSync.BeforeSwitch(car)) throw new InvalidOperationException("Only the host can apply arrangements.");
+            if (!S060MultiplayerSync.BeforeSwitch(car) && !(restoring && S060MultiplayerSync.MayRestoreSaved)) throw new InvalidOperationException("Only the host can apply arrangements.");
             if (!S060Parts.IsS060(car)) throw new InvalidOperationException("Select an S060.");
             if (!S060Selection.IsSupported((int)selection.Arrangement) || !S060Selection.IsValidScale(selection.Scale))
                 throw new ArgumentException("Invalid S060 arrangement or driver size.", nameof(selection));

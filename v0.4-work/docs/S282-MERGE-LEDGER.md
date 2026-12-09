@@ -35,8 +35,8 @@ verification only · `ported` done (record S060 commit) · `skip` not applicable
 
 | # | S282 commit | Issue | Status |
 |---|---|---|---|
-| B1 | `d9e5ba45` | `S060MultiplayerSync.IsClient` includes the bridge-startup `Blocked` role, and `DeferAutomatic` uses it. With DV Multiplayer enabled but S060's bridge failing, saved arrangements are not restored in plain single player. S282 split out `IsConfirmedClient` for load decisions. | decide |
-| B2 | `68622b73` | `S060Lifecycle.SavingState` can throw (`RecordWheelStates`: "Invalid S060 wheel condition") and abort the whole world save. Catch per car, log, and drop only that car's wheel record. | decide |
+| B1 | `d9e5ba45` | `S060MultiplayerSync.IsClient` includes the bridge-startup `Blocked` role, and `DeferAutomatic` uses it. With DV Multiplayer enabled but S060's bridge failing, saved arrangements are not restored in plain single player. S282 split out `IsConfirmedClient` for load decisions. | ported |
+| B2 | `68622b73` | `S060Lifecycle.SavingState` can throw (`RecordWheelStates`: "Invalid S060 wheel condition") and abort the whole world save. Catch per car, log, and drop only that car's wheel record. | ported |
 
 ## C. Features James wants
 
@@ -168,3 +168,5 @@ Points to settle before porting:
 | 9 Dec 2026 | A2 `S060EventGuard` on interior/external events in ConventionalStretch, Tender, FairlieCab, XvHtvBunker, XvHtvPresentation, OilCups | this commit | Functional 258, Multiplayer 219+63+32, XV HTV offline 45,900 pass; handlers not exercised | no |
 | 9 Dec 2026 | A3 `S060ChainReset.Follow` after chain moves and restores in ConventionalStretch, Tender, Fairlie, Meyer, XvHtv (front and rear) | this commit | as above; not exercised | no: drive more than 50 m away and return on each |
 | 9 Dec 2026 | A4 `S060HingeRest` around XV HTV `Reanchor` (Dynamo, BrakeCompressor) | this commit | as above; not exercised | no: convert with the dynamo ON, then back |
+| 9 Dec 2026 | B1 `IsConfirmedClient` / `MayRestoreSaved`: saved-car restore runs under the bridge-startup lock; random, automatic and player changes stay locked | this commit | Multiplayer core 67 (4 new), bridge 219, ports 32; Transactions 47; Functional 258 | no: enable DV Multiplayer with a broken bridge and load a single-player save |
+| 9 Dec 2026 | B2 save postfix contains failures per car: bad wheel condition keeps the last recorded states, any other failure skips that car's S060 record; logged once per car | this commit | runtime build 0 warnings/errors; not exercised | no |

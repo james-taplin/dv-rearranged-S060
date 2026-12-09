@@ -19,6 +19,14 @@ namespace RearrangedS060
         private Coroutine pending;
         private bool waitingReported;
         private bool restoringSave;
+        private bool saveFailureLogged;
+        private void ReportSaveFailure(string what, Exception ex)
+        {
+            if (saveFailureLogged) return;
+            saveFailureLogged = true;
+            Main.Logger.LogException((car != null ? car.ID : "S060") + ": " + what +
+                "; later save errors on this locomotive are not logged", ex);
+        }
         internal string Status { get; private set; }
         internal bool HasPending => state.Pending.HasValue;
 
@@ -78,9 +86,13 @@ namespace RearrangedS060
             }
         }
 
+        // A saved restore proceeds under the bridge-startup lock; automatic and
+        // random choices still wait for a confirmed role.
+        private bool Deferred() => restoringSave ? !S060MultiplayerSync.MayRestoreSaved : S060MultiplayerSync.DeferAutomatic(car);
+
         private void StartPending()
         {
-            if (!state.Pending.HasValue || car == null || S060MultiplayerSync.DeferAutomatic(car)) return;
+            if (!state.Pending.HasValue || car == null || Deferred()) return;
             if (state.Pending.Value.IsStock && S060Conversion.Current(car) == null)
             {
                 state.RecordApplied(S060Selection.Stock);
@@ -138,7 +150,7 @@ namespace RearrangedS060
             yield return null;
             while (car != null && car.logicCar != null && state.Guid == car.CarGUID && state.Pending.HasValue)
             {
-                if (S060MultiplayerSync.DeferAutomatic(car)) break;
+                if (Deferred()) break;
                 if (Ready())
                 {
                     var selection = state.Pending.Value;
@@ -183,13 +195,28 @@ namespace RearrangedS060
             private static void Postfix(SimCarStateSave __instance, JObject __result)
             {
                 if (__result == null) return;
-                var owner = For(__instance.GetComponent<TrainCar>());
-                if (owner == null) return;
-                owner.state.SelectInitial(S060Selection.Stock);
+                // One car's S060 record must never abort DV's world save
+                // (S282 68622b73). A failure is contained to this car and
+                // logged once per car.
+                S060Lifecycle owner = null;
+                try
+                {
+                    owner = For(__instance.GetComponent<TrainCar>());
+                    if (owner == null) return;
+                    owner.state.SelectInitial(S060Selection.Stock);
 #if B99_S060_ARTICULATED
-                owner.state.RecordWheelStates(S060WheelCondition.For(owner.car).Capture());
+                    // Invalid live wheel condition keeps the last recorded
+                    // wheel states; the arrangement is still written.
+                    try { owner.state.RecordWheelStates(S060WheelCondition.For(owner.car).Capture()); }
+                    catch (Exception ex) { owner.ReportSaveFailure("its wheel condition was not updated in this save", ex); }
 #endif
-                __result[S060SavedState.SaveKey] = owner.state.Save();
+                    __result[S060SavedState.SaveKey] = owner.state.Save();
+                }
+                catch (Exception ex)
+                {
+                    if (owner != null) owner.ReportSaveFailure("its arrangement was not written to this save; the world save continues", ex);
+                    else Main.Logger.LogException("S060 save record skipped; the world save continues", ex);
+                }
             }
         }
         [HarmonyPatch(typeof(CarsSaveManager), nameof(CarsSaveManager.RestoreCarState))]
@@ -198,7 +225,7 @@ namespace RearrangedS060
 #if B99_S060_ARTICULATED
             private static void Prefix(TrainCar spawnedCar, JObject simCarState)
             {
-                if (!S060Parts.IsS060(spawnedCar) || S060MultiplayerSync.DeferAutomatic(spawnedCar)) return;
+                if (!S060Parts.IsS060(spawnedCar) || !S060MultiplayerSync.MayRestoreSaved) return;
                 var saved = new S060SavedState();
                 if (!saved.Load(simCarState?[S060SavedState.SaveKey])) return;
                 if (saved.Pending?.Arrangement == S060Arrangement.XvHtv) { S060XvHtvSupport.For(spawnedCar).Apply(true); return; }
@@ -212,7 +239,7 @@ namespace RearrangedS060
 #endif
             private static void Postfix(TrainCar spawnedCar, JObject simCarState)
             {
-                if (S060MultiplayerSync.DeferAutomatic(spawnedCar)) return;
+                if (!S060MultiplayerSync.MayRestoreSaved) return;
                 var owner = For(spawnedCar);
                 if (owner == null) return;
                 owner.CancelPending();

@@ -217,6 +217,18 @@ namespace RearrangedS060
 
         internal static bool DeferAutomatic(TrainCar car) => IsClient;
 
+        // A connected or host-rejected client. Unlike IsClient it excludes the
+        // bridge-startup lock, which also holds in plain single player while
+        // DV Multiplayer is enabled but the S060 bridge cannot start.
+        internal static bool IsConfirmedClient => role == Role.Client || role == Role.Blocked && !bridgeStartupBlocked;
+
+        // Saved-car restore runs only from native CarsSaveManager.RestoreCarState,
+        // which DV Multiplayer's own load prefix skips on clients. So only a
+        // confirmed client refuses it; the startup lock must not drop a single
+        // player's saved arrangements (S282 d9e5ba45). Random/automatic choices
+        // and player changes stay locked as before.
+        internal static bool MayRestoreSaved => !IsConfirmedClient;
+
         internal static bool BeforeSwitch(TrainCar car) => !IsClient || accepted && ReferenceEquals(car, applyingCar);
 
         internal static void OnApplied(TrainCar car, S060Selection selection)

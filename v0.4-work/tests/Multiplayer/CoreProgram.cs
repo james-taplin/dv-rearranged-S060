@@ -26,6 +26,10 @@ static class Program
         Check(CarSpawner.InstanceReads==reads,"Main-menu optional startup does not query world singleton");
         S060MultiplayerSync.Draw();Check(GUILayout.Labels.Count==0,"Offline UI has no multiplayer status");
         UnityModManager.CurrentMod=new UnityModManager.ModEntry{Active=false};Tick();Check(!S060MultiplayerSync.InSession,"Disabled MP stays offline");
+        UnityModManager.CurrentMod=new UnityModManager.ModEntry{Active=true};Tick();
+        Check(S060MultiplayerSync.IsClient&&!S060MultiplayerSync.IsConfirmedClient&&S060MultiplayerSync.MayRestoreSaved,"Bridge-startup lock still restores single-player saves");
+        Check(S060MultiplayerSync.DeferAutomatic(null)&&!S060MultiplayerSync.BeforeSwitch(null),"Bridge-startup lock keeps automatic and player changes locked");
+        Reset();
         var car=Car();var life=car.GetComponent<S060Lifecycle>();
         for(int id=0;id<=12;id++) {var choice=S060NetworkSelection.Decode(id);Check(S060NetworkSelection.Encode(choice)==id,"All thirteen wire choices round-trip "+id);}
         Check(S060NetworkSelection.Decode(0).IsStock&&!S060NetworkSelection.Decode(11).IsStock,"Stock and short wheelbase remain distinct");
@@ -35,10 +39,12 @@ static class Program
         S060MultiplayerSync.BeginClient();int sent=0;S060MultiplayerSync.SendRequest=(g,i,r)=>{Check(g==car.CarGUID&&i==7,"Guest request contains S060 GUID and Shay ID");sent++;};
         Check(!S060MultiplayerSync.IsSimulationAuthority&&S060MultiplayerSync.DeferAutomatic(car),"Guest has no simulation/random authority");
         Check(!S060MultiplayerSync.BeforeSwitch(car),"Guest direct local mutation blocked");
+        Check(S060MultiplayerSync.IsConfirmedClient&&!S060MultiplayerSync.MayRestoreSaved,"Confirmed guest never restores saved cars");
         Check(!S060MultiplayerSync.RequestChange(car,S060NetworkSelection.Decode(7),out _),"Unverified guest request blocked");
         S060MultiplayerSync.AcceptClient(false,"locked");Check(!S060MultiplayerSync.RequestChange(car,S060NetworkSelection.Decode(7),out _),"Locked guest request blocked");
         S060MultiplayerSync.AcceptClient(true,"allowed");Check(S060MultiplayerSync.RequestChange(car,S060NetworkSelection.Decode(7),out _)&&sent==1&&life.Attempts==1,"Allowed guest sends without local mutation");
         S060MultiplayerSync.RejectClient("mismatch");Check(!S060MultiplayerSync.RequestChange(car,S060Selection.Stock,out _)&&S060MultiplayerSync.IsClient,"Mismatch fails closed");
+        Check(!S060MultiplayerSync.MayRestoreSaved,"Rejected guest never restores saved cars");
         Reset();car=Car();life=car.GetComponent<S060Lifecycle>();S060MultiplayerSync.BeginHost();var packets=new List<string>();S060MultiplayerSync.BroadcastState=packets.Add;
         Check(S060MultiplayerSync.TryHostRequest(car.CarGUID,11,0,out _),"Host accepts short wheelbase");
         Check(S060MultiplayerSync.RevisionFor(car.CarGUID)==1&&packets.Count==1,"Host publishes one revision");
