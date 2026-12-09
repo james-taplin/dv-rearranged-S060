@@ -155,6 +155,66 @@ namespace RearrangedS060
             for (int sub = 0; sub < tris.Count; sub++) mesh.SetTriangles(tris[sub],sub);
             mesh.RecalculateBounds(); return mesh;
         }
+        // Native cab rear wall (inner face z -3.45): the coal hatch is a framed
+        // plate x .81..1.14, y 2.09..2.39. Cut exactly that rectangle (frame, its
+        // corner bolts and the wall behind it), scale it 1.1 and turn it 180
+        // degrees about the cab centre onto the front wall, centred at
+        // x -.975, y 2.07, a few mm proud of the wall to avoid z-fighting.
+        internal static Mesh CoalHatchSlice(MeshFilter source, Transform datum)
+        {
+            const float x0=.80f,x1=1.15f,y0=2.08f,y1=2.40f,zBack=-3.47f,zFront=-3.36f,scale=1.1f,destY=2.07f,srcY=2.24f;
+            var src=source.sharedMesh;
+            if(src==null||!src.isReadable)throw new InvalidOperationException("Readable native cab mesh required for the coal hatch.");
+            var matrix=datum.worldToLocalMatrix*source.transform.localToWorldMatrix;var normalMatrix=matrix.inverse.transpose;
+            var v=src.vertices;var n=src.normals;var uv=src.uv;var uv2=src.uv2;var tangent=src.tangents;var colors=src.colors;
+            SectionVertex Vertex(int i)=>new SectionVertex{Original=i,Position=matrix.MultiplyPoint3x4(v[i]),
+                Normal=n.Length==v.Length?normalMatrix.MultiplyVector(n[i]).normalized:Vector3.back,
+                UV=uv.Length==v.Length?uv[i]:Vector2.zero,UV2=uv2.Length==v.Length?uv2[i]:Vector2.zero,
+                Color=colors.Length==v.Length?colors[i]:Color.white,
+                Tangent=tangent.Length==v.Length?(Vector4)new Vector4(matrix.MultiplyVector(new Vector3(tangent[i].x,tangent[i].y,tangent[i].z)).normalized.x,matrix.MultiplyVector(new Vector3(tangent[i].x,tangent[i].y,tangent[i].z)).normalized.y,matrix.MultiplyVector(new Vector3(tangent[i].x,tangent[i].y,tangent[i].z)).normalized.z,tangent[i].w):Vector4.zero};
+            List<SectionVertex> Clip(List<SectionVertex> polygon,int axis,float edge,bool above)
+            {
+                var result=new List<SectionVertex>();if(polygon.Count==0)return result;
+                var previous=polygon[polygon.Count-1];float previousDistance=(previous.Position[axis]-edge)*(above?1:-1);
+                foreach(var current in polygon)
+                {
+                    float distance=(current.Position[axis]-edge)*(above?1:-1);
+                    if((distance>=0)!=(previousDistance>=0))result.Add(SectionVertex.Between(previous,current,previousDistance/(previousDistance-distance)));
+                    if(distance>=0)result.Add(current);
+                    previous=current;previousDistance=distance;
+                }
+                return result;
+            }
+            var vertices=new List<SectionVertex>();var triangles=new List<int[]>();
+            for(int sub=0;sub<src.subMeshCount;sub++)
+            {
+                var input=src.GetTriangles(sub);var output=new List<int>();
+                for(int i=0;i<input.Length;i+=3)
+                {
+                    var a=Vertex(input[i]);var b=Vertex(input[i+1]);var c=Vertex(input[i+2]);
+                    var low=Vector3.Min(a.Position,Vector3.Min(b.Position,c.Position));var high=Vector3.Max(a.Position,Vector3.Max(b.Position,c.Position));
+                    if(low.z<zBack||high.z>zFront||high.x<x0||low.x>x1||high.y<y0||low.y>y1)continue;
+                    if(a.Normal.z+b.Normal.z+c.Normal.z<-.9f)continue; // faces away from the cab
+                    var polygon=new List<SectionVertex>{a,b,c};
+                    polygon=Clip(Clip(Clip(Clip(polygon,0,x0,true),0,x1,false),1,y0,true),1,y1,false);
+                    for(int k=1;k+1<polygon.Count;k++)
+                    {output.Add(vertices.Count);vertices.Add(polygon[0]);output.Add(vertices.Count);vertices.Add(polygon[k]);output.Add(vertices.Count);vertices.Add(polygon[k+1]);}
+                }
+                triangles.Add(output.ToArray());
+            }
+            Vector3 Place(Vector3 p)=>new Vector3(-(.975f+scale*(p.x-.975f)),destY+scale*(p.y-srcY),-1.35f-scale*(p.z+3.45f)-.004f);
+            Vector3 Turn(Vector3 d)=>new Vector3(-d.x,d.y,-d.z);
+            var mesh=new Mesh{name="Fairlie front coal hatch",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            mesh.vertices=vertices.Select(p=>Place(p.Position)).ToArray();
+            mesh.normals=vertices.Select(p=>Turn(p.Normal)).ToArray();
+            mesh.uv=vertices.Select(p=>p.UV).ToArray();
+            if(uv2.Length==v.Length)mesh.uv2=vertices.Select(p=>p.UV2).ToArray();
+            if(colors.Length==v.Length)mesh.colors=vertices.Select(p=>p.Color).ToArray();
+            if(tangent.Length==v.Length)mesh.tangents=vertices.Select(p=>{var t=Turn(new Vector3(p.Tangent.x,p.Tangent.y,p.Tangent.z));return new Vector4(t.x,t.y,t.z,p.Tangent.w<0?-1:1);}).ToArray();
+            mesh.subMeshCount=triangles.Count;
+            for(int sub=0;sub<triangles.Count;sub++)mesh.SetTriangles(triangles[sub],sub);
+            mesh.RecalculateBounds();return mesh;
+        }
         internal void BuildBody(Transform car, Transform body, Action<Transform> attachFixedBody)
         {
             carRoot=car;nativeBody=body;
@@ -191,6 +251,14 @@ namespace RearrangedS060
                     var frontEnd=Section(f,car,3.70f,-1000f,"Fairlie front native buffer support",false,false,1.60f);
                     if(frontEnd.vertexCount==0)Object.DestroyImmediate(frontEnd);else NativePart(BodyRoot.transform,frontEnd,renderer);
                 }
+            }
+            // Coal hatch for the front-left bunker (James, 9 Dec 2026): only the
+            // native cab's rear-wall hatch frame, turned to the front wall.
+            var cab=filters.FirstOrDefault(f=>f.name=="s060_cab");
+            if(cab!=null&&cab.GetComponent<MeshRenderer>()!=null)
+            {
+                var hatch=CoalHatchSlice(cab,car);
+                if(hatch.vertexCount==0)Object.DestroyImmediate(hatch);else NativePart(BodyRoot.transform,hatch,cab.GetComponent<MeshRenderer>());
             }
             // Native LMS keeps both source LOD roots active. Copies must join
             // their source LOD levels, rather than rendering both at once.

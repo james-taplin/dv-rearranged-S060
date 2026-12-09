@@ -1,3 +1,19 @@
+## Fairlie front-left coal hatch cut from the native cab - 9 December 2026
+
+James: copy the native cab's rear-wall coal hatch onto the Fairlie's front wall
+at the white-marked spot, hatch only (his crop of the hatch frame), nothing else.
+
+- `S060FairlieModel.CoalHatchSlice` cuts the native `s060_cab` mesh to the
+  rectangle x .80..1.15, y 2.08..2.40 on the rear wall (z -3.47..-3.36, faces
+  toward the cab only): the framed plate, its corner bolts and the wall behind
+  it (331 triangles in the exported mesh). It is scaled 1.1 and turned 180
+  degrees about the cab centre onto the front wall, centred x -.975, y 2.07, 4 mm
+  proud of the wall. Result bounds x -1.168..-.783, y 1.89..2.25, z -1.354..-1.436.
+- Placement came from measuring his screenshot (sill 2.52, window width), so it
+  may need a nudge. Render only; the coal pickup/receiver did not move. Uses the
+  native cab's own renderer materials, so it follows the cab paint. Added through
+  `NativePart`, so it joins the cab's LOD group. Not installed, not seen in game.
+
 ## Fairlie bunkers re-fitted to James's white boxes - 9 December 2026
 
 James sent the two marked images (top and side) and said my first attempt had
