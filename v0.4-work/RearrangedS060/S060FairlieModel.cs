@@ -163,9 +163,12 @@ namespace RearrangedS060
         // proud of the wall to avoid z-fighting). James's front-wall screenshot,
         // scaled from the switch box beside it (mesh .129 x .22 m), puts his
         // marked hatch at x -.96, y 2.27, .33 m wide: the native pose, scale 1.
+        // James's white marks are about 0.40 m wide against the 0.35 m slice:
+        // one uniform scale, so the frame and bolts keep their proportions.
+        internal const float HatchScale = .40f / .35f;
         internal static Mesh CoalHatchSlice(MeshFilter source, Transform datum, bool front)
         {
-            const float x0=.80f,x1=1.15f,y0=2.08f,y1=2.40f,zBack=-3.47f,zFront=-3.36f,scale=1f,destY=2.24f,srcY=2.24f;
+            const float x0=.80f,x1=1.15f,y0=2.08f,y1=2.40f,zBack=-3.47f,zFront=-3.36f,scale=HatchScale;
             var src=source.sharedMesh;
             if(src==null||!src.isReadable)throw new InvalidOperationException("Readable native cab mesh required for the coal hatch.");
             var matrix=datum.worldToLocalMatrix*source.transform.localToWorldMatrix;var normalMatrix=matrix.inverse.transpose;
@@ -207,8 +210,10 @@ namespace RearrangedS060
             }
             // Front-left corner: turned onto the front wall. Rear-right corner:
             // the native pose itself, 4 mm proud of the wall.
-            Vector3 Place(Vector3 p)=>front?new Vector3(-(.975f+scale*(p.x-.975f)),destY+scale*(p.y-srcY),-1.35f-scale*(p.z+3.45f)-.004f)
-                :new Vector3(p.x,p.y,-3.45f+scale*(p.z+3.45f)+.004f);
+            // Uniform scale about the slice's top centre (James, 9 Dec 2026:
+            // "uniform at top"): the top edge stays at y1 under the marked top.
+            Vector3 Place(Vector3 p)=>front?new Vector3(-(.975f+scale*(p.x-.975f)),y1+scale*(p.y-y1),-1.35f-scale*(p.z+3.45f)-.004f)
+                :new Vector3(.975f+scale*(p.x-.975f),y1+scale*(p.y-y1),-3.45f+scale*(p.z+3.45f)+.004f);
             Vector3 Turn(Vector3 d)=>front?new Vector3(-d.x,d.y,-d.z):d;
             var mesh=new Mesh{name=front?"Fairlie front coal hatch":"Fairlie rear coal hatch",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             mesh.vertices=vertices.Select(p=>Place(p.Position)).ToArray();
@@ -261,14 +266,25 @@ namespace RearrangedS060
             }
             // Coal hatch for the front-left bunker (James, 9 Dec 2026): only the
             // native cab's rear-wall hatch frame, turned to the front wall.
-            var cab=filters.FirstOrDefault(f=>f.name=="s060_cab");
-            if(cab!=null&&cab.GetComponent<MeshRenderer>()!=null)
+            // The native rear-wall coal hatch is in the cab interior prefab
+            // (LocoS060_Interior/Static/s060_cab), not the LMS body: the same
+            // readable donor and cab-local origin the 0-6-0 Tender uses. An empty
+            // slice is an error, never skipped silently, but it must not abort
+            // the rest of the body.
+            var interior=car.GetComponent<TrainCar>()?.carLivery?.interiorPrefab;
+            var cab=interior==null?null:interior.transform.Find("Static/s060_cab")?.GetComponent<MeshFilter>();
+            foreach(bool front in new[]{true,false})
             {
-                foreach(bool front in new[]{true,false})
+                try
                 {
-                    var hatch=CoalHatchSlice(cab,car,front);
-                    if(hatch.vertexCount==0)Object.DestroyImmediate(hatch);else NativePart(BodyRoot.transform,hatch,cab.GetComponent<MeshRenderer>());
+                    if(cab==null||cab.GetComponent<MeshRenderer>()==null)throw new InvalidOperationException("Native S060 interior cab (Static/s060_cab) is unavailable.");
+                    var hatch=CoalHatchSlice(cab,interior.transform,front);
+                    if(hatch.vertexCount==0){Object.DestroyImmediate(hatch);throw new InvalidOperationException("Native coal hatch slice of s060_cab is empty.");}
+                    NativePart(BodyRoot.transform,hatch,cab.GetComponent<MeshRenderer>());
+                    var note=$"Fairlie {(front?"front":"rear")} coal hatch: {hatch.vertexCount/3} triangles from the interior s060_cab, scale {HatchScale:0.00}.";
+                    if(Main.Logger!=null)Main.Logger.Log(note);else Debug.Log(note);
                 }
+                catch(Exception ex){if(Main.Logger!=null)Main.Logger.LogException("Fairlie "+(front?"front":"rear")+" coal hatch not built",ex);else Debug.LogWarning("Fairlie "+(front?"front":"rear")+" coal hatch not built: "+ex);}
             }
             // Native LMS keeps both source LOD roots active. Copies must join
             // their source LOD levels, rather than rendering both at once.

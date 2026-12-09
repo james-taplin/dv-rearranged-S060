@@ -313,6 +313,8 @@ public static class FairlieNativeAudit
             Call(service,"LateUpdate");
             checks+=FairlieCarChangerAudit.Run(mod,output);
             CoalPreview(clone.transform,mod);
+            // The coal hatches are cut from the real interior s060_cab, which this
+            // offline fixture does not load; the runtime logs their triangle counts.
             Render(clone,Path.Combine(output,"Fairlie-side.png"),new Vector3(15,7,-16));
             Render(clone,Path.Combine(output,"Fairlie-rear.png"),new Vector3(-13,6,-19));
             RenderDetail(Path.Combine(output,"Review-front.png"),new Vector3(0,2.40f,3.80f),new Vector3(5,2,8),1.65f);

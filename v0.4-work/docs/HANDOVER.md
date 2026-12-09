@@ -1,3 +1,40 @@
+## Fairlie coal hatches: sliced from the interior cab, uniform at top - 9 December 2026
+
+James: the hatches were meant to copy the native cab's rear-wall coal hatch
+slice into his white-marked spots, one per bunker; they never appeared. He
+chose "uniform at top" for the scaling.
+
+- Cause: `BuildBody` looked for `s060_cab` among the LMS body meshes. The LMS
+  split has no such part; the 133 triangles at mirrored coordinates there are
+  the air pump. `s060_cab` is `LocoS060_Interior/Static/s060_cab` (the same
+  readable donor and cab-local origin the 0-6-0 Tender uses). The old code found
+  nothing and skipped both hatches silently.
+- Fix (`S060FairlieModel`):
+  - the slice now comes from `carLivery.interiorPrefab`;
+  - uniform scale `HatchScale = .40/.35` (about 1.14), taken about the slice's
+    top centre so the top edge stays at y 2.40;
+  - front: on the front wall, left (x about -.975);
+  - rear: the native pose, rear-right;
+  - each hatch logs its triangle count; an empty or missing slice is logged as
+    an error and no longer fails silently.
+- Verified offline against the game's own mesh (UnityPy read of
+  `resources.assets`; the export mirrors x): the interior `s060_cab` has 331
+  triangles in the hatch box after the facing filter, matching the original
+  measurement. Coordinates were right; only the source mesh was wrong.
+- The offline Fairlie fixture has no real interior, so it cannot render the
+  hatches. In game, Player.log shows "Fairlie front/rear coal hatch: N
+  triangles".
+- Checks:
+  - model audit: only the known stale water-hatch check fails;
+  - Car Changer validation passes;
+  - 258 functional checks pass.
+- Restaged `build/stage-full-20261209/RearrangedS060`; against the install,
+  these differ:
+  - core `4F154691...`;
+  - multiplayer `A8E473DF...`;
+  - Dryope bundle `3D392F98...`.
+  The Fairlie fixed bodywork is unchanged. Not installed.
+
 ## Full package audit: every installed part against current source - 9 December 2026
 
 James: commits changing bodywork were missing from installs. Every installed
