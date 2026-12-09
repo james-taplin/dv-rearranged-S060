@@ -272,6 +272,48 @@ namespace RearrangedS060
             for(int sub=0;sub<triangles.Count;sub++)mesh.SetTriangles(triangles[sub],sub);
             mesh.RecalculateBounds();return mesh;
         }
+        // The rear tanks are the native tanks cut open at the cab, and native
+        // skin is single sided, so from a cab window the open end showed the
+        // grass through the back of the skin (James, rear left window). Add
+        // reversed copies of the side skin and tank-top triangles within 1.2 m
+        // of the cut, so their inner faces render in the same material.
+        private static void AddInnerFaces(Mesh mesh)
+        {
+            var v=mesh.vertices;var n=mesh.normals;var uv=mesh.uv;var uv2=mesh.uv2;var colors=mesh.colors;var tangents=mesh.tangents;
+            var nv=new List<Vector3>(v);var nn=new List<Vector3>(n);var nuv=new List<Vector2>(uv);var nuv2=new List<Vector2>(uv2);var nc=new List<Color>(colors);var nt=new List<Vector4>(tangents);
+            var map=new Dictionary<int,int>();
+            int Flip(int i)
+            {
+                if(map.TryGetValue(i,out int id))return id;
+                id=nv.Count;map[i]=id;nv.Add(v[i]);nn.Add(n.Length==v.Length?-n[i]:Vector3.zero);
+                if(uv.Length==v.Length)nuv.Add(uv[i]);if(uv2.Length==v.Length)nuv2.Add(uv2[i]);if(colors.Length==v.Length)nc.Add(colors[i]);if(tangents.Length==v.Length)nt.Add(tangents[i]);
+                return id;
+            }
+            float limit=S060FairliePlan.CabFront+1.2f;
+            var added=new List<List<int>>();
+            for(int sub=0;sub<mesh.subMeshCount;sub++)
+            {
+                var t=mesh.GetTriangles(sub);var extra=new List<int>();
+                for(int i=0;i<t.Length;i+=3)
+                {
+                    Vector3 a=v[t[i]],b=v[t[i+1]],c=v[t[i+2]];
+                    if(Mathf.Max(a.z,Mathf.Max(b.z,c.z))>limit)continue;
+                    var normal=(n.Length==v.Length)?(n[t[i]]+n[t[i+1]]+n[t[i+2]]).normalized:Vector3.zero;
+                    float minX=Mathf.Min(Mathf.Abs(a.x),Mathf.Min(Mathf.Abs(b.x),Mathf.Abs(c.x))),minY=Mathf.Min(a.y,Mathf.Min(b.y,c.y)),maxY=Mathf.Max(a.y,Mathf.Max(b.y,c.y));
+                    bool side=Mathf.Abs(normal.x)>.7f&&minX>1.15f&&minY>1.5f&&maxY<3.0f;
+                    bool top=normal.y>.7f&&minX>.62f&&minY>2.6f&&maxY<2.95f;
+                    if(!side&&!top)continue;
+                    extra.Add(Flip(t[i]));extra.Add(Flip(t[i+2]));extra.Add(Flip(t[i+1]));
+                }
+                added.Add(extra);
+            }
+            if(nv.Count==v.Length)return;
+            var originals=new List<int[]>();for(int sub=0;sub<mesh.subMeshCount;sub++)originals.Add(mesh.GetTriangles(sub));
+            mesh.vertices=nv.ToArray();if(n.Length==v.Length)mesh.normals=nn.ToArray();if(uv.Length==v.Length)mesh.uv=nuv.ToArray();if(uv2.Length==v.Length)mesh.uv2=nuv2.ToArray();
+            if(colors.Length==v.Length)mesh.colors=nc.ToArray();if(tangents.Length==v.Length)mesh.tangents=nt.ToArray();
+            for(int sub=0;sub<originals.Count;sub++)mesh.SetTriangles(originals[sub].Concat(added[sub]).ToArray(),sub);
+            mesh.RecalculateBounds();
+        }
         internal void BuildBody(Transform car, Transform body, Action<Transform> attachFixedBody)
         {
             carRoot=car;nativeBody=body;
@@ -310,6 +352,7 @@ namespace RearrangedS060
                     copy = Section(f,car,S060FairliePlan.CabFront,minimumY,"Fairlie rear " + f.name,true);
                 }
                 if (copy.vertexCount == 0) { Object.DestroyImmediate(copy); continue; }
+                if(f.name=="s060_body")AddInnerFaces(copy);
                 NativePart(rear,copy,renderer);
                 if(f.name=="s060_body")
                 {

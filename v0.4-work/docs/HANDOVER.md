@@ -1,3 +1,19 @@
+## Fairlie rear tank skin visible from inside the cab - 9 December 2026
+
+James: through the lower part of the rear-left cab window the tank's green outer
+skin is missing from the inside, so the grass shows through.
+
+- Cause: the rear tanks are the native tanks cut open at the cab
+  (`Section(..., CabFront, ...)`), and native skin is single sided, so the open
+  end shows the back of the skin, which is culled.
+- `S060FairlieModel.AddInnerFaces` adds reversed copies (flipped normals, same
+  material and UVs) of the side-skin triangles (|x| > 1.15, y 1.5..3.0) and
+  tank-top triangles (|x| > .62, y 2.6..2.95) within 1.2 m of the cut, to the rear
+  copy of `s060_body` only (about 660 + 230 triangles in the native data).
+- Not done: the open cross-section at the cut itself has no cap; if the window
+  still shows a hole at the end face, that is the next piece. Runtime only,
+  functional suite 258 passed, not installed, not seen in game.
+
 ## Fairlie coal boxes checked: coal coverage and nothing else inside - 9 December 2026
 
 James asked for a check that the coal levels fill both boxes and that nothing
