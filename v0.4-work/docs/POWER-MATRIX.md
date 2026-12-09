@@ -1,5 +1,11 @@
 # S060 power matrix
 
+> **Superseded in part, 9 December 2026 (later):** the compound stage now uses
+> native admission (see "Compound admission fix" at the end). The pull tables,
+> start-adhesion table and findings 1-2 below predate it; the CSVs in
+> `power-matrix/2026-12-09/` are the post-fix run.
+
+
 Run 9 December 2026 on `0.4.0-release` (S282 merge ledger item C2). First run after
 `05a5f2e0`; grip revised the same day to each arrangement's working mass, after the
 Meyer and Fairlie were given their added weight. This is a read-only diagnostic. It changes no runtime code and is not
@@ -197,6 +203,35 @@ hands the native torque mechanics. Results:
 - Capping the admission pressure without also capping the steam overshoots
   (0.64× work per kg at 50 km/h, 25%), so both must change together.
 
-Fix: in `MeyerCompoundCycle.Expand`, take native steam per stroke
-(min of chest share and valve-flow cap, four strokes per revolution) and drive
-torque at the pressure that mass gives in the cut-off volume. Not yet made.
+The probe was retired once the fix below made it redundant (it would apply
+the correction twice); its results remain in the CSV.
+
+## Compound admission fix (9 December 2026)
+
+`MeyerCompoundCycle.Expand` now follows native `SimulateValveFlow`:
+
+- Steam per stroke is the cut-off volume's share of the chest, capped by the
+  valve's flow for the time it is open; four strokes per revolution.
+- Admission pressure is that steam's pressure in the cut-off volume, from
+  native SteamTables. The chest vessel's ideal gas runs near gamma x boiler
+  temperature after filling, where 1 kg gives ~1.5x native pressure; using it
+  left flow-limited speeds ~1.4x over.
+- A stationary crank sees full chest pressure, as native.
+- Receiver to LP chest now uses the same flat native fill law as boiler to HP.
+- Saxon chests resized to the stock S060's proportion (2.37x one cylinder):
+  HP 70 -> 225 L, LP 160 -> 540 L. The old estimates were smaller than one
+  cylinder's full-gear fill and halved admission under the native law.
+
+**Single-stage cross-check** (stock cylinders, no compounding): steam now
+equals native in every row; pull is within 5% except full gear at 15-50 km/h,
+1.16-1.17x. Native's chest sags between its discrete chuffs in full gear; this
+continuous model does not. That residual remains.
+
+**Arrangements, 5 km/h full gear:** Meyer and Fairlie 99.8 kN (was 170;
+1.34x stock), Saxon 147 kN (was 226; 1.97x stock, adhesion factor 6.4).
+
+**New problem, not fixed:** at speed on short cutoff the compounds are now
+weaker than stock from the same steam: at 50 km/h, 25% reverser the Meyer is
+0.67x and the Saxon 0.42x. HP and LP share one cutoff, so the receiver backs
+up and HP does little work. Real compounds gave LP a longer cutoff than HP.
+The Saxon also fades in full gear at speed (1.8 kg/s HP flow, small drivers).

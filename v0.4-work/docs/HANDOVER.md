@@ -1,3 +1,26 @@
+## Compound stage follows native admission - 9 December 2026
+
+James approved the fix after the admission probe (`2c54b6ea`).
+`MeyerCompoundCycle.Expand` takes native steam per stroke (chest share and
+valve-flow cap) and drives torque at its SteamTables pressure; full chest
+pressure at standstill. Receiver to LP uses the flat native fill law. Saxon
+chests resized to stock proportion, HP 225 L and LP 540 L (were 70/160).
+Affects Meyer, Fairlie and Saxon. Details and numbers: `docs/POWER-MATRIX.md`.
+
+- Single stage vs native: identical steam; pull within 5% except full gear at
+  speed (1.16-1.17x, native discrete-chuff chest sag not modelled).
+- Start pull: Meyer/Fairlie 170 -> 100 kN, Saxon 226 -> 147 kN.
+- Open problem: short cutoff at speed is now under stock (Meyer 0.67x, Saxon
+  0.42x at 50 km/h, 25%), because HP and LP share one cutoff. Not fixed.
+
+Validation: power matrix 585,103 checks; functional 258; multiplayer managed
+suites; Transactions 47; articulated native probe via XV HTV offline 45,900
+checks / 790 poses. Unity runtime audits (dockside-sleeves, meyer-inward-pipes:
+donor bundles fail to load), Fairlie model (bunker over water hatch, the 17 Nov
+change) and Meyer car-changer provenance audits fail before engine code and are
+not caused by this change; IndependentSlip needs a missing 0.3.0 package.
+Not packaged or installed; no game run.
+
 ## Meyer and Fairlie carry their added weight; power matrix uses working mass - 9 December 2026
 
 James: the bigger arrangements must carry their extra metal and boiler as

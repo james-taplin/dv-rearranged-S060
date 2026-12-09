@@ -9,7 +9,11 @@ namespace RearrangedS060
             // Historical bores/stroke; short central passage/chest and flow
             // estimates are explicit DV calibration, not archival measurements.
             internal const double HpBore = .440, LpBore = .680, Stroke = .630;
-            internal const float HpChestLitres = 70f, LpChestLitres = 160f;
+            // Chests in the stock S060's proportion: 200 L chest for one 84.5 L
+            // cylinder (2.37x). Under the native chest-sharing admission law
+            // the former 70/160 L estimates, smaller than one cylinder's
+            // full-gear fill, halved admission pressure (9 Dec 2026).
+            internal const float HpChestLitres = 225f, LpChestLitres = 540f;
             internal const float HpFlow = 1.8f, LpFlow = 4.3f;
             internal const double ReceiverVolume = .080;
 #if B99_S060_ARTICULATED || B99_MEYER

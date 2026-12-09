@@ -766,7 +766,7 @@ enters a finite receiver and feeds LP. LP alone supplies normal chimney exhaust.
 Both stages retain native condensate, damage, cocks, crank ports and servicing.
 Each has its own native group slip RPM and three physical powered contacts.
 
-The HP/LP chest volumes are estimated at 70/160 litres, the short central
+(9 December 2026: resized to 225/540 litres, the stock S060 proportion, for the native admission law; see docs/POWER-MATRIX.md.) The HP/LP chest volumes are estimated at 70/160 litres, the short central
 receiver at 80 litres, with HP/LP flow ceilings of 1.8/4.3 kg/s. These are explicit
 DV engineering calibration, not archival measurements. The inherited compound
 solver conserves mass and energy but uses ideal-vapour/constant-gamma expansion;

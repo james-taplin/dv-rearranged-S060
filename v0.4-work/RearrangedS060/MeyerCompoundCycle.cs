@@ -127,7 +127,7 @@ namespace RearrangedS060
                 Receiver.Add(hpExhaust);
                 Vent(Hp, cocks, hpCracked, dt);
 
-                double lpMass = IntakeMass(Receiver.Pressure, Lp.Chest.Pressure, Lp.MaximumIntake, dt);
+                double lpMass = BoilerIntakeMass(Receiver.Pressure, Lp.Chest.Pressure, Lp.MaximumIntake, dt);
                 lpMass = Math.Min(lpMass, Receiver.Mass * .1);
                 double lpRoom = Math.Max(0, Receiver.Pressure * Lp.Chest.Volume / (Gamma - 1) - Lp.Chest.Energy);
                 lpMass = Math.Min(lpMass, lpRoom / Math.Max(1, Cp * Receiver.Temperature));
@@ -146,16 +146,38 @@ namespace RearrangedS060
 
         private Parcel Expand(Stage stage, double backPressure, double cutoff, double rpm, double direction, double dt)
         {
-            double pressure = stage.Chest.Pressure;
-            stage.AdmissionPressure = pressure;
-            if (stage.Chest.Mass <= 1e-12 || pressure <= backPressure || cutoff <= 0) return default(Parcel);
+            double chestPressure = stage.Chest.Pressure;
+            stage.AdmissionPressure = chestPressure;
+            if (stage.Chest.Mass <= 1e-12 || chestPressure <= backPressure || cutoff <= 0) return default(Parcel);
             double cut = Math.Max(.001, Math.Min(1, cutoff));
+            double revs = Math.Abs(rpm) / 60;
+            // Native ReciprocatingSteamEngine.SimulateValveFlow: each stroke's
+            // cut-off volume fills by sharing the chest's steam, and no more
+            // than the valve's flow for the time it is open (cutoff / revs / 2).
+            // The pistons then see the pressure of that steam in the cut-off
+            // volume, not full chest pressure. Without this the stage pulled
+            // 1.1-1.6x native, up to 2.7x, with identical cylinders
+            // (tests/Articulated/AdmissionProbe history, 9 Dec 2026).
+            // Two double-acting cylinders: four strokes per revolution.
+            // Masses and pressures here use native SteamTables, not this
+            // vessel's ideal gas: adiabatic filling leaves the chest near
+            // gamma x boiler temperature, where 1 kg gives ~1.5x the native
+            // pressure, so flow-limited speeds still over-pulled ~1.4x.
+            double cutLitres = stage.SweptPerRevolution / 4 * cut * 1000, chestLitres = stage.Chest.Volume * 1000;
+            double chestBar = chestPressure / 100000;
+            double nativeChestMass = chestLitres / NativeSpecificVolume(chestBar);
+            double perStroke = cutLitres / (cutLitres + chestLitres) * nativeChestMass;
+            if (revs > 1e-9) perStroke = Math.Min(perStroke, cut / revs / 2 * stage.MaximumIntake);
+            // Native: a stationary crank sees full chest pressure (no stroke fills).
+            double pressure = revs <= 1e-9 ? chestPressure : perStroke > 1e-12
+                ? Math.Min(chestPressure, NativePressure(cutLitres / perStroke) * 100000) : Atmosphere;
+            stage.AdmissionPressure = pressure;
+            if (pressure <= backPressure) return default(Parcel);
             // Integral of P dV over admission then polytropic expansion, minus
             // the actual exhaust back-pressure work over the complete stroke.
             double integral = cut + (Math.Pow(cut, Gamma) - cut) / (1 - Gamma);
             double workPerRev = Math.Max(0, (pressure * integral - backPressure) * stage.SweptPerRevolution);
-            double revs = Math.Abs(rpm) / 60;
-            double wanted = stage.Chest.Mass / stage.Chest.Volume * stage.SweptPerRevolution * cut * revs * dt;
+            double wanted = perStroke * 4 * revs * dt;
             var packet = stage.Chest.Take(Math.Min(wanted, stage.Chest.Mass * .1));
             double fraction = wanted > 1e-12 ? packet.Mass / wanted : 1;
             double requestedTorque = stage.MechanicalTorqueRequest == null
@@ -189,6 +211,9 @@ namespace RearrangedS060
         // HP exhaust receiver to LP chest: unchanged tapered transfer.
         private static double IntakeMass(double source, double destination, double capacity, double dt) =>
             source <= Math.Max(Atmosphere, destination) ? 0 : capacity * Math.Sqrt((source - Math.Max(Atmosphere, destination)) / source) * dt;
+        // Native SteamTables.SteamSpecificVolume / SteamSpecificVolumeToPressure (bar abs, L/kg).
+        private static double NativeSpecificVolume(double bar) => 1720 * Math.Pow(bar, -.951);
+        private static double NativePressure(double litresPerKg) => Math.Pow(litresPerKg / 1720, -1.0515248);
         internal static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
         private static double Clamp01(double value) => Math.Max(0, Math.Min(1, value));
     }

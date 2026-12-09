@@ -142,9 +142,6 @@ internal static partial class NativeProbe
             var stage = ProductionStageCrossCheck(args[2]);
             File.WriteAllLines(Path.ChangeExtension(args[2], ".stage-cross-check.csv"), new[] { "speedKmh,reverser,nativeKN,nativeKgS,stageKN,stageKgS,stageOverNative" }
                 .Concat(stage.Select(r => string.Join(",", r))));
-            var admission = AdmissionProbe(args[2]);
-            File.WriteAllLines(Path.ChangeExtension(args[2], ".admission-probe.csv"), new[] { AdmissionProbeHeader }
-                .Concat(admission.Select(r => string.Join(",", r))));
             Console.WriteLine(checks + " checks passed; power matrix written. No Unity scene or driving executed.");
             return;
         }
