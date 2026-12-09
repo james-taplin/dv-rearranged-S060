@@ -162,7 +162,7 @@ namespace RearrangedS060
         // proud of the wall to avoid z-fighting). James's front-wall screenshot,
         // scaled from the switch box beside it (mesh .129 x .22 m), puts his
         // marked hatch at x -.96, y 2.27, .33 m wide: the native pose, scale 1.
-        internal static Mesh CoalHatchSlice(MeshFilter source, Transform datum)
+        internal static Mesh CoalHatchSlice(MeshFilter source, Transform datum, bool front)
         {
             const float x0=.80f,x1=1.15f,y0=2.08f,y1=2.40f,zBack=-3.47f,zFront=-3.36f,scale=1f,destY=2.24f,srcY=2.24f;
             var src=source.sharedMesh;
@@ -204,9 +204,12 @@ namespace RearrangedS060
                 }
                 triangles.Add(output.ToArray());
             }
-            Vector3 Place(Vector3 p)=>new Vector3(-(.975f+scale*(p.x-.975f)),destY+scale*(p.y-srcY),-1.35f-scale*(p.z+3.45f)-.004f);
-            Vector3 Turn(Vector3 d)=>new Vector3(-d.x,d.y,-d.z);
-            var mesh=new Mesh{name="Fairlie front coal hatch",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            // Front-left corner: turned onto the front wall. Rear-right corner:
+            // the native pose itself, 4 mm proud of the wall.
+            Vector3 Place(Vector3 p)=>front?new Vector3(-(.975f+scale*(p.x-.975f)),destY+scale*(p.y-srcY),-1.35f-scale*(p.z+3.45f)-.004f)
+                :new Vector3(p.x,p.y,-3.45f+scale*(p.z+3.45f)+.004f);
+            Vector3 Turn(Vector3 d)=>front?new Vector3(-d.x,d.y,-d.z):d;
+            var mesh=new Mesh{name=front?"Fairlie front coal hatch":"Fairlie rear coal hatch",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             mesh.vertices=vertices.Select(p=>Place(p.Position)).ToArray();
             mesh.normals=vertices.Select(p=>Turn(p.Normal)).ToArray();
             mesh.uv=vertices.Select(p=>p.UV).ToArray();
@@ -259,8 +262,11 @@ namespace RearrangedS060
             var cab=filters.FirstOrDefault(f=>f.name=="s060_cab");
             if(cab!=null&&cab.GetComponent<MeshRenderer>()!=null)
             {
-                var hatch=CoalHatchSlice(cab,car);
-                if(hatch.vertexCount==0)Object.DestroyImmediate(hatch);else NativePart(BodyRoot.transform,hatch,cab.GetComponent<MeshRenderer>());
+                foreach(bool front in new[]{true,false})
+                {
+                    var hatch=CoalHatchSlice(cab,car,front);
+                    if(hatch.vertexCount==0)Object.DestroyImmediate(hatch);else NativePart(BodyRoot.transform,hatch,cab.GetComponent<MeshRenderer>());
+                }
             }
             // Native LMS keeps both source LOD roots active. Copies must join
             // their source LOD levels, rather than rendering both at once.

@@ -14,9 +14,10 @@ at the white-marked spot, hatch only (his crop of the hatch frame), nothing else
   switch box beside the spot (mesh .129 x .22 m, about 640 px/m), puts the hatch
   at x -.96, y 2.27, .33 m wide: the native pose, so scale 1 and no shift. His
   lower marked plate is not copied.
-- The rear wall already carries the native hatch frame (x .81..1.14): the
-  Fairlie keeps the native cab mesh. Not yet confirmed that this is what he
-  wants for the rear box. Render only; the coal pickup/receiver did not move. Uses the
+- Rear-right corner (inside the rear coal box): James says the rear cab end is
+  a mock firebox with no hatch. `CoalHatchSlice(..., front:false)` places the
+  same slice at the native pose (x .81..1.14, y 2.09..2.39 on z -3.45, 4 mm
+  proud). If a native frame survives there it is covered, not doubled. Render only; the coal pickup/receiver did not move. Uses the
   native cab's own renderer materials, so it follows the cab paint. Added through
   `NativePart`, so it joins the cab's LOD group. Not installed, not seen in game.
 
