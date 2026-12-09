@@ -70,7 +70,8 @@ namespace RearrangedS060
             var tender = CarSpawner.Instance.SpawnCar(livery.prefab, track,
                 car.rearCoupler.transform.position - forward * 3.3f, forward, playerSpawnedCar: true);
             if (tender == null) { Main.Logger.Log("S060 tender: the spawner refused the tender."); return; }
-            if (!FinishedSetup(tender))
+            var missing = MissingSetup(tender);
+            if (missing != null)
             {
                 // A Shortened Tender pack before 1.0.2 had no CarLightsOptimizerProxy:
                 // native HeadlightsMainController.Init threw and TrainCar.Awake stopped
@@ -79,7 +80,7 @@ namespace RearrangedS060
                 try { CarSpawner.Instance.DeleteCar(tender); }
                 catch (Exception ex) { Main.Logger.Warning("S060 tender: removing the unfinished tender failed: " + ex.Message); }
                 Main.Logger.Warning("S060 tender: the game did not finish setting up " + ShortTenderLivery +
-                    "; no tender was attached. Install S282 Shortened Tender 1.0.5 or later.");
+                    " (missing " + missing + "); no tender was attached. Install S282 Shortened Tender 1.0.5 or later.");
                 return;
             }
             // Bring the tender's front coupler to the locomotive's rear coupler.
@@ -92,15 +93,23 @@ namespace RearrangedS060
                 (car.rearCoupler.coupledTo == tender.frontCoupler ? " and coupled it." : "; the native auto-coupler will attach it."));
         }
 
-        private static bool FinishedSetup(TrainCar car)
+        // Only what AttachTender itself uses. S282's wider check (SimController and
+        // every bogie rigidbody) also failed a healthy 1.0.5 tender here, because
+        // DV finishes part of the car's setup after SpawnCar returns (log:
+        // "initializeCoro wasn't finished"). The broken pre-1.0.2 pack lacks the
+        // couplers and rigidbody, which this still catches.
+        private static string MissingSetup(TrainCar car)
         {
             try
             {
+                if (car.rb == null) return "rigidbody";
+                if (car.frontCoupler == null) return "front coupler";
+                if (car.rearCoupler == null) return "rear coupler";
                 var bogies = car.Bogies;
-                return car.rb != null && car.frontCoupler != null && car.rearCoupler != null && car.SimController != null &&
-                    bogies != null && bogies.Length >= 2 && bogies.All(b => b != null && b.rb != null);
+                if (bogies == null || bogies.Length < 2) return "bogies";
+                return null;
             }
-            catch (Exception) { return false; }
+            catch (Exception ex) { return "setup (" + ex.GetType().Name + ")"; }
         }
 
         // Leaving the arrangement: uncouple the shortened tender and remove it

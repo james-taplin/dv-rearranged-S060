@@ -1,3 +1,15 @@
+## 0-6-0 Tender spawns its tender again - 9 December 2026
+
+James: the tender did not spawn on the installed `99b81a1c` build (it did on the
+one before). Player.log: "the game did not finish setting up
+RearrangedS282_ShortenedTender" with Shortened Tender 1.0.5 installed, right
+after DV's "initializeCoro wasn't finished". The ledger A1 check, copied from
+S282, also required SimController and every bogie rigidbody, which are not
+ready when `SpawnCar` returns here. It now requires only what `AttachTender`
+uses (rigidbody, both couplers, two bogies) and names the missing part in the
+log. Cause of the false positive is inferred from the log, not proven: which
+condition failed was not logged. Built clean; not game-tested, not installed.
+
 ## Compound short-cutoff weakness traced and fixed - 9 December 2026
 
 James: still too weak. `CompoundLossProbe` found (a) LP intake temperature
