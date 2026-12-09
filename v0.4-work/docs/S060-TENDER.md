@@ -34,7 +34,9 @@ restores its bunker with an empty store.
 Applying the arrangement from the radio or options spawns the canonical
 shortened tender behind the locomotive and couples it, including the air hose
 and cocks. Saved consists restore their own tender, and multiplayer clients
-receive the host's car. The tender's front coupler is hidden, as on the native
+receive the host's car. If the spawned tender does not finish the game's
+setup (Shortened Tender packs before 1.0.2 lack a lights optimizer), it is
+deleted and the log asks for Shortened Tender 1.0.5 or later. The tender's front coupler is hidden, as on the native
 S282, so it cannot be hooked by hand. While the arrangement is applied the
 locomotive carries the game's `SteamTenderAutoCoupleMechanism`, which couples
 any tender whose front comes within 2.5 m of the rear coupler, exactly as the

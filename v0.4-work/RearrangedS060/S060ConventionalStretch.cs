@@ -81,6 +81,7 @@ namespace RearrangedS060
         private readonly Geometry fixedGeometry = new Geometry(), cabGeometry = new Geometry(), externalGeometry = new Geometry();
         private Bounds bounds;
         private Vector3 rearAnchor, chainHome;
+        private VisualCouplerInit chainVisual;
         private float interCoupler, logicLength;
         private ChainCouplerInteraction chain;
         private GameObject interior, external;
@@ -155,6 +156,8 @@ namespace RearrangedS060
                 chainHome = chain.originalLocalPosition;
                 chain.originalLocalPosition = chain.transform.localPosition;
             }
+            chainVisual = visual;
+            S060ChainReset.Follow(visual);
             car.RearCouplerAnchor.localPosition = rearAnchor - Vector3.forward * plan.Extension;
             var extended = bounds;
             extended.Encapsulate(new Vector3(bounds.center.x, bounds.center.y, bounds.min.z - plan.Extension));
@@ -164,10 +167,10 @@ namespace RearrangedS060
             if (car.logicCar != null) S060LogicLength.Set(car.logicCar, car._interCouplerDistance);
             if (Application.isPlaying) car.UpdateMassRatioWhenBogiesInitialized();
 
-            car.InteriorLoaded += ApplyInterior;
-            car.InteriorAboutToBeUnloaded += BeforeInteriorUnload;
-            car.ExternalInteractableLoaded += ApplyExternal;
-            car.ExternalInteractableAboutToBeUnloaded += BeforeExternalUnload;
+            car.InteriorLoaded += OnInteriorLoaded;
+            car.InteriorAboutToBeUnloaded += OnInteriorUnloading;
+            car.ExternalInteractableLoaded += OnExternalLoaded;
+            car.ExternalInteractableAboutToBeUnloaded += OnExternalUnloading;
             ApplyInterior(car.loadedInterior);
             ApplyExternal(car.loadedExternalInteractables);
         }
@@ -193,6 +196,11 @@ namespace RearrangedS060
             StretchMeshes(value.transform, cabGeometry, CouplingVisuals());
         }
 
+        private readonly S060EventGuard events = new S060EventGuard("bunker stretch");
+        private void OnInteriorLoaded(GameObject value) => events.Run(ApplyInterior, value, "loading the cab interior");
+        private void OnInteriorUnloading(GameObject value) => events.Run(BeforeInteriorUnload, value, "unloading the cab interior");
+        private void OnExternalLoaded(GameObject value) => events.Run(ApplyExternal, value, "loading external controls");
+        private void OnExternalUnloading(GameObject value) => events.Run(BeforeExternalUnload, value, "unloading external controls");
         private void ApplyExternal(GameObject value)
         {
             if (!active || value == external) return;
@@ -375,14 +383,16 @@ namespace RearrangedS060
 #if B99_S060_ARTICULATED
             using var zCouplers = S060ZCouplers.Follow(car?.rearCoupler, plateMoves: true);
 #endif
-            car.InteriorLoaded -= ApplyInterior;
-            car.InteriorAboutToBeUnloaded -= BeforeInteriorUnload;
-            car.ExternalInteractableLoaded -= ApplyExternal;
-            car.ExternalInteractableAboutToBeUnloaded -= BeforeExternalUnload;
+            car.InteriorLoaded -= OnInteriorLoaded;
+            car.InteriorAboutToBeUnloaded -= OnInteriorUnloading;
+            car.ExternalInteractableLoaded -= OnExternalLoaded;
+            car.ExternalInteractableAboutToBeUnloaded -= OnExternalUnloading;
             ClearExternal();
             ClearInterior();
             fixedGeometry.Restore();
             if (chain != null) chain.originalLocalPosition = chainHome;
+            S060ChainReset.Follow(chainVisual);
+            chainVisual = null;
             if (car != null)
             {
                 car.RearCouplerAnchor.localPosition = rearAnchor;

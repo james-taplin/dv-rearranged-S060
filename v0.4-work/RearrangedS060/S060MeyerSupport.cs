@@ -161,6 +161,7 @@ namespace RearrangedS060
             // Native visibility enable restores this cached local pose after
             // DV has reparented the chain into the interior.
             chain.originalLocalPosition = chain.transform.localPosition;
+            S060ChainReset.Follow(visual);
         }
         private static void CheckTrack(Bogie bogie, Vector3 position)
         {
@@ -229,7 +230,7 @@ namespace RearrangedS060
                 catch (Exception ex) { errors.Add(ex); }
             foreach (var home in capsules) if (home.collider != null) { home.collider.center = home.centre; home.collider.height = home.height; }
             capsules.Clear();
-            foreach (var home in couplingVisuals) if (home.part != null) home.part.localPosition = home.position;
+            foreach (var home in couplingVisuals) if (home.part != null) { home.part.localPosition = home.position; S060ChainReset.Follow(home.part); }
             couplingVisuals.Clear();
             foreach (var home in chainHomes) if (home.chain != null) home.chain.originalLocalPosition = home.position;
             chainHomes.Clear();

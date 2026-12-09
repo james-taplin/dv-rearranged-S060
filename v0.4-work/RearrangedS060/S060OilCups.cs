@@ -49,8 +49,8 @@ namespace RearrangedS060
             var owner = car.GetComponent<S060OilCups>() ?? car.gameObject.AddComponent<S060OilCups>();
             if (owner.car != car)
             {
-                if (owner.car != null) owner.car.ExternalInteractableLoaded -= owner.ExternalLoaded;
-                owner.car = car; car.ExternalInteractableLoaded += owner.ExternalLoaded;
+                if (owner.car != null) owner.car.ExternalInteractableLoaded -= owner.OnExternalLoaded;
+                owner.car = car; car.ExternalInteractableLoaded += owner.OnExternalLoaded;
             }
             owner.Refresh();
         }
@@ -61,13 +61,15 @@ namespace RearrangedS060
             var owner = car != null ? car.GetComponent<S060OilCups>() : null;
             if (owner == null) return;
             owner.Cancel(); owner.Clear();
-            if (owner.car != null) owner.car.ExternalInteractableLoaded -= owner.ExternalLoaded;
+            if (owner.car != null) owner.car.ExternalInteractableLoaded -= owner.OnExternalLoaded;
             owner.car = null; owner.external = null;
         }
         private void OnDestroy()
-        { Cancel(); Clear(); if (car != null) car.ExternalInteractableLoaded -= ExternalLoaded; }
+        { Cancel(); Clear(); if (car != null) car.ExternalInteractableLoaded -= OnExternalLoaded; }
         private void OnEnable() { if (car != null) Refresh(); }
         private void OnDisable() => Cancel();
+        private readonly S060EventGuard events = new S060EventGuard("oil cups");
+        private void OnExternalLoaded(GameObject value) => events.Run(ExternalLoaded, value, "loading external controls");
         private void ExternalLoaded(GameObject value) { external = value; Refresh(); }
         private void Cancel() { if (pending != null) StopCoroutine(pending); pending = null; }
         private void Refresh()

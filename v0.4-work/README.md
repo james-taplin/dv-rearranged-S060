@@ -27,8 +27,9 @@ James owns in-game acceptance.
 
 Derail Valley B99, Unity Mod Manager, Loco Mesh Splitter, Custom Car Loader and
 DV Car Changer. The 0-6-0 Tender also needs the CCL car
-`RearrangedS282_ShortenedTender`; without it the conversion applies and no
-tender is spawned. DV Multiplayer and ZCouplers are optional.
+`RearrangedS282_ShortenedTender`, version 1.0.5 or later; without it the
+conversion applies and no tender is spawned. Packs before 1.0.2 fail to set up
+when spawned, so no tender is attached and the log names the pack to update. DV Multiplayer and ZCouplers are optional.
 
 ## Earlier history
 

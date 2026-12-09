@@ -70,6 +70,18 @@ namespace RearrangedS060
             var tender = CarSpawner.Instance.SpawnCar(livery.prefab, track,
                 car.rearCoupler.transform.position - forward * 3.3f, forward, playerSpawnedCar: true);
             if (tender == null) { Main.Logger.Log("S060 tender: the spawner refused the tender."); return; }
+            if (!FinishedSetup(tender))
+            {
+                // A Shortened Tender pack before 1.0.2 had no CarLightsOptimizerProxy:
+                // native HeadlightsMainController.Init threw and TrainCar.Awake stopped
+                // part-way, leaving no usable couplers, rigidbody or bogies
+                // (S282 435f73af). Remove the unfinished car rather than couple it.
+                try { CarSpawner.Instance.DeleteCar(tender); }
+                catch (Exception ex) { Main.Logger.Warning("S060 tender: removing the unfinished tender failed: " + ex.Message); }
+                Main.Logger.Warning("S060 tender: the game did not finish setting up " + ShortTenderLivery +
+                    "; no tender was attached. Install S282 Shortened Tender 1.0.5 or later.");
+                return;
+            }
             // Bring the tender's front coupler to the locomotive's rear coupler.
             var gap = car.rearCoupler.transform.position - tender.frontCoupler.transform.position;
             tender.SetTrack(track, tender.transform.position + tender.transform.forward * tender.Bounds.center.z +
@@ -78,6 +90,17 @@ namespace RearrangedS060
             car.rearCoupler.TryCouple(playAudio: false, viaChainInteraction: false, 2.5f);
             Main.Logger.Log("S060 tender: spawned " + tender.ID + " behind " + car.ID +
                 (car.rearCoupler.coupledTo == tender.frontCoupler ? " and coupled it." : "; the native auto-coupler will attach it."));
+        }
+
+        private static bool FinishedSetup(TrainCar car)
+        {
+            try
+            {
+                var bogies = car.Bogies;
+                return car.rb != null && car.frontCoupler != null && car.rearCoupler != null && car.SimController != null &&
+                    bogies != null && bogies.Length >= 2 && bogies.All(b => b != null && b.rb != null);
+            }
+            catch (Exception) { return false; }
         }
 
         // Leaving the arrangement: uncouple the shortened tender and remove it
@@ -230,10 +253,10 @@ namespace RearrangedS060
                 .GetComponent<Renderer>().sharedMaterial);
             AddRearFloor(filters.First(f => f.GetComponent<Renderer>()?.sharedMaterial != null)
                 .GetComponent<Renderer>().sharedMaterial);
-            car.InteriorLoaded += LoadInterior;
-            car.InteriorAboutToBeUnloaded += UnloadInterior;
-            car.ExternalInteractableLoaded += LoadExterior;
-            car.ExternalInteractableAboutToBeUnloaded += UnloadExterior;
+            car.InteriorLoaded += OnInteriorLoaded;
+            car.InteriorAboutToBeUnloaded += OnInteriorUnloading;
+            car.ExternalInteractableLoaded += OnExternalLoaded;
+            car.ExternalInteractableAboutToBeUnloaded += OnExternalUnloading;
             LoadInterior(car.loadedInterior);
             LoadExterior(car.loadedExternalInteractables);
             rearGear.Sweep = ClearDoorways;
@@ -254,6 +277,8 @@ namespace RearrangedS060
             using var zCouplers = S060ZCouplers.Follow(car.rearCoupler, plateMoves: true);
 #endif
             var delta = Vector3.forward * CouplingAdvance;
+            // Registered first, so it runs last on restore, after the parts are back.
+            fixedParts.Then(() => S060ChainReset.Follow(visual));
             var parts = new List<Transform> { visual.transform, visual.chain, visual.hoses };
             var buffers = car.transform.Find("[buffers]");
             if (buffers != null) parts.AddRange(buffers.Cast<Transform>().Where(t => car.transform.InverseTransformPoint(t.position).z < 0));
@@ -266,6 +291,7 @@ namespace RearrangedS060
                 chain.originalLocalPosition = chain.transform.localPosition;
                 fixedParts.Then(() => { if (chain != null) chain.originalLocalPosition = home; });
             }
+            S060ChainReset.Follow(visual);
             var anchor = car.RearCouplerAnchor.localPosition;
             var bounds = car._bounds;
             float inter = car._interCouplerDistance;
@@ -635,6 +661,11 @@ namespace RearrangedS060
             interior = null;
         }
 
+        private readonly S060EventGuard events = new S060EventGuard("tender cab and doorway");
+        private void OnInteriorLoaded(GameObject value) => events.Run(LoadInterior, value, "loading the cab interior");
+        private void OnInteriorUnloading(GameObject value) => events.Run(UnloadInterior, value, "unloading the cab interior");
+        private void OnExternalLoaded(GameObject value) => events.Run(LoadExterior, value, "loading external controls");
+        private void OnExternalUnloading(GameObject value) => events.Run(UnloadExterior, value, "unloading external controls");
         private void LoadExterior(GameObject value)
         {
             if (value == exterior) return;
@@ -686,10 +717,10 @@ namespace RearrangedS060
         {
             if (car != null)
             {
-                car.InteriorLoaded -= LoadInterior;
-                car.InteriorAboutToBeUnloaded -= UnloadInterior;
-                car.ExternalInteractableLoaded -= LoadExterior;
-                car.ExternalInteractableAboutToBeUnloaded -= UnloadExterior;
+                car.InteriorLoaded -= OnInteriorLoaded;
+                car.InteriorAboutToBeUnloaded -= OnInteriorUnloading;
+                car.ExternalInteractableLoaded -= OnExternalLoaded;
+                car.ExternalInteractableAboutToBeUnloaded -= OnExternalUnloading;
             }
             UnloadInterior(interior);
             UnloadExterior(exterior);

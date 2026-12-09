@@ -31,7 +31,7 @@ namespace RearrangedS060
             // Fairlie retains the standard centre cab and native fitting poses.
             // Their native renderers already own the correct interior/body/glass
             // materials, rain windows, joints, paint and explosion lifecycle.
-            car.ExternalInteractableLoaded+=ApplyExternal;
+            car.ExternalInteractableLoaded+=OnExternalLoaded;
             appearance.PresentationChanged+=Refresh;
             ApplyExternal(car.loadedExternalInteractables);
         }
@@ -63,6 +63,8 @@ namespace RearrangedS060
                 new Vector3(length/bounds.size.x,.52f/bounds.size.y,.48f/bounds.size.z))*Matrix4x4.Translate(-bounds.center);
             return rear?Matrix4x4.TRS(new Vector3(0,0,2*S060FairliePlan.CabCentre),S060FairliePlan.Facing(true),Vector3.one)*front:front;
         }
+        private readonly S060EventGuard events=new S060EventGuard("Fairlie cab coal and fittings");
+        private void OnExternalLoaded(GameObject value)=>events.Run(ApplyExternal,value,"loading external controls");
         private void ApplyExternal(GameObject value)
         {
             if(disposed||value==null||value==external)return;RestoreExternal();external=value;
@@ -182,7 +184,7 @@ namespace RearrangedS060
         public void Dispose()
         {
             if(disposed)return;
-            if(!ReferenceEquals(car,null))car.ExternalInteractableLoaded-=ApplyExternal;
+            if(!ReferenceEquals(car,null))car.ExternalInteractableLoaded-=OnExternalLoaded;
             if(appearance!=null)appearance.PresentationChanged-=Refresh;
             RestoreExternal();S060FairlieCarChanger.DestroyOwned(templates);
             disposed=true;enabled=false;

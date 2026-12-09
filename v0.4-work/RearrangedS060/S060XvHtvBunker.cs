@@ -26,11 +26,14 @@ namespace RearrangedS060
         internal static S060XvHtvBunker Attach(TrainCar car,float front,float factor,float[] percentages,string label)
         {
             var owner=car.gameObject.AddComponent<S060XvHtvBunker>();owner.car=car;owner.front=front;owner.factor=factor;owner.switches=percentages;owner.label=label;
-            car.ExternalInteractableLoaded+=owner.ApplyExternal;
-            car.ExternalInteractableAboutToBeUnloaded+=owner.BeforeExternalUnload;
+            car.ExternalInteractableLoaded+=owner.OnExternalLoaded;
+            car.ExternalInteractableAboutToBeUnloaded+=owner.OnExternalUnloading;
             try{owner.ApplyExternal(car.loadedExternalInteractables);return owner;}
             catch{owner.Dispose();S060FairlieCarChanger.DestroyOwned(owner);throw;}
         }
+        private S060EventGuard events;
+        private void OnExternalLoaded(GameObject value)=>(events??=new S060EventGuard(label+" coal bunker")).Run(ApplyExternal,value,"loading external controls");
+        private void OnExternalUnloading(GameObject value)=>(events??=new S060EventGuard(label+" coal bunker")).Run(BeforeExternalUnload,value,"unloading external controls");
         internal void ApplyExternal(GameObject value)
         {
             if(disposed||value==external)return;Clear();if(value==null)return;external=value;
@@ -83,7 +86,7 @@ namespace RearrangedS060
         public void Dispose()
         {
             if(disposed)return;disposed=true;if(!ReferenceEquals(car,null))
-            {car.ExternalInteractableLoaded-=ApplyExternal;car.ExternalInteractableAboutToBeUnloaded-=BeforeExternalUnload;}
+            {car.ExternalInteractableLoaded-=OnExternalLoaded;car.ExternalInteractableAboutToBeUnloaded-=OnExternalUnloading;}
             Clear();enabled=false;
         }
         private void OnDestroy(){Dispose();}

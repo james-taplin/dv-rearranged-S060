@@ -104,6 +104,7 @@ namespace RearrangedS060
             S060XvHtvFixtures.MoveLighting(car.transform,body,FrontShift,moved);
             var chain=visual.chain.GetComponent<ChainCouplerInteraction>();
             if(chain!=null){chains.Add((chain,chain.originalLocalPosition));chain.originalLocalPosition=chain.transform.localPosition;}
+            S060ChainReset.Follow(visual);
             FitBufferStems(body,car.transform,FrontShift,fittings);
         }
         // Shared with the offline fixture: a zero-pivot mesh contains both ends.
@@ -127,6 +128,7 @@ namespace RearrangedS060
             foreach(var t in parts.Distinct().Where(t=>t!=null&&!parts.Any(p=>p!=t&&t.IsChildOf(p))).ToArray())
             {moved.Add((t,t.localPosition));t.position-=car.transform.TransformVector(Vector3.forward*S060XvHtvPlan.RearExtension);}
             var chain=visual.chain.GetComponent<ChainCouplerInteraction>();if(chain!=null){chains.Add((chain,chain.originalLocalPosition));chain.originalLocalPosition=chain.transform.localPosition;}
+            S060ChainReset.Follow(visual);
         }
         internal static void MoveRearLighting(Transform car,Transform body,List<Transform> parts)
         {
@@ -219,7 +221,7 @@ namespace RearrangedS060
             void Attempt(Action a){try{a();}catch(Exception ex){errors.Add(ex);}}
             foreach(var h in homes.ToArray())Attempt(()=>{if(h.bogie!=null)Relocate(h.bogie,h.start,h.rotation,h.anchor);homes.Remove(h);});
             Attempt(()=>{plant?.Dispose();plant=null;});
-            foreach(var p in moved)if(p.part!=null)p.part.localPosition=p.position;moved.Clear();
+            foreach(var p in moved)if(p.part!=null){p.part.localPosition=p.position;S060ChainReset.Follow(p.part);}moved.Clear();
             foreach(var p in chains)if(p.chain!=null)p.chain.originalLocalPosition=p.position;chains.Clear();
             foreach(var p in fittings){if(p.f!=null)p.f.sharedMesh=p.original;if(p.copy!=null)S060FairlieCarChanger.DestroyOwned(p.copy);}fittings.Clear();
             foreach(var go in added)if(go!=null){go.SetActive(false);S060FairlieCarChanger.DestroyOwned(go);}added.Clear();

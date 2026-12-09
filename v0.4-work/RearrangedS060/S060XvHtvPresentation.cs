@@ -37,9 +37,9 @@ namespace RearrangedS060
             try
             {
                 owner.FitParticles(car.transform);owner.RefreshAudio();
-                car.ExternalInteractableLoaded+=owner.ApplyExternal;
-                car.ExternalInteractableAboutToBeUnloaded+=owner.BeforeExternalUnload;
-                car.InteriorLoaded+=owner.InteriorLoaded;
+                car.ExternalInteractableLoaded+=owner.OnExternalLoaded;
+                car.ExternalInteractableAboutToBeUnloaded+=owner.OnExternalUnloading;
+                car.InteriorLoaded+=owner.OnInteriorLoaded;
                 car.OnAwakeFromPool+=owner.RefreshAudio;
                 owner.ApplyExternal(car.loadedExternalInteractables);return owner;
             }
@@ -72,6 +72,10 @@ namespace RearrangedS060
             foreach(var audio in car.interior.GetComponentsInChildren<TrainAudio>(true))FitAudio(audio.transform);
         }
         private void InteriorLoaded(GameObject value){if(value!=null)RefreshAudio();}
+        private readonly S060EventGuard events=new S060EventGuard("XV HTV fittings");
+        private void OnExternalLoaded(GameObject value)=>events.Run(ApplyExternal,value,"loading external controls");
+        private void OnExternalUnloading(GameObject value)=>events.Run(BeforeExternalUnload,value,"unloading external controls");
+        private void OnInteriorLoaded(GameObject value)=>events.Run(InteriorLoaded,value,"loading the cab interior");
         private void ApplyExternal(GameObject value)
         {
             if(disposed||value==external)return;RestoreExternal();if(value==null)return;external=value;
@@ -93,12 +97,23 @@ namespace RearrangedS060
         // recomputes it at the current pose. Reassigning the same connected
         // body alone is a no-op (measured in Unity 2019.4). Uninitialized
         // controls create their joint later from the moved pose.
+        // Every hinge is first turned to its zero angle (S060HingeRest), so the
+        // rewrite re-captures each rest frame at rest, not at the control's
+        // current deflection (S282 253396bd, the ghost dynamo), then returned.
         internal static void Reanchor(Transform part)
         {
             if(part==null)return;
             UnityEngine.Physics.SyncTransforms();
-            foreach(var control in part.GetComponentsInChildren<DV.CabControls.ControlImplBase>(true))control.ResetParent(false);
-            foreach(var joint in part.GetComponentsInChildren<HingeJoint>(true))if(joint.autoConfigureConnectedAnchor)joint.anchor=joint.anchor;
+            var hinges=part.GetComponentsInChildren<HingeJoint>(true);
+            var rests=new S060HingeRest.Pose[hinges.Length];
+            try
+            {
+                for(int i=0;i<hinges.Length;i++)rests[i]=S060HingeRest.TurnToRest(hinges[i]);
+                UnityEngine.Physics.SyncTransforms();
+                foreach(var control in part.GetComponentsInChildren<DV.CabControls.ControlImplBase>(true))control.ResetParent(false);
+                foreach(var joint in part.GetComponentsInChildren<HingeJoint>(true))if(joint.autoConfigureConnectedAnchor)joint.anchor=joint.anchor;
+            }
+            finally{for(int i=rests.Length-1;i>=0;i--)rests[i].Return();}
         }
         private void BeforeExternalUnload(GameObject value){if(value==external)RestoreExternal();}
         private void RestoreExternal()
@@ -112,8 +127,8 @@ namespace RearrangedS060
             if(disposed)return;disposed=true;
             if(!ReferenceEquals(car,null))
             {
-                car.ExternalInteractableLoaded-=ApplyExternal;car.ExternalInteractableAboutToBeUnloaded-=BeforeExternalUnload;
-                car.InteriorLoaded-=InteriorLoaded;car.OnAwakeFromPool-=RefreshAudio;
+                car.ExternalInteractableLoaded-=OnExternalLoaded;car.ExternalInteractableAboutToBeUnloaded-=OnExternalUnloading;
+                car.InteriorLoaded-=OnInteriorLoaded;car.OnAwakeFromPool-=RefreshAudio;
             }
             RestoreExternal();foreach(var home in native)home.Restore();native.Clear();
         }
