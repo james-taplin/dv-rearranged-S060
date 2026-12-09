@@ -75,7 +75,11 @@ S282 references: `6b6cc83f` (read-only physics table), `919cecee`,
 engine and grip, after cross-checking a single stage against native
 `MeanForceN` (0.989).
 
-Status: `todo`. S060 equivalent:
+Status: `ported` (first run, 9 Dec 2026). Results, method and findings are in
+[POWER-MATRIX.md](POWER-MATRIX.md); rerun with `Test.PowerMatrix.ps1`. Its
+single-stage cross-check found the compound stage gives 1.09–1.62× native pull
+with identical cylinders, so retune that before choosing C3's flow figure. The
+original plan follows.
 
 - A `Validate.PowerMatrix.ps1` plus `tests/PowerMatrix`. It compiles the
   production `MeyerCompoundCycle.cs` and `S060SteamCalibration.cs` and runs
@@ -170,3 +174,4 @@ Points to settle before porting:
 | 9 Dec 2026 | A4 `S060HingeRest` around XV HTV `Reanchor` (Dynamo, BrakeCompressor) | this commit | as above; not exercised | no: convert with the dynamo ON, then back |
 | 9 Dec 2026 | B1 `IsConfirmedClient` / `MayRestoreSaved`: saved-car restore runs under the bridge-startup lock; random, automatic and player changes stay locked | this commit | Multiplayer core 67 (4 new), bridge 219, ports 32; Transactions 47; Functional 258 | no: enable DV Multiplayer with a broken bridge and load a single-player save |
 | 9 Dec 2026 | B2 save postfix contains failures per car: bad wheel condition keeps the last recorded states, any other failure skips that car's S060 record; logged once per car | this commit | runtime build 0 warnings/errors; not exercised | no |
+| 9 Dec 2026 | C2 power matrix: `Test.PowerMatrix.ps1`, `tests/Articulated/PowerMatrix.cs`, `docs/POWER-MATRIX.md` | this commit | 585,100 probe checks; stock rows equal the native envelope | not applicable (diagnostic) |

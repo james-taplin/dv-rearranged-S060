@@ -31,9 +31,9 @@ internal static partial class NativeProbe
         }
         return def;
     }
-    private static S060EngineBank Bank()
+    private static S060EngineBank Bank(MeyerCompoundCycle meyerCycle = null, Action<S060EngineSlotDefinition> tweak = null)
     {
-        var bank = new S060EngineBank { Compound = new MeyerCycleOwner { Cycle = S060SteamCalibration.Meyer.CreateCycle() } };
+        var bank = new S060EngineBank { Compound = new MeyerCycleOwner { Cycle = meyerCycle ?? S060SteamCalibration.Meyer.CreateCycle() } };
         bank.XvCompound = new MeyerCycleOwner { Cycle = S060SteamCalibration.XvHtv.CreateCycle() };
         foreach (bool front in new[] { false, true })
         {
@@ -59,6 +59,7 @@ internal static partial class NativeProbe
             def.Meyer.pistonStroke = (float)S060SteamCalibration.Meyer.Stroke;
             def.Meyer.steamChestVolume = front ? S060SteamCalibration.Meyer.LpChestLitres : S060SteamCalibration.Meyer.HpChestLitres;
             def.Meyer.throttleMaxFlow = (float)(front ? S060SteamCalibration.Meyer.LpFlow : S060SteamCalibration.Meyer.HpFlow);
+            tweak?.Invoke(def);
             def.InstantiateImplementation();
         }
         return bank;
@@ -121,6 +122,29 @@ internal static partial class NativeProbe
         var json = JObject.Parse(File.ReadAllText(args[0])); calibration = json["MonoBehaviour"] as JObject ?? json;
         Check((bool?)json["source"]?["nativeDefinition"] == true && (string)json["source"]?["prefabPath"] == "LocoS060/[sim]/steamEngine", "Calibration must come from the exact stock S060 prefab, not an authored donor");
         Check(calibration.Value<int>("numCylinders") == 2 && Math.Abs(calibration.Value<double>("cylinderBore") - .42) < .000001 && Math.Abs(calibration.Value<double>("pistonStroke") - .61) < .000001, "Stock S060 engine dimensions are measured native values");
+        if (args.Length > 3 && args[1] == "--matrix")
+        {
+            // Power matrix only: the envelope first, then the matrix, whose stock
+            // full-gear rows must equal the envelope's native Stock060 points.
+            TractionEnvelope();
+            PowerMatrix(args[2], args[3]);
+            foreach (float speed in new[] { 5f, 15f, 30f })
+            {
+                double envelopeKn = Point("Stock060", speed).Value<double>("meanForceN") / 1000;
+                var row = File.ReadLines(args[2]).Skip(1).Select(l => l.Split(','))
+                    .Single(r => r[0] == "Stock 0-6-0" && r[2] == speed.ToString("F0") && r[3] == "1.00");
+                Check(Math.Abs(double.Parse(row[9], System.Globalization.CultureInfo.InvariantCulture) - envelopeKn) < .051,
+                    "Power matrix stock row reproduces the native traction envelope at " + speed + " km/h");
+            }
+            var cross = CycleCrossCheck(args[2]);
+            File.WriteAllLines(Path.ChangeExtension(args[2], ".cross-check.csv"), new[] { "speedKmh,reverser,nativeKN,nativeKgS,cycleKN,cycleKgS,cycleOverNative" }
+                .Concat(cross.Select(r => string.Join(",", r))));
+            var stage = ProductionStageCrossCheck(args[2]);
+            File.WriteAllLines(Path.ChangeExtension(args[2], ".stage-cross-check.csv"), new[] { "speedKmh,reverser,nativeKN,nativeKgS,stageKN,stageKgS,stageOverNative" }
+                .Concat(stage.Select(r => string.Join(",", r))));
+            Console.WriteLine(checks + " checks passed; power matrix written. No Unity scene or driving executed.");
+            return;
+        }
         DryopeChecks();
         XvHtvChecks();
         var bank = Bank(); Connect(bank); Tick(bank, 100);
