@@ -15,6 +15,10 @@ namespace RearrangedS060
         // over the tank top (James's white boxes, 9 Dec 2026).
         public const float BunkerOuterX = -1.255f, BunkerInnerX = -.78f, SkinKeepX = -1.26f;
         public const float BunkerFloorY = 1.80f, BunkerTopY = 2.86f, BunkerWall = .03f;
+        // Native front end (buffer-beam block, z 3.5..4.0 in the native body) is
+        // kept whole from here outward at the front and copied reversed to the
+        // rear (James, 9 Dec 2026: both ends looked broken with parts cut away).
+        public const float NativeEndZ = 3.55f;
         public const float FrontCentre = .1498f, RearCentre = -4.9498f;
         public const float DriverRadius = .712128f, CrankRadius = .33535485f;
         public const float InnerAxle = -1.5476f, OuterAxle = 1.5508f;

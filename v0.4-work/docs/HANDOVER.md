@@ -1,3 +1,21 @@
+## Fairlie end structures: native S060 front end kept at both ends - 9 December 2026
+
+James: both ends have floating and see-through parts (buffers and red beam block
+hanging in air, rear worst); put the native S060 end back as a placeholder,
+front as native and the rear a reversed copy.
+
+- Cause: the native body's lower part was retired for y < 1.65 up to z 4.20, but
+  the native body only reaches z about 4.0 and the end copy restored just z >= 3.70,
+  cutting the beam block (z 3.5..4.0, y .8..1.1) in half.
+- `S060FairliePlan.NativeEndZ = 3.55`: the front retire now stops there, so the
+  native end below the plate is untouched; the redundant front copy is gone. The
+  rear copy (`Fairlie rear native end`, y <= 1.60) starts at the same z and is
+  turned onto the rear end by the opposed group. The native cylinder drums
+  (z 2.75..3.55) stay retired because the Fairlie gear supplies them.
+- The front chassis downturn (z 3.60..3.84) now overlaps the native beam block;
+  expect coincident grey surfaces, not a gap. Placeholder: not yet reconciled
+  with the rear chassis. Runtime only; not installed, not seen in game.
+
 ## Fairlie rear chassis under the tank - 9 December 2026
 
 James: fill the see-through gap between the bottom of the rear tank and the

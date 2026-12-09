@@ -252,10 +252,11 @@ namespace RearrangedS060
                 NativePart(rear,copy,renderer);
                 if(f.name=="s060_body")
                 {
-                    var end=Section(f,car,3.70f,-1000f,"Fairlie rear native buffer support",false,false,1.60f);
+                    // The native front end (z >= NativeEndZ, below the plate) is kept
+                    // as is at the front (see Retired below) and copied reversed
+                    // onto the rear end.
+                    var end=Section(f,car,S060FairliePlan.NativeEndZ,-1000f,"Fairlie rear native end",false,false,1.60f);
                     if(end.vertexCount==0)Object.DestroyImmediate(end);else NativePart(rear,end,renderer);
-                    var frontEnd=Section(f,car,3.70f,-1000f,"Fairlie front native buffer support",false,false,1.60f);
-                    if(frontEnd.vertexCount==0)Object.DestroyImmediate(frontEnd);else NativePart(BodyRoot.transform,frontEnd,renderer);
                 }
             }
             // Coal hatch for the front-left bunker (James, 9 Dec 2026): only the
@@ -300,7 +301,7 @@ namespace RearrangedS060
                 if (!f.sharedMesh.isReadable) throw new InvalidOperationException("Native Fairlie shell is not readable.");
                 var original=f.sharedMesh; var local=car.worldToLocalMatrix*f.transform.localToWorldMatrix;
                 var vertices=original.vertices; var copy=Object.Instantiate(original); copy.name="Fairlie local fixed-frame relief";
-                bool Retired(Vector3 p) => f.name!="s060_tank_l"&&((p.y<1.65f && p.z>-3.45f && p.z<4.20f) || (p.z < S060FairliePlan.CabRear-.005f));
+                bool Retired(Vector3 p) => f.name!="s060_tank_l"&&((p.y<1.65f && p.z>-3.45f && p.z<S060FairliePlan.NativeEndZ) || (p.z < S060FairliePlan.CabRear-.005f));
                 // The native cab-side ladders (rails and rungs, x +-1.15..1.45,
                 // y .40..1.40, z -3.43..-2.77) are not underframe; keep them.
                 bool Ladder(Vector3 p) => f.name=="s060_body"&&Mathf.Abs(p.x)>1.15f&&Mathf.Abs(p.x)<1.45f&&p.y>.40f&&p.y<1.40f&&p.z>-3.43f&&p.z<-2.77f;
