@@ -1,3 +1,34 @@
+## Full package audit: every installed part against current source - 9 December 2026
+
+James: commits changing bodywork were missing from installs. Every installed
+file was checked against the commits since the 0.4.0 package (2 Dec 14:49).
+
+- Bundles baked from runtime code go stale on a core-only install:
+  - Fairlie `fairlie_bodywork` (from `S060FairlieModel.BuildFixedBody`) was fixed
+    and installed earlier today;
+  - Dryope `dryope_machinery` (from `S060DryopeModel`, `S060NativeSteel` via
+    `Dryope/Build.Assets.ps1`) was built 8 Dec 00:27, before `7429fabf`
+    (cylinder texture), `0be1bc22` (oil cups) and `a924dd9b` (valve-gear
+    steel). Rebuilt from core `DC431D01...`: 54,440 checks pass, bundle
+    `3D392F98...` (installed `9DB861D9...`).
+- Current: rebuilt `meyer_bodywork` is byte-identical to the installed copy.
+  The Meyer and Dockside CCL bundles, the Shay and the stereo shader have no
+  source changes since the package; the `Meyer/Authoring` commits touch audits
+  only. XV HTV has no bundle.
+- `RearrangedS060.Multiplayer.dll` rebuilt against the current core
+  (`2E575988...`, installed `83396EFE...`); no multiplayer source change.
+- Staged, not installed: `build/stage-full-20261209/RearrangedS060` (18 files)
+  with a per-file `manifest.json`. Relative to the install, only the Dryope
+  bundle and the multiplayer DLL differ.
+- Not a packaging gap: the Fairlie interior coal doors (`076d0352`,
+  `a36a5d4d`, `1d9d7eee`) are runtime code already in the installed core, but
+  draw nothing in game. James's marked images show a floor-level door assembly
+  (frame, upper door with handle, lower panel, about 0.8 m tall). The code cuts
+  only a 0.32 m plate at y 2.08..2.40 from `s060_cab` and silently drops an empty
+  slice. Needs a runtime fix.
+- Rule for every install: rebuild each runtime-derived bundle (Fairlie, Dryope,
+  Meyer bodywork) from the core being installed, and install whatever differs.
+
 ## Full coal and water after every conversion - 9 December 2026
 
 James, from the Saxon HUD (water 4.5 and coal 1.2 shown nearly empty after the
