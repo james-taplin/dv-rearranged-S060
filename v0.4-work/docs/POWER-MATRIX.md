@@ -176,3 +176,27 @@ from reading the native source; confirm it before changing anything.
 - **Boiler:** add a sustained-steaming estimate from the native boiler and
   firebox definitions, to check what the 2 kg/s and 2.5 kg/s draws cost in
   firing.
+
+## Admission probe: why the compound stage over-pulls (9 December 2026)
+
+`tests/Articulated/AdmissionProbe.cs` runs the real `MeyerNativeStage` as one
+simple stage with stock cylinders and changes only the admission pressure it
+hands the native torque mechanics. Results:
+`power-matrix/2026-12-09/power-matrix.admission-probe.csv`.
+
+- **Main cause, confirmed: no chest sharing.** The stage drives the pistons at
+  full chest pressure. Native `SimulateValveFlow` shares chest steam with the
+  cut-off volume, so admission is 72% (full gear) to 90% (short cutoff) of
+  chest. Applying that alone brings work per kg of steam from 1.08–1.40× native
+  to 0.86–1.04×.
+- **Second cause, confirmed: too much steam per stroke.** The remaining excess
+  matches the stage taking more steam than native (1.2× in full gear at low
+  speed; 1.9× at 50 km/h, 25% reverser, where native's valve-flow cap of
+  throttleMaxFlow for the time the valve is open limits it to 1.05 kg/s).
+- **Not a cause:** the enthalpy cap on work never binds (delivered/requested 0.95–1.0).
+- Capping the admission pressure without also capping the steam overshoots
+  (0.64× work per kg at 50 km/h, 25%), so both must change together.
+
+Fix: in `MeyerCompoundCycle.Expand`, take native steam per stroke
+(min of chest share and valve-flow cap, four strokes per revolution) and drive
+torque at the pressure that mass gives in the cut-off volume. Not yet made.
