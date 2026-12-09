@@ -6,11 +6,17 @@ at the white-marked spot, hatch only (his crop of the hatch frame), nothing else
 - `S060FairlieModel.CoalHatchSlice` cuts the native `s060_cab` mesh to the
   rectangle x .80..1.15, y 2.08..2.40 on the rear wall (z -3.47..-3.36, faces
   toward the cab only): the framed plate, its corner bolts and the wall behind
-  it (331 triangles in the exported mesh). It is scaled 1.1 and turned 180
-  degrees about the cab centre onto the front wall, centred x -.975, y 2.07, 4 mm
-  proud of the wall. Result bounds x -1.168..-.783, y 1.89..2.25, z -1.354..-1.436.
-- Placement came from measuring his screenshot (sill 2.52, window width), so it
-  may need a nudge. Render only; the coal pickup/receiver did not move. Uses the
+  it (331 triangles in the exported mesh). It is turned 180 degrees about the
+  cab centre onto the front wall at scale 1 (x -1.15..-.80, y 2.08..2.40), 4 mm
+  proud of the wall.
+- First placement (scale 1.1, centre y 2.07) used the wrong screenshot: his
+  first marked image was the rear coal box. His front-wall image, scaled from the
+  switch box beside the spot (mesh .129 x .22 m, about 640 px/m), puts the hatch
+  at x -.96, y 2.27, .33 m wide: the native pose, so scale 1 and no shift. His
+  lower marked plate is not copied.
+- The rear wall already carries the native hatch frame (x .81..1.14): the
+  Fairlie keeps the native cab mesh. Not yet confirmed that this is what he
+  wants for the rear box. Render only; the coal pickup/receiver did not move. Uses the
   native cab's own renderer materials, so it follows the cab paint. Added through
   `NativePart`, so it joins the cab's LOD group. Not installed, not seen in game.
 

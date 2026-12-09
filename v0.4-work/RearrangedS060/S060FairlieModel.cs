@@ -157,12 +157,14 @@ namespace RearrangedS060
         }
         // Native cab rear wall (inner face z -3.45): the coal hatch is a framed
         // plate x .81..1.14, y 2.09..2.39. Cut exactly that rectangle (frame, its
-        // corner bolts and the wall behind it), scale it 1.1 and turn it 180
-        // degrees about the cab centre onto the front wall, centred at
-        // x -.975, y 2.07, a few mm proud of the wall to avoid z-fighting.
+        // corner bolts and the wall behind it) and turn it 180 degrees about the
+        // cab centre onto the front wall (x -.975, y 2.24, same size, a few mm
+        // proud of the wall to avoid z-fighting). James's front-wall screenshot,
+        // scaled from the switch box beside it (mesh .129 x .22 m), puts his
+        // marked hatch at x -.96, y 2.27, .33 m wide: the native pose, scale 1.
         internal static Mesh CoalHatchSlice(MeshFilter source, Transform datum)
         {
-            const float x0=.80f,x1=1.15f,y0=2.08f,y1=2.40f,zBack=-3.47f,zFront=-3.36f,scale=1.1f,destY=2.07f,srcY=2.24f;
+            const float x0=.80f,x1=1.15f,y0=2.08f,y1=2.40f,zBack=-3.47f,zFront=-3.36f,scale=1f,destY=2.24f,srcY=2.24f;
             var src=source.sharedMesh;
             if(src==null||!src.isReadable)throw new InvalidOperationException("Readable native cab mesh required for the coal hatch.");
             var matrix=datum.worldToLocalMatrix*source.transform.localToWorldMatrix;var normalMatrix=matrix.inverse.transpose;
