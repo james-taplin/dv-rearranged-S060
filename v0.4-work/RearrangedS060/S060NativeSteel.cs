@@ -75,6 +75,45 @@ namespace RearrangedS060
         // rod steel. Runs before the VR shader swap, so these parts leave the
         // bundle shader entirely. Copies live as long as the prefab.
         internal static void ApplyToPrefab(GameObject root) => Apply(root, false);
+
+        private static readonly HashSet<GameObject> machinedApplied = new HashSet<GameObject>();
+        private static readonly Dictionary<Mesh, Mesh> machinedCopies = new Dictionary<Mesh, Mesh>();
+
+        // The Dryope's moving parts (rods, crosshead, piston rods, crank, shaft and
+        // gears) ship in the bundle on an authored Shay-steel material, which
+        // reads as plain shiny metal. Put them on the stock S060 valve-gear steel
+        // too, on mesh copies mapped to its rod island, like the rest of the loco.
+        // Runs once per loaded prefab; leaves the native wheel placeholders alone.
+        internal static void ApplyToMachined(GameObject root)
+        {
+            try
+            {
+                if (root == null || machinedApplied.Contains(root)) return;
+                var native = Material;
+                if (native == null) { Main.Logger?.Log("S060 native steel skipped for machined parts: the stock S060 valve-gear material could not be read."); return; }
+                machinedApplied.Add(root);
+                int parts = 0, skipped = 0;
+                foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var filter = renderer.GetComponent<MeshFilter>(); var mesh = filter != null ? filter.sharedMesh : null;
+                    if (mesh == null || renderer.transform.parent == null) continue;
+                    if (renderer.transform.parent.name != "Moving" && !renderer.name.StartsWith("Driven gear ", StringComparison.Ordinal)) continue;
+                    if (!mesh.isReadable) { skipped++; continue; }
+                    if (!machinedCopies.TryGetValue(mesh, out var copy) || copy == null)
+                    {
+                        copy = Object.Instantiate(mesh); copy.name = mesh.name + MeshSuffix;
+                        Map(copy); machinedCopies[mesh] = copy;
+                    }
+                    filter.sharedMesh = copy;
+                    var materials = renderer.sharedMaterials;
+                    for (int i = 0; i < materials.Length; i++) materials[i] = native;
+                    renderer.sharedMaterials = materials; parts++;
+                }
+                Main.Logger?.Log("S060 native steel: " + parts + " Dryope machined parts now use the S060 valve-gear material" +
+                    (skipped > 0 ? "; " + skipped + " unreadable meshes kept their finish." : "."));
+            }
+            catch (Exception ex) { Main.Logger?.LogException("S060 native steel could not finish refinishing the machined parts", ex); }
+        }
         internal static void ApplyToDockside(GameObject root) => Apply(root, true);
 
         private static void Apply(GameObject root, bool dockside)

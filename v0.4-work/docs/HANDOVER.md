@@ -1,3 +1,17 @@
+## Dryope moving parts on the stock S060 valve-gear steel - 9 December 2026
+
+James: the Dryope's new gear parts looked like default shiny metal. Cause: the
+bundle gives the moving parts (rods, crosshead, piston rods, crank webs, shaft,
+pinion, driven gear, bosses) an authored Shay-steel material with a generated
+grime map, which `S060NativeSteel.IsFlatMetal` deliberately skips (it has a
+texture). `S060NativeSteel.ApplyToMachined`, called from
+`S060DryopeAssets.Resolve`, now puts exactly those parts on the stock coupling
+rod's live material, on mesh copies with UVs mapped to its rod steel (the same
+finish the other arrangements' rods use). Fixed parts (frame, cylinders,
+guides) are untouched, and so is the bundle. Built clean, functional 258 pass;
+not seen in game, not installed. If the result is too uniform or too dark,
+the knob is the UV span in `S060NativeSteel`.
+
 ## Dryope oil cups ride the rods - 9 December 2026
 
 James: move the Dryope's oil cups from the shelves above the drivers to the
