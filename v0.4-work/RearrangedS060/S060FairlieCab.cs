@@ -147,6 +147,7 @@ namespace RearrangedS060
                 coalReceiver=S060FairlieCarChanger.Native("LocoResourceReceiverHelper",receiver,prefab,null);
                 S060FairlieCarChanger.DestroyOwned(prefab);
                 ApplyHatches(value);
+                TrimWater(value);
             }
             catch{RestoreExternal();throw;}
         }
@@ -187,6 +188,37 @@ namespace RearrangedS060
             S060FairlieCarChanger.Clear(coveredHatch);coveredHatch=null;
             S060FairlieCarChanger.Clear(rearHatch);rearHatch=null;
         }
+        // The native left water-level plane (Indicators/I_WaterStorageL/scaler/
+        // water, 0.52 x 4.01 m, z -1.25..2.76, rising to y 2.67 when full) runs
+        // under the front-left coal bunker, so a full tank showed as blue water
+        // flooding the coal box (James, 9 Dec 2026). Shorten it to start at the
+        // bunker's outer end; the level reading and the right tank are untouched.
+        private Transform trimmedWater;private Vector3 waterPosition,waterScale;
+        private void TrimWater(GameObject value)
+        {
+            var water=value.transform.Find("Indicators/I_WaterStorageL/scaler/water");
+            var filter=water==null?null:water.GetComponent<MeshFilter>();
+            if(filter==null||filter.sharedMesh==null)throw new InvalidOperationException("Native left water-level plane missing.");
+            var b=filter.sharedMesh.bounds;
+            float Z(float local)=>car.transform.InverseTransformPoint(water.TransformPoint(new Vector3(b.center.x,b.center.y,local))).z;
+            float lo=b.min.z,hi=b.max.z,zLo=Z(lo),zHi=Z(hi),cut=S060FairliePlan.BunkerOuterZ;
+            if(Mathf.Min(zLo,zHi)>=cut)return;
+            if(Mathf.Max(zLo,zHi)<=cut)throw new InvalidOperationException("Native left water-level plane lies wholly under the bunker.");
+            // Local z at the cut, keeping the end that lies beyond the bunker.
+            float t=Mathf.Lerp(lo,hi,(cut-zLo)/(zHi-zLo)),keep=zHi>zLo?hi:lo;
+            trimmedWater=water;waterPosition=water.localPosition;waterScale=water.localScale;
+            float factor=Mathf.Abs(keep-t)/(hi-lo);
+            var shift=water.localRotation*Vector3.Scale(new Vector3(0,0,(t+keep)/2-b.center.z),water.localScale);
+            water.localPosition=waterPosition+shift;
+            water.localScale=new Vector3(waterScale.x,waterScale.y,waterScale.z*factor);
+            // Scaling about the mesh centre: re-centre on the kept span.
+            water.localPosition-=water.localRotation*Vector3.Scale(new Vector3(0,0,b.center.z),water.localScale)-water.localRotation*Vector3.Scale(new Vector3(0,0,b.center.z),waterScale);
+        }
+        private void RestoreWater()
+        {
+            if(trimmedWater!=null){trimmedWater.localPosition=waterPosition;trimmedWater.localScale=waterScale;}
+            trimmedWater=null;
+        }
         private void RestoreExternal()
         {
             if(rearPickup!=null){rearPickup.SetActive(false);S060FairlieCarChanger.DestroyOwned(rearPickup);}rearPickup=null;
@@ -200,6 +232,7 @@ namespace RearrangedS060
             coalIndicator=null;
             S060FairlieCarChanger.Clear(coalPosition);coalPosition=null;
             RestoreHatches();
+            RestoreWater();
             external=null;
         }
         internal void Refresh()

@@ -202,19 +202,20 @@ namespace RearrangedS060
         // rear copy: a triangle is retired only if all three corners are in the
         // retired underframe band.
         internal static bool FrontRetired(Vector3 p)=>p.y<1.65f&&p.z>-3.45f&&p.z<S060FairliePlan.NativeEndZ;
-        // Native cab rear wall (inner face z -3.45): the coal hatch is a framed
-        // plate x .81..1.14, y 2.09..2.39. Cut exactly that rectangle (frame, its
-        // corner bolts and the wall behind it) and turn it 180 degrees about the
-        // cab centre onto the front wall (x -.975, y 2.24, same size, a few mm
-        // proud of the wall to avoid z-fighting). James's front-wall screenshot,
-        // scaled from the switch box beside it (mesh .129 x .22 m), puts his
-        // marked hatch at x -.96, y 2.27, .33 m wide: the native pose, scale 1.
-        // James's white marks are about 0.40 m wide against the 0.35 m slice:
-        // one uniform scale, so the frame and bolts keep their proportions.
-        internal const float HatchScale = .40f / .35f;
+        // Native cab rear wall (inner face z -3.45). The real coal door is the
+        // centre assembly: opening x +-.30, y 1.90-2.35, with its sliding shutter
+        // raised in rails up to y 2.78 (measured from s060_cab, 10 Dec 2026).
+        // The framed plate at x .81-1.14, y 2.09-2.39 that earlier commits
+        // copied is a clipboard holder, not the coal door (James). Slice the
+        // door assembly x +-.40, y 1.62-2.80 and place it, at one uniform scale
+        // with its top at y 2.42 (James: "uniform at top"), centred x .975 on
+        // each bunker's cab wall: turned onto the front wall at the front-left
+        // bunker; on the native rear wall at the rear-right bunker, where it
+        // stands 75 mm proud so it covers the native clipboard holder there.
+        internal const float HatchScale = .5f;
         internal static Mesh CoalHatchSlice(MeshFilter source, Transform datum, bool front)
         {
-            const float x0=.80f,x1=1.15f,y0=2.08f,y1=2.40f,zBack=-3.47f,zFront=-3.36f,scale=HatchScale;
+            const float x0=-.40f,x1=.40f,y0=1.62f,y1=2.80f,zBack=-3.56f,zFront=-3.24f,scale=HatchScale,top=2.42f,cx=.975f,proud=.075f;
             var src=source.sharedMesh;
             if(src==null||!src.isReadable)throw new InvalidOperationException("Readable native cab mesh required for the coal hatch.");
             var matrix=datum.worldToLocalMatrix*source.transform.localToWorldMatrix;var normalMatrix=matrix.inverse.transpose;
@@ -254,12 +255,9 @@ namespace RearrangedS060
                 }
                 triangles.Add(output.ToArray());
             }
-            // Front-left corner: turned onto the front wall. Rear-right corner:
-            // the native pose itself, 4 mm proud of the wall.
-            // Uniform scale about the slice's top centre (James, 9 Dec 2026:
-            // "uniform at top"): the top edge stays at y1 under the marked top.
-            Vector3 Place(Vector3 p)=>front?new Vector3(-(.975f+scale*(p.x-.975f)),y1+scale*(p.y-y1),-1.35f-scale*(p.z+3.45f)-.004f)
-                :new Vector3(.975f+scale*(p.x-.975f),y1+scale*(p.y-y1),-3.45f+scale*(p.z+3.45f)+.004f);
+            // Front: turned 180 degrees onto the front wall; rear: native facing.
+            Vector3 Place(Vector3 p)=>front?new Vector3(-(cx+scale*p.x),top+scale*(p.y-y1),-1.35f-scale*(p.z+3.45f)-proud)
+                :new Vector3(cx+scale*p.x,top+scale*(p.y-y1),-3.45f+scale*(p.z+3.45f)+proud);
             Vector3 Turn(Vector3 d)=>front?new Vector3(-d.x,d.y,-d.z):d;
             var mesh=new Mesh{name=front?"Fairlie front coal hatch":"Fairlie rear coal hatch",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             mesh.vertices=vertices.Select(p=>Place(p.Position)).ToArray();
