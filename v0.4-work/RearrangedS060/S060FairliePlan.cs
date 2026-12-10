@@ -22,7 +22,7 @@ namespace RearrangedS060
         // Rear cab windows become copies of the smaller front ones, with their
         // wall panel and wipers (James, 10 Dec 2026). Step 2 retires the native
         // rear glass and wipers and cuts both rear window frames out of the
-        // outside shell and the cab interior (native openings x .75..1.20,
+        // cab interior (the outside rear wall is already the turned front) (native openings x .75..1.20,
         // y 2.51..3.28; the cut also takes the frame, motor and the wall up to
         // the front window's top). Depth z -3.56..-3.37: the outside wall and
         // frame are flat at -3.50, the inside wall and fittings reach -3.38, and

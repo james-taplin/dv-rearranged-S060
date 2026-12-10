@@ -243,6 +243,15 @@ namespace RearrangedS060
             var retired=new[]{glass?.Find("s060_cab_window_RL"),glass?.Find("s060_cab_window_RR"),wipers?.Find("WiperDriver_RL"),wipers?.Find("WiperDriver_RR")};
             if(retired.Any(t=>t==null))throw new InvalidOperationException("Native rear cab glass or wipers missing.");
             changes.Add(new ChangeObject(car.transform,null,retired.Select(t=>t.gameObject).ToArray(),true,Materials));
+            // Step 3: the front glass, turned 180 degrees about the cab centre,
+            // in the native windows root so it keeps its glass material, its
+            // LocoWindowMesh and the native broken-window hide.
+            foreach(string name in new[]{"s060_cab_window_FL","s060_cab_window_FR"})
+            {
+                var donor=glass.Find(name);if(donor==null)throw new InvalidOperationException("Native front cab glass missing: "+name);
+                var copy=Object.Instantiate(donor.gameObject,glass,false);copy.name="Fairlie rear glass from "+name;markerRoots.Add(copy);
+                S060FairlieCarChanger.SetMatrix(copy.transform,glass.worldToLocalMatrix*car.transform.localToWorldMatrix*Matrix4x4.TRS(new Vector3(0,0,2*S060FairliePlan.CabCentre),Quaternion.Euler(0,180,0),Vector3.one)*car.transform.worldToLocalMatrix*donor.localToWorldMatrix);
+            }
         }
         public void Dispose()
         {

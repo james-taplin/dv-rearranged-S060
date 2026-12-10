@@ -98,3 +98,33 @@ becomes RL.
   enclosure itself to block side rays at z -1.70 inside the cab, which is the
   part removed for ledger #4. It now checks the upper part only forward of
   the cab front wall; the cab side wall closes that sightline.
+
+## Step 3 (10 Dec 2026, committed switched off)
+
+- Finding: the outside needs nothing. The Fairlie's rear body is already the
+  native front turned about the cab, front-wall windows included, and the
+  native rear wall is retired (`z < CabRear`). Straight-on rear renders with
+  the switch on and off are identical. So the step 2 outside cut (it matched
+  nothing) and the outside frame copy (it would have z-fought the existing
+  one) are removed. Only the inside and the glass change.
+- Inside (`S060FairlieModel.BuildRearWindows`): each front-wall window region
+  of the interior `s060_cab` (x +-(.70..1.25), y 2.40..3.45, z -1.55..-1.29),
+  clipped to that box by the shared `BoxSlice` (the coal door uses the same
+  slicer), turned 180 degrees about the cab centre (`RearPoint`) onto the
+  rear wall, filling the step 2 cut exactly. Faces more than 2 cm proud are
+  left out (the injector pipe, its bend and downpipes, the gauge) except the
+  wiper motor (y > 3.35) and the box under the window. A missing interior is
+  logged, not thrown, and never aborts the body.
+- Glass (`BindRearWindows`): `s060_cab_window_FL/FR` instantiated in the
+  native windows root, turned the same way, so they keep the glass material,
+  `LocoWindowMesh` and the native broken-glass hide. They land at
+  z -3.48..-3.487 on the turned outside openings.
+- Checked from game data (`fairlie-rear-windows-inside-step3.png`, rear wall
+  seen from inside the cab): both openings take the smaller front shape with
+  the panel below, edges meet the uncut wall, motors above, no pipe.
+- Open question for James: the front-left panel carries the headlight switch
+  housing and its wires, so one rear panel shows a non-working copy of it.
+- Not covered: the distant interior LOD2; the rear broken-glass cells; rain
+  on the new glass (step 4 with the wipers).
+- Bug found and fixed on the way: the first run destroyed the empty inside
+  mesh and then read its count for the log line, aborting the second side.

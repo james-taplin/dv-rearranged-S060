@@ -270,6 +270,89 @@ namespace RearrangedS060
             for(int sub=0;sub<triangles.Count;sub++)mesh.SetTriangles(triangles[sub],sub);
             mesh.RecalculateBounds();return mesh;
         }
+        // Clip a native mesh to a car-space box, keep the triangles `keep`
+        // accepts, and place them with `place` (normals and tangents through
+        // `turn`). CoalHatchSlice is the same with its own rule.
+        internal static Mesh BoxSlice(MeshFilter source, Transform datum, Bounds box, Func<Vector3,Vector3,Vector3,bool> keep, Func<Vector3,Vector3> place, Func<Vector3,Vector3> turn, string name)
+        {
+            float x0=box.min.x,x1=box.max.x,y0=box.min.y,y1=box.max.y,zBack=box.min.z,zFront=box.max.z;
+            var src=source.sharedMesh;
+            if(src==null||!src.isReadable)throw new InvalidOperationException("Readable native mesh required for "+name+".");
+            var matrix=datum.worldToLocalMatrix*source.transform.localToWorldMatrix;var normalMatrix=matrix.inverse.transpose;
+            var v=src.vertices;var n=src.normals;var uv=src.uv;var uv2=src.uv2;var tangent=src.tangents;var colors=src.colors;
+            SectionVertex Vertex(int i)=>new SectionVertex{Original=i,Position=matrix.MultiplyPoint3x4(v[i]),
+                Normal=n.Length==v.Length?normalMatrix.MultiplyVector(n[i]).normalized:Vector3.back,
+                UV=uv.Length==v.Length?uv[i]:Vector2.zero,UV2=uv2.Length==v.Length?uv2[i]:Vector2.zero,
+                Color=colors.Length==v.Length?colors[i]:Color.white,
+                Tangent=tangent.Length==v.Length?(Vector4)new Vector4(matrix.MultiplyVector(new Vector3(tangent[i].x,tangent[i].y,tangent[i].z)).normalized.x,matrix.MultiplyVector(new Vector3(tangent[i].x,tangent[i].y,tangent[i].z)).normalized.y,matrix.MultiplyVector(new Vector3(tangent[i].x,tangent[i].y,tangent[i].z)).normalized.z,tangent[i].w):Vector4.zero};
+            List<SectionVertex> Clip(List<SectionVertex> polygon,int axis,float edge,bool above)
+            {
+                var result=new List<SectionVertex>();if(polygon.Count==0)return result;
+                var previous=polygon[polygon.Count-1];float previousDistance=(previous.Position[axis]-edge)*(above?1:-1);
+                foreach(var current in polygon)
+                {
+                    float distance=(current.Position[axis]-edge)*(above?1:-1);
+                    if((distance>=0)!=(previousDistance>=0))result.Add(SectionVertex.Between(previous,current,previousDistance/(previousDistance-distance)));
+                    if(distance>=0)result.Add(current);
+                    previous=current;previousDistance=distance;
+                }
+                return result;
+            }
+            var vertices=new List<SectionVertex>();var triangles=new List<int[]>();
+            for(int sub=0;sub<src.subMeshCount;sub++)
+            {
+                var input=src.GetTriangles(sub);var output=new List<int>();
+                for(int i=0;i<input.Length;i+=3)
+                {
+                    var a=Vertex(input[i]);var b=Vertex(input[i+1]);var c=Vertex(input[i+2]);
+                    var low=Vector3.Min(a.Position,Vector3.Min(b.Position,c.Position));var high=Vector3.Max(a.Position,Vector3.Max(b.Position,c.Position));
+                    if(low.z<zBack||high.z>zFront||high.x<x0||low.x>x1||high.y<y0||low.y>y1)continue;
+                    if(!keep(a.Position,b.Position,c.Position))continue;
+                    var polygon=new List<SectionVertex>{a,b,c};
+                    polygon=Clip(Clip(Clip(Clip(polygon,0,x0,true),0,x1,false),1,y0,true),1,y1,false);
+                    for(int k=1;k+1<polygon.Count;k++)
+                    {output.Add(vertices.Count);vertices.Add(polygon[0]);output.Add(vertices.Count);vertices.Add(polygon[k]);output.Add(vertices.Count);vertices.Add(polygon[k+1]);}
+                }
+                triangles.Add(output.ToArray());
+            }
+            Vector3 Place(Vector3 p)=>place(p);Vector3 Turn(Vector3 d)=>turn(d);
+            var mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            mesh.vertices=vertices.Select(p=>Place(p.Position)).ToArray();
+            mesh.normals=vertices.Select(p=>Turn(p.Normal)).ToArray();
+            mesh.uv=vertices.Select(p=>p.UV).ToArray();
+            if(uv2.Length==v.Length)mesh.uv2=vertices.Select(p=>p.UV2).ToArray();
+            if(colors.Length==v.Length)mesh.colors=vertices.Select(p=>p.Color).ToArray();
+            if(tangent.Length==v.Length)mesh.tangents=vertices.Select(p=>{var t=Turn(new Vector3(p.Tangent.x,p.Tangent.y,p.Tangent.z));return new Vector4(t.x,t.y,t.z,p.Tangent.w<0?-1:1);}).ToArray();
+            mesh.subMeshCount=triangles.Count;
+            for(int sub=0;sub<triangles.Count;sub++)mesh.SetTriangles(triangles[sub],sub);
+            mesh.RecalculateBounds();return mesh;
+        }
+        // Rear-window step 3 (James, 10 Dec 2026): each front window wall is
+        // turned 180 degrees about the cab centre onto the rear wall, filling
+        // RearWindowCuts. Inside: the s060_cab front wall face (z -1.35), frame,
+        // wiper motor and the box under the window. The injector pipe, its bend
+        // and downpipes and the gauge stand 10-15 cm proud and are plumbing, so
+        // proud faces are left out except the motor (y > 3.35) and the box
+        // (y < 2.58, |x| .78-1.12). Front right becomes rear left. The outside
+        // needs nothing: the Fairlie's rear body is already the native front
+        // turned about the cab (its front-wall windows included) and the native
+        // rear wall is retired (z < CabRear), as the rear-wall renders show.
+        private void BuildRearWindows(Transform car,MeshFilter[] filters,GameObject interior,MeshFilter cab)
+        {
+            Vector3 Turn(Vector3 d)=>new Vector3(-d.x,d.y,-d.z);
+            bool Kept(Vector3 p)=>p.z>=-1.37f||p.y>3.35f||(p.y<2.58f&&Mathf.Abs(p.x)>.78f&&Mathf.Abs(p.x)<1.12f);
+            bool hasCab=cab!=null&&interior!=null&&cab.GetComponent<MeshRenderer>()!=null;
+            if(!hasCab){const string missing="Fairlie rear window walls not built: native S060 interior cab is unavailable.";if(Main.Logger!=null)Main.Logger.Warning(missing);else Debug.LogWarning(missing);}
+            foreach(int side in new[]{-1,1})
+            {
+                var inside=!hasCab?new Mesh():BoxSlice(cab,interior.transform,new Bounds(new Vector3(side*.975f,2.925f,-1.42f),new Vector3(.55f,1.05f,.26f)),
+                    (a,b,c)=>Kept(a)&&Kept(b)&&Kept(c),S060FairliePlan.RearPoint,Turn,"Fairlie rear window wall "+(side<0?"right":"left"));
+                if(hasCab&&inside.vertexCount==0){Object.DestroyImmediate(inside);throw new InvalidOperationException("Empty rear window slice.");}
+                if(hasCab)NativePart(BodyRoot.transform,inside,cab.GetComponent<MeshRenderer>());else Object.DestroyImmediate(inside);
+                var note=$"Fairlie rear window {(side<0?"right":"left")}: {(hasCab?inside.vertexCount/3:0)} interior wall triangles from the front.";
+                if(Main.Logger!=null)Main.Logger.Log(note);else Debug.Log(note);
+            }
+        }
         // The rear tanks are the native tanks cut open at the cab, and native
         // skin is single sided, so from a cab window the open end showed the
         // grass through the back of the skin (James, rear left window). Add
@@ -385,6 +468,9 @@ namespace RearrangedS060
                 }
                 catch(Exception ex){if(Main.Logger!=null)Main.Logger.LogException("Fairlie "+(front?"front":"rear")+" coal hatch not built",ex);else Debug.LogWarning("Fairlie "+(front?"front":"rear")+" coal hatch not built: "+ex);}
             }
+            if(S060FairliePlan.ReplaceRearWindows)
+                try{BuildRearWindows(car,filters,interior,cab);}
+                catch(Exception ex){if(Main.Logger!=null)Main.Logger.LogException("Fairlie rear windows not built",ex);else Debug.LogWarning("Fairlie rear windows not built: "+ex);}
             // Native LMS keeps both source LOD roots active. Copies must join
             // their source LOD levels, rather than rendering both at once.
             foreach(var group in car.GetComponentsInChildren<LODGroup>(true))
@@ -430,14 +516,6 @@ namespace RearrangedS060
                     var cut=Section(f,car,-1000f,-1000f,"Fairlie front fireman coal relief",true,true);
                     Meshes.Add(cut);f.sharedMesh=cut;
                 }
-            }
-            if(S060FairliePlan.ReplaceRearWindows)foreach(var f in filters.Where(f=>f.name=="s060_body"))
-            {
-                // LMS keeps a near and a distant copy of the split body.
-                var opened=S060FairlieClearance.TrimBoxes(f.sharedMesh,f.transform,car,S060FairliePlan.RearWindowCuts," (Fairlie rear window opening)");
-                if(opened==null)continue;
-                if(!replaced.Any(h=>h.filter==f))replaced.Add((f,f.sharedMesh));
-                Meshes.Add(opened);f.sharedMesh=opened;
             }
             BuildFrontChassis(source);BuildRearChassis(source);
             var clearance=S060FairlieClearance.CylinderSweep(car,engines);
