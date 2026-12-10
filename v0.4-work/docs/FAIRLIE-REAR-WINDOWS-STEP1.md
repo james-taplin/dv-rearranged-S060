@@ -131,3 +131,44 @@ becomes RL.
   on the new glass (step 4 with the wipers).
 - Bug found and fixed on the way: the first run destroyed the empty inside
   mesh and then read its count for the log line, aborting the second side.
+
+## Step 4 (10 Dec 2026, committed switched off)
+
+From the decompiled native sources (`CCL_5AT/reference/cp34_gameplay/game/
+DV.Rain`):
+
+- `WiperDriver` with `master` set copies the master's `currentPos`, speed,
+  `timeBetweenWipes`, direction and droplet flags every `FixedUpdate`. So
+  each rear wiper is a turned copy of a front driver slaved to the live
+  front driver. It follows the native wiper switch without joining
+  `WiperController.wiperDrivers`, which logs an error for slaved drivers.
+- `RotaryWiperDriver.Start` takes its rest angles from the arms' current pose,
+  and `Window.Awake` destroys its `windowEdges` and registers with its
+  `wipers`. So both copies come from the car prefab (`carLivery.prefab`),
+  arms parked and edges intact, never from the running objects.
+- `BindRearWiper` (`S060FairlieCarChanger`): clone `WiperDriver_FL/FR` and
+  `Windows/WindowFL/FR` from the prefab into an inactive holder.
+  - Driver: `master` = the live front driver; its `Wiper` must be inside the
+    clone (checked) with an empty `windows` list.
+  - Rain window: `wipers` = the rear wiper; `visuals` = the rear glass copy;
+    no duplicates; no shared droplet texture; `rb` from the live front window.
+  - Pose: set while still asleep, then reparented under the live
+    `Wipers`/`Windows` roots keeping that pose, so `Window.Awake` sets up its
+    simulation where it will stay.
+  - A failure is logged per side and never stops the glass or the rest.
+- The native `WindowRL/RR` rain windows retire with the rear glass and wipers
+  (their `OnDisable` leaves the rain manager; `OnEnable` rejoins on restore).
+- Car Changer audit: until now it called `BindLights` but never
+  `BindRearWindows`, so steps 2-3's hides and glass had not actually run
+  offline (my step 2 report overstated this). It now builds native glass,
+  wiper and rain-window stand-ins, calls `BindRearWindows`, and checks the
+  following. Switched on, 48 checks pass; switched off, 46.
+  - The six native parts retire.
+  - The front-right glass lands at (-.976, 3.105, -3.484), turned 180 degrees.
+  - With no prefab offline, each wiper fails cleanly with no half-built copy.
+  - Release restores the native parts and removes the copies.
+  - Switched off, nothing is touched.
+- Not verified offline: the wiper and rain-window cloning itself (the fixture
+  has no car prefab or real DV.Rain components). Their log lines in
+  Player.log ("Fairlie rear wiper from FL/FR: slaved to the front driver,
+  with its own rain window") are the first in-game evidence.

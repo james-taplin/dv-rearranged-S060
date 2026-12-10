@@ -66,6 +66,18 @@ public static class FairlieCarChangerAudit
     }
     static GameObject Interior(Transform host,string name,Material mat)
     {var root=Child(host,name).gameObject;Mesh(root.transform,"Static/s060_cab",mat);Mesh(root.transform,"Static/s060_cab_extras",mat);Child(root.transform,"Live primary fire sentinel");return root;}
+    // Native cab glass, wiper drivers and rain-window anchors for the
+    // rear-window replacement (positions from the native S060, 10 Dec 2026).
+    static void RearWindowFixture(Transform host,Material mat)
+    {
+        foreach(string side in new[]{"FL","FR","RL","RR"})
+        {
+            float x=side[1]=='L'?-.976f:.976f;bool front=side[0]=='F';
+            Mesh(host,"LocoS060_Body/windows/s060_cab_window_"+side,mat).transform.localPosition=new Vector3(x,front?3.105f:2.892f,front?-1.316f:-3.483f);
+            Child(host,"StuffThatCanBeDisabledWhenNotClose/Wipers/WiperDriver_"+side).localPosition=new Vector3(x,front?3.429f:3.316f,front?-1.296f:-3.503f);
+            Child(host,"StuffThatCanBeDisabledWhenNotClose/Windows/Window"+side).localPosition=new Vector3(x,front?3.111f:2.891f,front?-1.353f:-3.448f);
+        }
+    }
     static void Lights(Transform host,Transform body,Material mat)
     {
         foreach(string side in new[]{"FrontSide","RearSide"})
@@ -123,7 +135,7 @@ public static class FairlieCarChangerAudit
             Set(livery,"externalInteractablesPrefab",original);Set(livery,"explodedExternalInteractablesPrefab",exploded);Set(livery,"interiorPrefab",room);Set(livery,"explodedInteriorPrefab",damagedRoom);
             var external=Object.Instantiate(original,host.transform);external.name="live external";var inside=Object.Instantiate(room,host.transform);inside.name="live interior";
             Set(car,"loadedExternalInteractables",external);Set(car,"loadedInterior",inside);
-            var body=Child(host.transform,"LocoS060_Body");var source=Mesh(body,"s060_body",normal);Lights(host.transform,body,normal);
+            var body=Child(host.transform,"LocoS060_Body");var source=Mesh(body,"s060_body",normal);Lights(host.transform,body,normal);RearWindowFixture(host.transform,normal);
             var nativeRigidbodies=host.GetComponentsInChildren<Rigidbody>(true);var hinges=external.GetComponentsInChildren<HingeJoint>(true);
             // The covered front-left hatch lid is deliberately hidden (below).
             var coveredLid=external.transform.Find("Interactables/WaterHatchL/C_WaterHatchL/model");
@@ -186,6 +198,22 @@ public static class FairlieCarChangerAudit
             Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Presentation creates no rigidbodies.");
             var nativeHigh=host.transform.Find("LocoS060_Headlights/RearSide/s060_headlight_glass_R_HI");var nativeHighRenderer=nativeHigh.GetComponent<MeshRenderer>();var nativeHighMesh=nativeHigh.GetComponent<MeshFilter>().sharedMesh;
             Call(appearance,"BindLights",body);
+            var plan=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("RearrangedS060.S060FairliePlan",false)).First(t=>t!=null);
+            bool rearWindows=(bool)plan.GetField("ReplaceRearWindows").GetValue(null);
+            var nativeRear=new[]{"LocoS060_Body/windows/s060_cab_window_RL","LocoS060_Body/windows/s060_cab_window_RR","StuffThatCanBeDisabledWhenNotClose/Wipers/WiperDriver_RL","StuffThatCanBeDisabledWhenNotClose/Wipers/WiperDriver_RR","StuffThatCanBeDisabledWhenNotClose/Windows/WindowRL","StuffThatCanBeDisabledWhenNotClose/Windows/WindowRR"}.Select(n=>host.transform.Find(n)).ToArray();
+            Call(appearance,"BindRearWindows");
+            var rearGlass=host.transform.Find("LocoS060_Body/windows").Cast<Transform>().Where(t=>t.name.StartsWith("Fairlie rear glass from ")).ToArray();
+            if(rearWindows)
+            {
+                Check(nativeRear.All(t=>t!=null&&!t.gameObject.activeSelf),"Native rear glass, rear wipers and rear rain windows retire.");
+                var fromRight=rearGlass.FirstOrDefault(t=>t.name.EndsWith("FR"));
+                Check(rearGlass.Length==2&&fromRight!=null&&(host.transform.InverseTransformPoint(fromRight.position)-new Vector3(-.976f,3.105f,-3.484f)).sqrMagnitude<.000001f
+                    &&Quaternion.Angle(Quaternion.Inverse(host.transform.rotation)*fromRight.rotation,Quaternion.Euler(0,180,0))<.01f,"Front glass turns about the cab centre onto the rear wall (front right to rear left).");
+                // No car prefab offline: each rear wiper fails, is logged, and
+                // does not stop the glass or the rest of the presentation.
+                Check(!host.GetComponentsInChildren<Transform>(true).Any(t=>t.name.StartsWith("Fairlie rear wiper from ")),"A missing prefab leaves no half-built rear wiper.");
+            }
+            else Check(rearGlass.Length==0&&nativeRear.All(t=>t!=null&&t.gameObject.activeSelf),"Switched off, the rear windows and wipers are untouched.");
             var upper=body.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="s060_taillight_upper").ToArray();
             Check(upper.Length==2&&upper.All(t=>!t.gameObject.activeSelf),"Both LMS LOD upper lamps retire in favour of the mirrored smokebox lamp.");
             Check((nativeHigh.position-new Vector3(0,3.36f,-8.68f)).sqrMagnitude<.000001f,"CC high lamp glass matches the opposed smokebox position.");
@@ -210,6 +238,7 @@ public static class FairlieCarChangerAudit
             Check(coal.Find("CoalRefillTarget").gameObject.activeSelf&&inside.transform.Find("Static/s060_cab").gameObject.activeSelf,"Native refill and static cabin restore on removal.");
             Check(external.GetComponentsInChildren<HingeJoint>(true).SequenceEqual(hinges),"Cab removal preserves the exact original joint instances.");
             Object.DestroyImmediate(detailCopy.gameObject);Call(appearance,"Dispose");Call(appearance,"Dispose");Check(root.GetComponentsInChildren<MeshRenderer>(true).Length==0,"Repeated removal clears all authored fixed bodywork.");
+            Check(nativeRear.All(t=>t.gameObject.activeSelf)&&!host.GetComponentsInChildren<Transform>(true).Any(t=>t.name.StartsWith("Fairlie rear glass from ")),"Removal restores the native rear glass, wipers and rain windows and removes the copies.");
             Check(upper.All(t=>t.gameObject.activeSelf)&&lower.All(t=>t.gameObject.activeSelf&&t.localPosition==Vector3.zero),"CC lamp removal restores both LODs' native visibility and transforms.");
             Check(host.GetComponentsInChildren<Rigidbody>(true).Length==nativeRigidbodies.Length,"Removal preserves physical ownership.");
             File.WriteAllText(Path.Combine(output,"car-changer-validation.json"),JsonUtility.ToJson(new Report{passed=true,checks=checks},true));return checks;

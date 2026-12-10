@@ -240,18 +240,66 @@ namespace RearrangedS060
         {
             if(!S060FairliePlan.ReplaceRearWindows)return;
             var glass=car.transform.Find("LocoS060_Body/windows");var wipers=car.transform.Find("StuffThatCanBeDisabledWhenNotClose/Wipers");
-            var retired=new[]{glass?.Find("s060_cab_window_RL"),glass?.Find("s060_cab_window_RR"),wipers?.Find("WiperDriver_RL"),wipers?.Find("WiperDriver_RR")};
+            var rain=car.transform.Find("StuffThatCanBeDisabledWhenNotClose/Windows");
+            // The native rear rain windows (DV.Rain.Window) leave the rain
+            // manager cleanly in OnDisable and rejoin in OnEnable on restore.
+            var retired=new[]{glass?.Find("s060_cab_window_RL"),glass?.Find("s060_cab_window_RR"),wipers?.Find("WiperDriver_RL"),wipers?.Find("WiperDriver_RR"),rain?.Find("WindowRL"),rain?.Find("WindowRR")};
             if(retired.Any(t=>t==null))throw new InvalidOperationException("Native rear cab glass or wipers missing.");
             changes.Add(new ChangeObject(car.transform,null,retired.Select(t=>t.gameObject).ToArray(),true,Materials));
             // Step 3: the front glass, turned 180 degrees about the cab centre,
             // in the native windows root so it keeps its glass material, its
             // LocoWindowMesh and the native broken-window hide.
-            foreach(string name in new[]{"s060_cab_window_FL","s060_cab_window_FR"})
+            var turn=Matrix4x4.TRS(new Vector3(0,0,2*S060FairliePlan.CabCentre),Quaternion.Euler(0,180,0),Vector3.one);
+            void Turned(Transform copy,Transform parent,Transform donor)=>SetMatrix(copy,parent.worldToLocalMatrix*car.transform.localToWorldMatrix*turn*car.transform.worldToLocalMatrix*donor.localToWorldMatrix);
+            // Step 4 builds pristine copies from the car prefab (wiper arms at
+            // rest, rain-window edges intact) in an inactive holder, wires them,
+            // then moves them under the live car, where they wake.
+            var prefab=car.carLivery?.prefab;
+            var holder=new GameObject("[Fairlie rear wiper templates]");holder.SetActive(false);templates.Add(holder);
+            foreach(string side in new[]{"FL","FR"})
             {
-                var donor=glass.Find(name);if(donor==null)throw new InvalidOperationException("Native front cab glass missing: "+name);
-                var copy=Object.Instantiate(donor.gameObject,glass,false);copy.name="Fairlie rear glass from "+name;markerRoots.Add(copy);
-                S060FairlieCarChanger.SetMatrix(copy.transform,glass.worldToLocalMatrix*car.transform.localToWorldMatrix*Matrix4x4.TRS(new Vector3(0,0,2*S060FairliePlan.CabCentre),Quaternion.Euler(0,180,0),Vector3.one)*car.transform.worldToLocalMatrix*donor.localToWorldMatrix);
+                var donor=glass.Find("s060_cab_window_"+side);if(donor==null)throw new InvalidOperationException("Native front cab glass missing: "+side);
+                var copy=Object.Instantiate(donor.gameObject,glass,false);copy.name="Fairlie rear glass from "+side;markerRoots.Add(copy);
+                Turned(copy.transform,glass,donor);
+                // Step 4: the front wiper, turned onto the rear glass and slaved
+                // to the live front driver (WiperDriver.master copies its
+                // position, speed, direction and droplet flags every tick, so it
+                // follows the native wiper switch without joining the
+                // WiperController, which rejects slaved drivers).
+                try{BindRearWiper(side,copy,prefab,holder.transform,wipers,rain,Turned);}
+                catch(Exception ex){if(Main.Logger!=null)Main.Logger.LogException("Fairlie rear wiper from "+side+" not built",ex);else Debug.LogWarning("Fairlie rear wiper from "+side+" not built: "+ex);}
             }
+        }
+        private void BindRearWiper(string side,GameObject rearGlass,GameObject prefab,Transform holder,Transform wipers,Transform rain,Action<Transform,Transform,Transform> turned)
+        {
+            var liveDriver=wipers?.Find("WiperDriver_"+side)?.GetComponent<DV.Rain.WiperDriver>();
+            var liveWindow=rain?.Find("Window"+side)?.GetComponent<DV.Rain.Window>();
+            var prefabDriver=prefab?.transform.Find("StuffThatCanBeDisabledWhenNotClose/Wipers/WiperDriver_"+side);
+            var prefabWindow=prefab?.transform.Find("StuffThatCanBeDisabledWhenNotClose/Windows/Window"+side);
+            if(liveDriver==null||prefabDriver==null)throw new InvalidOperationException("Native front wiper driver missing: "+side);
+            var driverObject=Object.Instantiate(prefabDriver.gameObject,holder,false);driverObject.name="Fairlie rear wiper from "+side;
+            var driver=driverObject.GetComponent<DV.Rain.WiperDriver>();
+            if(driver==null||driver.wiper==null||!driver.wiper.transform.IsChildOf(driverObject.transform))
+                throw new InvalidOperationException("Native front wiper "+side+" does not own its Wiper.");
+            driver.master=liveDriver;driver.wiper.windows=new List<DV.Rain.Window>();
+            GameObject windowObject=null;
+            if(prefabWindow!=null&&liveWindow!=null&&prefabWindow.GetComponent<DV.Rain.Window>()!=null)
+            {
+                windowObject=Object.Instantiate(prefabWindow.gameObject,holder,false);windowObject.name="Fairlie rear rain window from "+side;
+                var window=windowObject.GetComponent<DV.Rain.Window>();
+                window.wipers=new[]{driver.wiper};window.visuals=rearGlass.GetComponentsInChildren<MeshRenderer>(true);
+                window.duplicates=new DV.Rain.Window[0];window.dropletRenderingTexture=null;window.rb=liveWindow.rb;
+                if(window.windowEdges==null)window.windowEdges=new Transform[0];
+            }
+            // Wake both under the live car; the window last, so it can add itself
+            // to the rear wiper (Window.Awake) after the driver has bound its Wiper.
+            // Pose each copy while it is still asleep in the holder (a root at
+            // the world origin), then reparent keeping that pose: Window.Awake
+            // sets up its simulation from the pose it wakes in.
+            turned(driverObject.transform,holder,liveDriver.transform);driverObject.transform.SetParent(wipers,true);markerRoots.Add(driverObject);
+            if(windowObject!=null){turned(windowObject.transform,holder,liveWindow.transform);windowObject.transform.SetParent(rain,true);markerRoots.Add(windowObject);}
+            var note=$"Fairlie rear wiper from {side}: slaved to the front driver{(windowObject!=null?", with its own rain window":", no rain window")}.";
+            if(Main.Logger!=null)Main.Logger.Log(note);else Debug.Log(note);
         }
         public void Dispose()
         {
