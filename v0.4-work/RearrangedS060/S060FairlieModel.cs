@@ -340,7 +340,11 @@ namespace RearrangedS060
         private void BuildRearWindows(Transform car,MeshFilter[] filters,GameObject interior,MeshFilter cab)
         {
             Vector3 Turn(Vector3 d)=>new Vector3(-d.x,d.y,-d.z);
-            bool Kept(Vector3 p)=>p.z>=-1.37f||p.y>3.35f||(p.y<2.58f&&Mathf.Abs(p.x)>.78f&&Mathf.Abs(p.x)<1.12f);
+            // The headlight switch housing and its wires on the front-left wall
+            // (x -.96..-.69, y 2.45..2.83, 0.2-7 cm proud) would be a dead copy;
+            // James: leave it out. The box exception is the front-right box only.
+            bool Switch(Vector3 p)=>p.x>-1.0f&&p.x<-.68f&&p.y>2.44f&&p.y<2.84f&&p.z<-1.352f;
+            bool Kept(Vector3 p)=>!Switch(p)&&(p.z>=-1.37f||p.y>3.35f||(p.y<2.58f&&p.x>.78f&&p.x<1.12f));
             bool hasCab=cab!=null&&interior!=null&&cab.GetComponent<MeshRenderer>()!=null;
             if(!hasCab){const string missing="Fairlie rear window walls not built: native S060 interior cab is unavailable.";if(Main.Logger!=null)Main.Logger.Warning(missing);else Debug.LogWarning(missing);}
             foreach(int side in new[]{-1,1})

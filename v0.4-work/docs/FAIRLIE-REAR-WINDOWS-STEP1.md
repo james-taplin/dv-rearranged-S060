@@ -122,8 +122,11 @@ becomes RL.
 - Checked from game data (`fairlie-rear-windows-inside-step3.png`, rear wall
   seen from inside the cab): both openings take the smaller front shape with
   the panel below, edges meet the uncut wall, motors above, no pipe.
-- Open question for James: the front-left panel carries the headlight switch
-  housing and its wires, so one rear panel shows a non-working copy of it.
+- Headlight switch: the front-left panel carries the switch housing and its
+  wires (x -.96..-.69, y 2.45..2.83, 0.2-7 cm proud). James: leave it out.
+  Proud faces in that patch are dropped; the wall behind stays. The
+  box-under-the-window exception is now the front-right box only, since on
+  the left it let the bottom of the switch through.
 - Not covered: the distant interior LOD2; the rear broken-glass cells; rain
   on the new glass (step 4 with the wipers).
 - Bug found and fixed on the way: the first run destroyed the empty inside
