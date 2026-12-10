@@ -27,8 +27,8 @@ namespace RearrangedS060
         // the front window's top). Depth z -3.56..-3.37: the outside wall and
         // frame are flat at -3.50, the inside wall and fittings reach -3.38, and
         // the outside grab handles (z -3.62..-3.65) stay. Off until step 3
-        // fills the openings.
-        public static readonly bool ReplaceRearWindows = false;
+        // fills the openings. Switched on 10 Dec 2026 for James's in-game test.
+        public static readonly bool ReplaceRearWindows = true;
         public static readonly Bounds[] RearWindowCuts =
         {
             new Bounds(new Vector3(-.975f, 2.925f, -3.465f), new Vector3(.55f, 1.05f, .19f)),
