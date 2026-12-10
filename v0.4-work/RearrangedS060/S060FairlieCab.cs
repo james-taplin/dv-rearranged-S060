@@ -32,6 +32,8 @@ namespace RearrangedS060
             // Their native renderers already own the correct interior/body/glass
             // materials, rain windows, joints, paint and explosion lifecycle.
             car.ExternalInteractableLoaded+=OnExternalLoaded;
+            car.InteriorLoaded+=OnInteriorLoaded;car.InteriorAboutToBeUnloaded+=OnInteriorUnloading;
+            CutCabLod();ApplyInterior(car.loadedInterior);
             appearance.PresentationChanged+=Refresh;
             ApplyExternal(car.loadedExternalInteractables);
         }
@@ -219,6 +221,45 @@ namespace RearrangedS060
             if(trimmedWater!=null){trimmedWater.localPosition=waterPosition;trimmedWater.localScale=waterScale;}
             trimmedWater=null;
         }
+        // Rear-window step 2: the same rear window openings in the live cab
+        // interior and its car-mounted LOD, restored on unload and release.
+        private GameObject interior;
+        private readonly List<(MeshFilter filter,Mesh original,Mesh copy)> interiorCuts=new List<(MeshFilter,Mesh,Mesh)>(),lodCuts=new List<(MeshFilter,Mesh,Mesh)>();
+        private void OnInteriorLoaded(GameObject value)=>events.Run(ApplyInterior,value,"loading the cab interior");
+        private void OnInteriorUnloading(GameObject value)=>events.Run(RestoreInterior,value,"unloading the cab interior");
+        private void Cut(MeshFilter filter,Mesh source,List<(MeshFilter,Mesh,Mesh)> owner)
+        {
+            if(filter==null||source==null||!source.isReadable)return;
+            var copy=S060FairlieClearance.TrimBoxes(source,filter.transform,car.transform,S060FairliePlan.RearWindowCuts," (Fairlie rear window opening)");
+            if(copy==null)return;owner.Add((filter,filter.sharedMesh,copy));filter.sharedMesh=copy;
+        }
+        private static void RestoreCuts(List<(MeshFilter filter,Mesh original,Mesh copy)> owner)
+        {
+            foreach(var (filter,original,copy) in owner){if(filter!=null&&filter.sharedMesh==copy)filter.sharedMesh=original;S060FairlieCarChanger.DestroyOwned(copy);}
+            owner.Clear();
+        }
+        private void CutCabLod()
+        {
+            if(!S060FairliePlan.ReplaceRearWindows)return;
+            // As S060TenderConversion: the car's cab LOD1 is unreadable in B99;
+            // the readable interior donor shares its cab-local origin.
+            var target=car.transform.Find("[interior LOD]")?.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f=>f.name=="s060_cab_LOD1");
+            var donor=car.carLivery?.interiorPrefab?.transform.Find("Static/s060_cab")?.GetComponent<MeshFilter>();
+            if(target==null)return;
+            Cut(target,target.sharedMesh!=null&&target.sharedMesh.isReadable?target.sharedMesh:donor?.sharedMesh,lodCuts);
+        }
+        private void ApplyInterior(GameObject value)
+        {
+            if(!S060FairliePlan.ReplaceRearWindows||disposed||value==null||value==interior)return;
+            RestoreInterior(interior);interior=value;
+            var root=value.transform.Find("Static");if(root==null)throw new InvalidOperationException("Native S060 interior Static root missing.");
+            foreach(var f in root.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("s060_cab",StringComparison.Ordinal)))Cut(f,f.sharedMesh,interiorCuts);
+        }
+        private void RestoreInterior(GameObject value)
+        {
+            if(value!=interior)return;
+            RestoreCuts(interiorCuts);interior=null;
+        }
         private void RestoreExternal()
         {
             if(rearPickup!=null){rearPickup.SetActive(false);S060FairlieCarChanger.DestroyOwned(rearPickup);}rearPickup=null;
@@ -242,7 +283,8 @@ namespace RearrangedS060
         public void Dispose()
         {
             if(disposed)return;
-            if(!ReferenceEquals(car,null))car.ExternalInteractableLoaded-=OnExternalLoaded;
+            if(!ReferenceEquals(car,null)){car.ExternalInteractableLoaded-=OnExternalLoaded;car.InteriorLoaded-=OnInteriorLoaded;car.InteriorAboutToBeUnloaded-=OnInteriorUnloading;}
+            RestoreInterior(interior);RestoreCuts(lodCuts);
             if(appearance!=null)appearance.PresentationChanged-=Refresh;
             RestoreExternal();S060FairlieCarChanger.DestroyOwned(templates);
             disposed=true;enabled=false;

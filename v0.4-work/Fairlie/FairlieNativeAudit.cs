@@ -186,8 +186,12 @@ public static class FairlieNativeAudit
                 Check((b.max.x<0&&b.min.z> -1.313f)||(b.min.x>0&&b.max.z< -3.487f),"Bunker bodywork occupies front-left or rear-right fireman side, outside the cab.");
             }
             var enclosure=pocket.Where(f=>f.name.StartsWith("Firebox exterior enclosure ")).ToArray();Check(enclosure.Length==2,"Both stepped firebox exterior panels are present.");
+            // Above the shoulder (y 1.60) the enclosure stops at the cab front
+            // wall: inside the cab it stood beside the backhead as James's dark
+            // slab (ledger #4, 10 Dec 2026), and the cab side wall closes that
+            // sightline there. Below it, it still reaches z -1.95 under the floor.
             foreach(int side in new[]{-1,1})foreach(float y in new[]{1.30f,1.80f,2.30f})foreach(float z in new[]{-1.70f,-1.0f,-.20f})
-                Check(!float.IsInfinity(Surface(enclosure,clone.transform,new Ray(new Vector3(side*1.9f,y,z),Vector3.left*side),1.5f)),"Live firebox side sightline is closed by the exterior enclosure.");
+                if(y<1.60f||z>-1.313f)Check(!float.IsInfinity(Surface(enclosure,clone.transform,new Ray(new Vector3(side*1.9f,y,z),Vector3.left*side),1.5f)),"Live firebox side sightline is closed by the exterior enclosure.");
             // James: bunkers extend over each side's native water hatch.
             // Native left lid z -.248..+.292; the tank skin must be open over
             // the whole hatch footprint at both ends, under bunker plates.

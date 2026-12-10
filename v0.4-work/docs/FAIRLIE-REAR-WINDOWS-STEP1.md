@@ -73,3 +73,28 @@ Broken-glass copies are in `LocoS060_WindowsBroken` (`WindowsBreakingController`
 Front FR to rear left: turning 180 degrees about the cab centre maps the front
 right (x +) onto the rear left as seen from the cab, so FL becomes RR and FR
 becomes RL.
+
+## Step 2 (10 Dec 2026, committed switched off)
+
+- `S060FairliePlan.ReplaceRearWindows` (false) gates all of it, so the build
+  stays installable until step 3 fills the openings.
+- `RearWindowCuts`: x +-(.70..1.25), y 2.40..3.45, z -3.56..-3.37. Measured:
+  the outside wall and frame are flat at z -3.50 (84 body triangles touched);
+  the outside grab handles at z -3.62..-3.65 and x .72-.77 are outside the box
+  and stay; the inside wall, frame and wiper motor are z -3.50..-3.38 (1264
+  `s060_cab` triangles touched, clipped by `TrimBoxes`, not dropped whole).
+- Cut: split `s060_body` (near and distant LMS copies) in `BuildBody`; the live
+  interior `Static/s060_cab*` on `InteriorLoaded` (restored on unload and
+  release); the car's `[interior LOD]/s060_cab_LOD1` (readable donor, as the
+  Tender conversion does). `s060_cab_LOD2` and `s060_body_LOD2/3` (distant) are
+  not cut yet.
+- Retired through the DVCC lease (`BindRearWindows`): `s060_cab_window_RL/RR`
+  and `WiperDriver_RL/RR`. The broken-glass prefab's rear cells are not
+  handled yet.
+- Offline, switched on: the model audit fails only the known water-hatch
+  check; Car Changer 44 checks pass. The fixture has no live interior and no
+  rear-wall review camera, so the openings themselves are not seen yet.
+- Audit fix found on the way: `FairlieNativeAudit` required the firebox
+  enclosure itself to block side rays at z -1.70 inside the cab, which is the
+  part removed for ledger #4. It now checks the upper part only forward of
+  the cab front wall; the cab side wall closes that sightline.

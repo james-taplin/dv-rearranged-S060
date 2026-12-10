@@ -234,6 +234,16 @@ namespace RearrangedS060
             rearLight=Native("HeadlightChanges.LocoS060440HeadlightChanger",cfg,car,Enum.Parse(NativeType("HeadlightChanges.HeadlightDirection"),"Rear"));Invoke(rearLight,"Apply");
         }
         private LocoS060440Config templatesConfig;
+        // Step 2 of the rear-window replacement: retire the native rear glass
+        // and rear wipers through the same DVCC lease as the lamp housings.
+        internal void BindRearWindows()
+        {
+            if(!S060FairliePlan.ReplaceRearWindows)return;
+            var glass=car.transform.Find("LocoS060_Body/windows");var wipers=car.transform.Find("StuffThatCanBeDisabledWhenNotClose/Wipers");
+            var retired=new[]{glass?.Find("s060_cab_window_RL"),glass?.Find("s060_cab_window_RR"),wipers?.Find("WiperDriver_RL"),wipers?.Find("WiperDriver_RR")};
+            if(retired.Any(t=>t==null))throw new InvalidOperationException("Native rear cab glass or wipers missing.");
+            changes.Add(new ChangeObject(car.transform,null,retired.Select(t=>t.gameObject).ToArray(),true,Materials));
+        }
         public void Dispose()
         {
             if(disposed)return;

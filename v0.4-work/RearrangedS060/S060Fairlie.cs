@@ -85,6 +85,7 @@ namespace RearrangedS060
             var end=new GameObject("[Fairlie rigid rear lamp datum]");added.Add(end);end.transform.SetParent(Parts.Car.transform,false);end.transform.localPosition=new Vector3(0,0,MeyerPlan.RearCentre);
             lights=S060MeyerLights.BindFairlieDrawgear(Parts.Car.transform,Parts.Body,end.transform,support.RearOffset);
             appearance.BindLights(Parts.Body);
+            appearance.BindRearWindows();
             services=Parts.Car.gameObject.AddComponent<S060FairlieServices>();services.Bind(model,Parts.Car.transform,Frames[1],Frames[0],material);
             appearance.FinishBody(model);
             var rearSteam=S060FairlieRearSteam.Create(Parts.Car.transform);added.Add(rearSteam);

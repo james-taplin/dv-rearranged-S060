@@ -431,6 +431,14 @@ namespace RearrangedS060
                     Meshes.Add(cut);f.sharedMesh=cut;
                 }
             }
+            if(S060FairliePlan.ReplaceRearWindows)foreach(var f in filters.Where(f=>f.name=="s060_body"))
+            {
+                // LMS keeps a near and a distant copy of the split body.
+                var opened=S060FairlieClearance.TrimBoxes(f.sharedMesh,f.transform,car,S060FairliePlan.RearWindowCuts," (Fairlie rear window opening)");
+                if(opened==null)continue;
+                if(!replaced.Any(h=>h.filter==f))replaced.Add((f,f.sharedMesh));
+                Meshes.Add(opened);f.sharedMesh=opened;
+            }
             BuildFrontChassis(source);BuildRearChassis(source);
             var clearance=S060FairlieClearance.CylinderSweep(car,engines);
             if(clearance.Length>0)foreach(var filter in body.GetComponentsInChildren<MeshFilter>(true))

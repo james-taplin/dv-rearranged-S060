@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RearrangedS060
 {
@@ -19,6 +19,21 @@ namespace RearrangedS060
         // kept whole from here outward at the front and copied reversed to the
         // rear (James, 9 Dec 2026: both ends looked broken with parts cut away).
         public const float NativeEndZ = 3.55f;
+        // Rear cab windows become copies of the smaller front ones, with their
+        // wall panel and wipers (James, 10 Dec 2026). Step 2 retires the native
+        // rear glass and wipers and cuts both rear window frames out of the
+        // outside shell and the cab interior (native openings x .75..1.20,
+        // y 2.51..3.28; the cut also takes the frame, motor and the wall up to
+        // the front window's top). Depth z -3.56..-3.37: the outside wall and
+        // frame are flat at -3.50, the inside wall and fittings reach -3.38, and
+        // the outside grab handles (z -3.62..-3.65) stay. Off until step 3
+        // fills the openings.
+        public static readonly bool ReplaceRearWindows = false;
+        public static readonly Bounds[] RearWindowCuts =
+        {
+            new Bounds(new Vector3(-.975f, 2.925f, -3.465f), new Vector3(.55f, 1.05f, .19f)),
+            new Bounds(new Vector3(.975f, 2.925f, -3.465f), new Vector3(.55f, 1.05f, .19f)),
+        };
         public const float FrontCentre = .1498f, RearCentre = -4.9498f;
         public const float DriverRadius = .712128f, CrankRadius = .33535485f;
         public const float InnerAxle = -1.5476f, OuterAxle = 1.5508f;
