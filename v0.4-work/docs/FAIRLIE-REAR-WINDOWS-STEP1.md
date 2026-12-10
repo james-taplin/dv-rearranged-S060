@@ -1,0 +1,75 @@
+# Fairlie rear cab windows and wipers: step 1 measurements (10 Dec 2026)
+
+Goal (James): remove the native rear cab windows and wipers and replace them
+with copies of the smaller front windows, their wall panel and their animated
+wipers, turned onto the rear wall. Measured from the game's
+`resources.assets` (UnityPy, x un-mirrored), with the native types read by
+reflection from `Assembly-CSharp.dll`. Car space, metres.
+
+## Glass (`LocoS060/LocoS060_Body/windows/*`, each with `LocoWindowMesh`)
+
+| Glass | x | y | z | size |
+|---|---|---|---|---|
+| `s060_cab_window_FL` / `FR` | -/+ .751..1.201 | 2.818..3.393 | -1.320..-1.313 | .45 x .575 |
+| `s060_cab_window_RL` / `RR` | -/+ .751..1.200 | 2.509..3.275 | -3.487..-3.479 | .45 x .766 |
+| `s060_cab_window_CL` / `CR` (centre front) | -/+ .257...651 | 2.96..3.636 | -1.32 | not affected |
+
+The rear glass is the same width but 0.19 m taller downward and 0.12 m lower
+at the top. Matching anchors: `StuffThatCanBeDisabledWhenNotClose/Windows/
+WindowFL/FR` (y 3.111, z -1.353) and `WindowRL/RR` (y 2.891, z -3.448).
+Broken-glass copies are in `LocoS060_WindowsBroken` (`WindowsBreakingController`).
+
+## Cab wall openings (interior `s060_cab`; renders in this folder)
+
+- Front wall (`fairlie-cab-window-front-native.png`): opening x .75..1.20,
+  y 2.82..3.39. Wiper motor above at y 3.40-3.45. Below is a plain wall panel
+  (y 2.40-2.82) with a recessed box at y 2.45-2.55. The injector pipe across it
+  at y 2.65 is plumbing, not part of the panel, and must not be copied.
+- Rear wall (`fairlie-cab-window-rear-native.png`): opening x .75..1.20,
+  y 2.51..3.28, motor at y 3.28-3.33, plain wall up to the roof (about 3.5+).
+  So a front-sized opening fits the rear wall. The cut must close 2.51-2.82
+  with panel and open 3.28-3.39, displacing the rear motor.
+- Not yet measured: the exterior cab skin in the LMS body (`s060_body`). Its
+  rear window openings must change to match, or the outside will not agree.
+
+## Wipers (`LocoS060/StuffThatCanBeDisabledWhenNotClose/Wipers`)
+
+- `WiperDriver_FL/FR` at (-/+.976, 3.429, -1.296): parallel-arm (pantograph)
+  type. Children `s060_wiper_arm_1_*`, `s060_wiper_arm_2_*` (x +/-.039) and
+  `s060_wiper_blade_*` (+/-.182, -.311, .007, with `Start`/`End` at y +/-.206).
+- `WiperDriver_RL/RR` at (-/+.976, 3.316, -3.503), rotated about z by about
+  22 degrees: a single-arm type (`s060_wiper_RL/RR`, `Start`/`End` y -.151/-.557).
+  Note the meshes are cross-named natively (RL uses mesh `s060_wiper_RR`).
+- Audio: `WiperAudioPneumaticFront` (0, 3.448, -1.236) and `...Rear`
+  (0, 3.539, -3.574).
+- Native types (reflection):
+  - `DV.Rain.WiperController`: `speeds[]`, `timeBetweenWipes[]`,
+    `WiperDriver[] wiperDrivers`. Copies animate only if added to this array.
+  - `DV.Rain.RotaryWiperDriver : WiperDriver`: `rotationaryTransforms[]`
+    (the arms), `stationaryTransform` (the blade, kept level), `maxAngle`,
+    `speedCurve`, `initialAngle[]`, `initialStationary`, and from the base
+    `master`, `wiper`, `speed`, `timeBetweenWipes`, `direction`, `currentPos`.
+    Its `master` field suggests slaved drivers.
+  - `DV.Rain.Wiper`: `List windows` (the glass it clears of rain), `start`,
+    `end`, `driver`.
+  - `DV.Rain.WiperAudio`: `wiperController`, `driver`, audio sources.
+  - `WipersControl` (sim control by port id) drives the controller.
+
+## Approach for steps 2-4 (not started)
+
+1. Hide `WiperDriver_RL/RR` (proven: `S060TenderConversion` hides them) and
+   the rear glass `s060_cab_window_RL/RR` and their broken copies.
+2. Fairlie-only copy of `s060_cab` with the rear openings cut, then the front
+   window frame and panel (y 2.40-3.45, x .70-1.25, excluding the injector
+   pipe) sliced and turned 180 degrees about the cab centre onto the rear wall,
+   with the same change to the exterior skin.
+3. Copies of the `FL`/`FR` glass turned onto the rear, each keeping its
+   `LocoWindowMesh`.
+4. Copies of `WiperDriver_FL/FR` turned onto the rear, with their
+   `RotaryWiperDriver`/`Wiper` references re-pointed to the copies and to the
+   new rear glass, and added to `WiperController.wiperDrivers`; or a report of
+   what blocks it.
+
+Front FR to rear left: turning 180 degrees about the cab centre maps the front
+right (x +) onto the rear left as seen from the cab, so FL becomes RR and FR
+becomes RL.
