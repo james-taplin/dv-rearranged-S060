@@ -49,3 +49,14 @@ what the evidence shows, and why the claim did not hold.
 
 Installed 18 December from `50e5f64f` (James: "install"): core, multiplayer and
 `fairlie_bodywork` replaced, hashes verified, game not launched.
+
+## Rear end inside out - 18 December 2026
+
+James: the Fairlie back end was see-through. An edge/winding check on the built
+meshes found the whole-triangle copies of mirrored LMS parts (negative scale)
+inside out: rear buffer-beam section, lower lamps, lubricator. `WholeTriangles`,
+`CoalHatchSlice` and `BoxSlice` now swap corners for a mirrored source, as
+`Section` already did. Rechecked: no inside-out triangles in any rear copy, and
+the model audit now checks this. 264 functional and the Car Changer checks pass;
+the model audit fails only its 16 stale water-hatch items. The hatches and rear
+windows are not in the offline fixture. Not installed, not seen in game.

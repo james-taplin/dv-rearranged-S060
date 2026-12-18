@@ -316,6 +316,14 @@ public static class FairlieNativeAudit
             }
             Call(service,"LateUpdate");
             checks+=FairlieCarChangerAudit.Run(mod,output);
+            // James: the rear end was see-through; whole-triangle copies of the
+            // mirrored LMS parts were inside out.
+            foreach(var f in clone.GetComponentsInChildren<MeshFilter>().Where(f=>f.name.StartsWith("Fairlie rear ",StringComparison.Ordinal)))
+            {
+                var m=f.sharedMesh;var v=m.vertices;var n=m.normals;var t=m.triangles;if(n.Length!=v.Length||t.Length==0)continue;int bad=0;
+                for(int i=0;i<t.Length;i+=3)if(Vector3.Dot(Vector3.Cross(v[t[i+1]]-v[t[i]],v[t[i+2]]-v[t[i]]).normalized,(n[t[i]]+n[t[i+1]]+n[t[i+2]]).normalized)<-.2f)bad++;
+                Expect(bad*20<t.Length/3,f.name+" is inside out: "+bad+" of "+t.Length/3+" triangles.");
+            }
             CoalPreview(clone.transform,mod);
             // The coal hatches are cut from the real interior s060_cab, which this
             // offline fixture does not load; the runtime logs their triangle counts.

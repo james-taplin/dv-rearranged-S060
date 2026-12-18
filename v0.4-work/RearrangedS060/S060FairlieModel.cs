@@ -177,6 +177,9 @@ namespace RearrangedS060
             var matrix=datum.worldToLocalMatrix*source.transform.localToWorldMatrix;var normalMatrix=matrix.inverse.transpose;
             var v=src.vertices;var n=src.normals;var uv=src.uv;var uv2=src.uv2;var colors=src.colors;var tangent=src.tangents;
             var p=v.Select(x=>matrix.MultiplyPoint3x4(x)).ToArray();
+            // A mirrored source (most LMS parts) turns faces inside out once its
+            // positions are baked into datum space: swap two corners, as Section does.
+            bool mirrored=matrix.determinant<0;
             var map=new Dictionary<int,int>();var order=new List<int>();var tris=new List<int[]>();
             for(int sub=0;sub<src.subMeshCount;sub++)
             {
@@ -184,7 +187,7 @@ namespace RearrangedS060
                 for(int i=0;i<t.Length;i+=3)
                 {
                     if(!keep(p[t[i]],p[t[i+1]],p[t[i+2]]))continue;
-                    for(int k=0;k<3;k++){if(!map.TryGetValue(t[i+k],out int id)){id=order.Count;map.Add(t[i+k],id);order.Add(t[i+k]);}output.Add(id);}
+                    for(int c=0;c<3;c++){int k=mirrored&&c>0?3-c:c;if(!map.TryGetValue(t[i+k],out int id)){id=order.Count;map.Add(t[i+k],id);order.Add(t[i+k]);}output.Add(id);}
                 }
                 tris.Add(output.ToArray());
             }
@@ -244,7 +247,7 @@ namespace RearrangedS060
                 var input=src.GetTriangles(sub);var output=new List<int>();
                 for(int i=0;i<input.Length;i+=3)
                 {
-                    var a=Vertex(input[i]);var b=Vertex(input[i+1]);var c=Vertex(input[i+2]);
+                    var a=Vertex(input[i]);var b=Vertex(input[i+(matrix.determinant<0?2:1)]);var c=Vertex(input[i+(matrix.determinant<0?1:2)]);
                     var low=Vector3.Min(a.Position,Vector3.Min(b.Position,c.Position));var high=Vector3.Max(a.Position,Vector3.Max(b.Position,c.Position));
                     if(low.z<zBack||high.z>zFront||high.x<x0||low.x>x1||high.y<y0||low.y>y1)continue;
                     if(a.Normal.z+b.Normal.z+c.Normal.z<-.9f)continue; // faces away from the cab
@@ -304,7 +307,7 @@ namespace RearrangedS060
                 var input=src.GetTriangles(sub);var output=new List<int>();
                 for(int i=0;i<input.Length;i+=3)
                 {
-                    var a=Vertex(input[i]);var b=Vertex(input[i+1]);var c=Vertex(input[i+2]);
+                    var a=Vertex(input[i]);var b=Vertex(input[i+(matrix.determinant<0?2:1)]);var c=Vertex(input[i+(matrix.determinant<0?1:2)]);
                     var low=Vector3.Min(a.Position,Vector3.Min(b.Position,c.Position));var high=Vector3.Max(a.Position,Vector3.Max(b.Position,c.Position));
                     if(low.z<zBack||high.z>zFront||high.x<x0||low.x>x1||high.y<y0||low.y>y1)continue;
                     if(!keep(a.Position,b.Position,c.Position))continue;
