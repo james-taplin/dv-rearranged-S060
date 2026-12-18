@@ -24,6 +24,13 @@ internal static class Program
 
     private static void Main()
     {
+        const string own = "RearrangedS060_ShortTender", legacy = "RearrangedS282_ShortenedTender";
+        Assert(S060TenderIdentity.Livery == own && S060TenderIdentity.Accepts(own), "New tender spawn and fuel");
+        Assert(S060TenderIdentity.Accepts(legacy), "Saved short tender fuel and detach");
+        Assert(!S060TenderIdentity.Accepts(null) && !S060TenderIdentity.Accepts("LocoS282B"), "Other tenders excluded");
+        Assert(S060TenderIdentity.PaintPair("LocoS060", own), "Match S060 tender");
+        Assert(!S060TenderIdentity.PaintPair("LocoS060", legacy), "Leave legacy paint alone");
+        Assert(!S060TenderIdentity.PaintPair("LocoS282A", own) && !S060TenderIdentity.PaintPair(own, "LocoS060"), "Exclude wrong engine and reversed pair");
         var eight = new S060Selection(S060Arrangement.EightCoupled, .8f);
         var four = new S060Selection(S060Arrangement.FourCoupled, .9f);
         foreach (float scale in new[] { .55f, .8f, 1f, 1.15f })

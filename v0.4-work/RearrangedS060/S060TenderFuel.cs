@@ -22,7 +22,7 @@ namespace RearrangedS060
     // Its water-storage indicator shows side tanks and tender together.
     internal sealed class S060TenderFuel : IDisposable
     {
-        private const string ShortTenderLivery = "RearrangedS282_ShortenedTender";
+
         private static readonly System.Reflection.FieldInfo CapacityField =
             AccessTools.Field(typeof(ResourceContainer), nameof(ResourceContainer.capacity));
 
@@ -71,6 +71,7 @@ namespace RearrangedS060
             link = car.gameObject.AddComponent<S060TenderWaterLink>();
             link.Fuel = this;
             Connect(rear.coupledTo);
+            S060TenderPaint.Match(car);
         }
 
         internal void Commit() => applied = true;
@@ -89,7 +90,7 @@ namespace RearrangedS060
         private void Connect(Coupler other)
         {
             ResourceContainer Store(string id) =>
-                other != null && other.isFrontCoupler && other.train?.carLivery?.id == ShortTenderLivery
+                other != null && other.isFrontCoupler && S060TenderIdentity.Accepts(other.train?.carLivery?.id)
                     ? other.train.SimController?.simFlow?.OrderedSimComps.OfType<ResourceContainer>()
                         .SingleOrDefault(c => c.id == id)
                     : null;

@@ -22,12 +22,13 @@ foreach($name in @('Info.json','LICENSE','CREDITS.md')){Copy-Item (Join-Path $re
 foreach($name in @('README.md','INSTALL.txt','CHANGELOG.txt','MULTIPLAYER_TESTING.txt')){Copy-Item (Join-Path $repo ('docs/indev-0.4.5/'+$name)) $stage -Force}
 foreach($binary in $build.binaries){if((Get-FileHash (Join-Path $stage (Split-Path -Leaf $binary.Path))).Hash -ne $binary.Hash){throw 'Candidate binary mismatch'}}
 foreach($asset in $validation.assets){if((Get-FileHash (Join-Path $stage $asset.relative)).Hash -ne $asset.hash){throw 'Candidate asset mismatch'}}
+$tender = & (Join-Path $repo 'Stage.Tender.ps1') -ModRoot $stage
 $files=@(Get-ChildItem $stage -Recurse -File)
-if($files.Count -ne 17 -or @($files|Where-Object {$_.Extension -eq '.dll' -and $_.Name -notin @('RearrangedS060.dll','RearrangedS060.Multiplayer.dll')}).Count){throw 'Unexpected package contents'}
+if($files.Count -ne 18 -or @($files|Where-Object {$_.Extension -eq '.dll' -and $_.Name -notin @('RearrangedS060.dll','RearrangedS060.Multiplayer.dll')}).Count){throw 'Unexpected package contents'}
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive=Join-Path $out 'RearrangedS060-0.4.5-indev-UMM.zip'
 $zip=[IO.Compression.ZipFile]::Open($archive,[IO.Compression.ZipArchiveMode]::Create)
 try{foreach($file in $files|Sort-Object FullName){$entry='RearrangedS060/'+$file.FullName.Substring($stage.Length+1).Replace('\','/');[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$file.FullName,$entry,[IO.Compression.CompressionLevel]::Optimal)}}finally{$zip.Dispose()}
-[ordered]@{utc=[DateTime]::UtcNow.ToString('o');version=$info.Version;runtimeSha256=$core;bridgeSha256=$validation.bridgeSha256;sourceCommit='2c1c383';validation=Get-FileHash $validationPath|Select-Object Path,Hash;payload=$validation.assets;files=@($files|Get-FileHash|Select-Object Path,Hash);zip=Get-FileHash $archive|Select-Object Path,Hash;installed=$false;gameLaunched=$false}|ConvertTo-Json -Depth 7|Set-Content (Join-Path $out 'nexus-package-receipt.json') -Encoding utf8
+[ordered]@{utc=[DateTime]::UtcNow.ToString('o');version=$info.Version;runtimeSha256=$core;bridgeSha256=$validation.bridgeSha256;sourceCommit='2c1c383';validation=Get-FileHash $validationPath|Select-Object Path,Hash;payload=@($validation.assets)+@($tender);files=@($files|Get-FileHash|Select-Object Path,Hash);zip=Get-FileHash $archive|Select-Object Path,Hash;installed=$false;gameLaunched=$false}|ConvertTo-Json -Depth 7|Set-Content (Join-Path $out 'nexus-package-receipt.json') -Encoding utf8
 Write-Output "Packaged: $archive"
