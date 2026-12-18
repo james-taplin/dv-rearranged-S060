@@ -102,3 +102,9 @@ windows are not in the offline fixture. Not installed, not seen in game.
   Moved from x 1.20 to .91 and raised 12 cm (rail y 1.34..1.375); spring
   seats and cross ties follow. Audits and 264 functional checks pass apart
   from the stale water-hatch items. Not installed, not seen in game.
+
+## Installed - 18 December 2026
+
+The five 18 December fixes above (`72922b03`..`219fda59`) and the S060 Tender
+were built from `219fda59`, packaged as 0.4.0 and installed for James to test.
+Receipt: `build/install-20261218c`. Not seen in game yet.
