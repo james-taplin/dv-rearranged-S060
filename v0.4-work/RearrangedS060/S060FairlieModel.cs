@@ -674,21 +674,25 @@ namespace RearrangedS060
             var root=Group(frame,"[Fairlie three-axle frame]").transform;
             var gear=new S060FairlieNativeGear(this,nativeBody);
             var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
+            // James, 18 Dec: the spring rails stood too far out from the wheels
+            // and too low (were x 1.20, y 1.22). Just outside the wheel faces,
+            // above the coupling rods, under the tank floor.
+            const float railX=.91f;
             foreach(int side in new[]{-1,1})
             {
                 b.Box(new Vector3(side*.47f-.085f,1.14f,-2.12f),new Vector3(side*.47f+.085f,1.34f,3.40f));
                 // Outer carrier connects spring seats and brake-hanger heads
                 // to the inner frame through ties between the wheel crowns.
-                b.Box(new Vector3(side*1.20f-.05f,1.22f,-2.08f),new Vector3(side*1.20f+.05f,1.255f,2.20f));
+                b.Box(new Vector3(side*railX-.045f,1.34f,-2.08f),new Vector3(side*railX+.045f,1.375f,2.20f));
                 foreach(float z in S060FairliePlan.Axles)
                 {
-                    b.Box(new Vector3(side*.60f-.055f,.65f,z-.20f),new Vector3(side*.60f+.055f,1.22f,z+.20f));
-                    for(int leaf=0;leaf<5;leaf++)b.Box(new Vector3(side*1.20f-.05f,1.25f+leaf*.014f,z-.45f+leaf*.045f),new Vector3(side*1.20f+.05f,1.262f+leaf*.014f,z+.45f-leaf*.045f));
-                    foreach(int end in new[]{-1,1})b.Box(new Vector3(side*1.20f-.065f,1.24f,z+end*.43f-.025f),new Vector3(side*1.20f+.065f,1.34f,z+end*.43f+.025f));
+                    b.Box(new Vector3(side*.60f-.055f,.65f,z-.20f),new Vector3(side*.60f+.055f,1.36f,z+.20f));
+                    for(int leaf=0;leaf<5;leaf++)b.Box(new Vector3(side*railX-.045f,1.37f+leaf*.014f,z-.45f+leaf*.045f),new Vector3(side*railX+.045f,1.382f+leaf*.014f,z+.45f-leaf*.045f));
+                    foreach(int end in new[]{-1,1})b.Box(new Vector3(side*railX-.06f,1.36f,z+end*.43f-.025f),new Vector3(side*railX+.06f,1.46f,z+end*.43f+.025f));
                 }
             }
             foreach(float z in new[]{S060FairliePlan.InnerAxle*.5f,S060FairliePlan.OuterAxle*.5f})
-                b.Box(new Vector3(-1.25f,1.22f,z-.045f),new Vector3(1.25f,1.255f,z+.045f));
+                b.Box(new Vector3(-railX-.04f,1.34f,z-.045f),new Vector3(railX+.04f,1.375f,z+.045f));
             foreach(float z in new[]{-2.0f,.70f,2.70f})b.Box(new Vector3(-.58f,1.16f,z-.055f),new Vector3(.58f,1.29f,z+.055f));
             Draw(root,Finish(b,"Fairlie complete power-bogie frame"),bodyMaterials);
             gear.Fixed(root);

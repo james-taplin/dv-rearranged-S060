@@ -95,3 +95,10 @@ windows are not in the offline fixture. Not installed, not seen in game.
   (`S060FairlieGlassOrder`). Side effect: steam behind a pane draws over it.
 - Build, 264 functional and 48 Car Changer checks pass; not exercised offline.
   Not installed, not seen in game.
+
+## Bogie spring rails - 18 December 2026
+
+- James: the power-bogie suspension rails stood too far out and too low.
+  Moved from x 1.20 to .91 and raised 12 cm (rail y 1.34..1.375); spring
+  seats and cross ties follow. Audits and 264 functional checks pass apart
+  from the stale water-hatch items. Not installed, not seen in game.
