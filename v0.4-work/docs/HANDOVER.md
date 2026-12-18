@@ -1,3 +1,20 @@
+## S060 Tender merged and packaged as 0.4.0 - 18 December 2026
+
+James asked for a 0.4.0 package with no CCL vehicle of this mod in the spawn
+radio except the tender, shown as "S060 Tender", and an install to test.
+
+- `codex/s060-tender-fork` merged into `0.4.0-release`.
+- `S060DonorVisibility` already hid both donors and needed no change. The
+  tender is not hidden; its pack, type and livery names are all "S060 Tender".
+  `Test.DonorVisibility.ps1` now loads the packaged tender and fails if a fourth
+  CCL bundle is ever packaged without being covered (35 checks).
+- The separate S282 tender packs belong to the S282 mod and are not hidden.
+- Package: `build/stage-full-20261218b/RearrangedS060-0.4.0-UMM.zip`, 19 files,
+  script and receipt in `build/install-20261218b`.
+- Passed: functional 264, transactions 47, multiplayer 219 + 67 + 32, Car
+  Changer 48. The Fairlie model audit fails only its stale water-hatch check.
+- Not checked: anything in the running game.
+
 ## S060 Tender fork checkpoint, 18 December 2026
 
 Branch `codex/s060-tender-fork` from `1b7b054f`. Authoring checkpoint

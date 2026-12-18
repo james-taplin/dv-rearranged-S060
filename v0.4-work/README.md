@@ -15,7 +15,7 @@ James owns in-game acceptance.
 | 0-8-0 | 1.14 m drivers; bunker 1.5x stock length |
 | 0-10-0 Tank | 1.00 m drivers; bunker 1.9x stock length |
 | 0-6-2 | Trailing pony axle; bunker 1.4x, 1,680 kg coal |
-| 0-6-0 Tender | Stock drive with the S282 Shortened Tender; [details](docs/S060-TENDER.md) |
+| 0-6-0 Tender | Stock drive with the included S060 Tender; [details](docs/S060-TENDER.md) |
 | 0-4+4-0T Meyer Compound | 8,800 L water, 3,500 kg coal |
 | 0-4-4-0T Franklin Dockside | Two simple-expansion units |
 | Two-truck Shay | Geared |
@@ -26,10 +26,10 @@ James owns in-game acceptance.
 ## Requirements
 
 Derail Valley B99, Unity Mod Manager, Loco Mesh Splitter, Custom Car Loader and
-DV Car Changer. The 0-6-0 Tender also needs the CCL car
-`RearrangedS282_ShortenedTender`, version 1.0.5 or later; without it the
-conversion applies and no tender is spawned. Packs before 1.0.2 fail to set up
-when spawned, so no tender is attached and the log names the pack to update. DV Multiplayer and ZCouplers are optional.
+DV Car Changer. The S060 Tender ships inside this mod at `assets/Tender` and can
+also be spawned from the comms radio. It is the only CCL car in this mod that
+the radio lists; the Meyer and Dockside donors stay hidden. DV Multiplayer and
+ZCouplers are optional.
 
 ## Earlier history
 
