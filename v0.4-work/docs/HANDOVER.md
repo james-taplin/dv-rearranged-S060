@@ -1,3 +1,67 @@
+## S060 Tender fork checkpoint, 18 December 2026
+
+Branch `codex/s060-tender-fork` from `1b7b054f`. Authoring checkpoint
+`db8a41c7`, final implementation `a898b370577f15e47f36e3d05d8d80fc03e4142e`.
+This documentation checkpoint follows it. No merge, release ZIP, installation,
+game launch or push. James owns gameplay acceptance.
+
+- Root is `B:\GitHub repo\rearranged-s060\development-0.4-tender\v0.4-work`.
+  The verified private export is `build/Tender/ccl_bundle`, SHA-256
+  `8235F0D93D3646883E23EB56C081303C8EC889744FD2C6F034C34B4D9B919901`.
+  Use this worktree's export when assembling the reviewed release. The bundle
+  is ignored by Git. Stage.Tender.ps1 copies only that file to
+  `RearrangedS060/assets/Tender/ccl_bundle`. Package.Nexus and Package.Indev045
+  call it. Their existing version and evidence gates remain in place.
+- Twelve comparisons in `build/Tender/{Green,DVRT,Primer}-{left,right,rear,top}.png`,
+  overview `build/sheet.png`. Reviewed against the native s060_body mesh in
+  shared Unity lighting, with extracted diffuse and metallic maps. The reference
+  omits separately mounted running gear. These are editor previews, without
+  live normal/detail shading or gameplay. Repeated weathering is visible on
+  the green sheets. Look for LOD changes and seams on custom skins.
+- B99 s060_body mesh 3441 yielded these UV windows. Side tank +X and rear
+  sheet use U .703–.743 V .005–.295, −X uses U .846–.886 V .151–.441.
+  The top, rear deck and hatch use the tank top at Y 2.8, U .379–.452
+  V .005–.041. Bunker interior, steps, rails, ladder, stems, buffer pads and
+  other fittings use dark frame steel U .818–.826 V .606–.648. The native
+  beam at Z −4 is red, so the separate rear beam faces use U .659–.686
+  V .345–.537. LOD2/3 merge the beam into the sheet and LOD3 also merges
+  the frame. Those faces use sheet paint to preserve the exact triangles.
+  Side density in px/m is 143, 143, 103, 74 versus native 166.8–166.9.
+  Larger distant triangles constrain density within the padded regions.
+  Water retains LocoS282B_TenderWater and running gear retains bogie2.
+- No confirmed cause for the reported old S060 paint copying. S282's matcher
+  requires its own locomotive. Installed Skin Manager 4.4.1 has a radio path
+  and a tender chooser gated on IsMUSteamLocomotive, which DV.ThingTypes
+  restricts to LocoSteamHeavy. Skin Manager also supplies empty exterior
+  sets on spawn and intercepts UpdateTheme. S060TenderPaint fills body
+  slots from the S060 original where available, matches on coupling, fuel
+  restoration and either exterior setter, and shares the S060 skin textures
+  through an optional reflected skin entry. Only the new front-to-rear pair
+  qualifies. A recursion guard and one warning contain paint failures.
+- Verified clean Unity 2019.4.40f1 linear build, Car Creator 3.1.9
+  (`build/checked.log`). The wizard hardcodes the same internal name and CAB
+  for all packs. Unity's named export of the validated pack gives
+  `rearrangeds060_shorttender` its own CAB. Both packs loaded concurrently in
+  the editor. The installed CCL importer scans each mod recursively for
+  ccl_bundle. Compared all 29 exported mesh surfaces with installed 1.0.7
+  (73302ef51baf…). Checked ten body replacements, triangle containment,
+  nonzero UV areas, finite tangents and native island coverage at texel
+  spacing. Checked ID/version, 22 t, 0.45 m radius, two axles 3.90 m apart,
+  coupler rigs, rear lamp and port, 30000 L water, 5000 kg coal, physical
+  and desktop shovel targets. Reproduction in ../TenderVariants/S060/README.md.
+- Build.Runtime and Build.Multiplayer passed. Functional with ArticulatedTest
+  passed 264 including six new policy checks. Transactions passed 47.
+  Both package scripts parsed. Separate host and client staging checks produced
+  the same hash. Multiplayer fingerprints include the bundle. Remote apply
+  skips spawning, HUD reads both stores and only authority balances water.
+  These are source and offline checks. No live CCL import or network run.
+- James to check fresh host conversion and one replicated client tender,
+  coupling, save/reload, Green/DVRT/Primer/Museum and Skin Manager repaint
+  from either vehicle, shovel pickup, hatch, lamp, brakes, F4 and water
+  balance. Retain the old pack for saves that reference it. Check that a
+  legacy tender still feeds the HUD and uncouples without deletion or repaint,
+  and that S282 consists remain unaffected.
+
 ## Fairlie rear tank skin visible from inside the cab - 9 December 2026
 
 James: through the lower part of the rear-left cab window the tank's green outer
