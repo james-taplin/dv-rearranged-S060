@@ -331,6 +331,8 @@ public static class FairlieNativeAudit
             Render(clone,Path.Combine(output,"Fairlie-rear.png"),new Vector3(-13,6,-19));
             RenderDetail(Path.Combine(output,"Review-front.png"),new Vector3(0,2.40f,3.80f),new Vector3(5,2,8),1.65f);
             RenderDetail(Path.Combine(output,"Review-rear.png"),new Vector3(0,2.40f,-8.60f),new Vector3(-5,2,-8),1.65f);
+            RenderDetail(Path.Combine(output,"Review-undercab-side.png"),new Vector3(0,1.2f,-2.4f),new Vector3(-8,-.6f,0),1.3f);
+            RenderDetail(Path.Combine(output,"Review-undercab-below.png"),new Vector3(0,1.4f,-2.4f),new Vector3(-3,-4,1.5f),1.5f);
             RenderDetail(Path.Combine(output,"Review-cab-rear-wall.png"),new Vector3(0,3.0f,-3.5f),new Vector3(2.5f,1.8f,-4f),.95f);
             RenderDetail(Path.Combine(output,"Review-cab-rear-wall-straight.png"),new Vector3(0,3.0f,-3.5f),new Vector3(0,.6f,-6f),.85f);
             RenderDetail(Path.Combine(output,"Review-cab-rear-wall-inside.png"),new Vector3(0,3.0f,-3.45f),new Vector3(0,-.1f,1.6f),.95f);

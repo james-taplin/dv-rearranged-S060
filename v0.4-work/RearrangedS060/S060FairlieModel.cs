@@ -513,8 +513,13 @@ namespace RearrangedS060
                 // The native cab-side ladders (rails and rungs, x +-1.15..1.45,
                 // y .40..1.40, z -3.43..-2.77) are not underframe; keep them.
                 bool Ladder(Vector3 p) => f.name=="s060_body"&&Mathf.Abs(p.x)>1.15f&&Mathf.Abs(p.x)<1.45f&&p.y>.40f&&p.y<1.40f&&p.z>-3.43f&&p.z<-2.77f;
+                // James, 18 Dec: keep the native under-cab structure (floor plate
+                // at y 1.62, main frames with their openings out to |x| .67,
+                // inside the wheel backs): without it the cab had no floor from
+                // below and the brake release at x .23 hung in mid-air.
+                bool UnderCab(Vector3 p) => f.name=="s060_body"&&p.z>S060FairliePlan.CabRear-.12f&&p.z<S060FairliePlan.CabFront+.12f&&(p.y>=1.50f||Mathf.Abs(p.x)<=.67f);
                 for(int sub=0;sub<original.subMeshCount;sub++)
-                {var t=original.GetTriangles(sub);var output=new List<int>();for(int i=0;i<t.Length;i+=3) if(Enumerable.Range(0,3).All(k=>Ladder(local.MultiplyPoint3x4(vertices[t[i+k]])))||!Enumerable.Range(0,3).All(k=>Retired(local.MultiplyPoint3x4(vertices[t[i+k]])))){output.Add(t[i]);output.Add(t[i+1]);output.Add(t[i+2]);}copy.SetTriangles(output,sub);}
+                {var t=original.GetTriangles(sub);var output=new List<int>();for(int i=0;i<t.Length;i+=3) if(Enumerable.Range(0,3).All(k=>UnderCab(local.MultiplyPoint3x4(vertices[t[i+k]])))||Enumerable.Range(0,3).All(k=>Ladder(local.MultiplyPoint3x4(vertices[t[i+k]])))||!Enumerable.Range(0,3).All(k=>Retired(local.MultiplyPoint3x4(vertices[t[i+k]])))){output.Add(t[i]);output.Add(t[i+1]);output.Add(t[i+2]);}copy.SetTriangles(output,sub);}
                 replaced.Add((f,original)); Meshes.Add(copy); f.sharedMesh=copy;
                 if(f.name=="s060_body"||f.name=="s060_tank_l")
                 {
@@ -575,6 +580,12 @@ namespace RearrangedS060
             b.Box(new Vector3(-half,flange,end),new Vector3(half,top,front));
             b.Box(new Vector3(-web,under,end),new Vector3(web,flange,front));
             NativePart(BodyRoot.transform,Finish(b,"Fairlie rear chassis"),source);
+            // James, 18 Dec: no floor when looking up under the cab. The native
+            // floor is the interior cab (top y 1.60-1.62), with no underside; this
+            // closes it, above the driver flanges (about y 1.45).
+            var floor=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
+            floor.Box(new Vector3(-1.25f,1.53f,S060FairliePlan.CabRear),new Vector3(1.25f,1.59f,S060FairliePlan.CabFront));
+            NativePart(BodyRoot.transform,Finish(floor,"Fairlie cab floor underside"),source);
         }
         // Authoring entry point: only original procedural geometry is exported.
         internal void BuildFixedBody(Transform root, Material[] dark)

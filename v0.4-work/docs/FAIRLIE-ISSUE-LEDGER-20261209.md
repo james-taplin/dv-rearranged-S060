@@ -72,3 +72,15 @@ windows are not in the offline fixture. Not installed, not seen in game.
 - Build, 264 functional and Car Changer checks pass; the model audit fails only
   its 16 stale water-hatch items. Neither change is exercised offline. Not
   installed, not seen in game.
+
+## Under-cab structure and floor - 18 December 2026
+
+- James: no floor under the cab, brake release floating, restore native
+  under-cab structure. The native frames (to |x| .67) and floor plating at
+  y >= 1.50 between the cab walls are kept, and a plate at y 1.53..1.59 closes
+  the underside of the cab floor. The release (BrakeCylinderRelease, x .227,
+  y .99) is not moved; it should meet the restored structure.
+- Model audit fails only its 16 stale water-hatch items; 264 functional and Car
+  Changer checks pass. Offline renders show the frames; the release handle is
+  not in the fixture. The frames may clip a driver briefly on tight curves.
+  Not installed, not seen in game.
