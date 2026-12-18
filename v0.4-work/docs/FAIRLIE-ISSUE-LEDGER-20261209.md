@@ -84,3 +84,14 @@ windows are not in the offline fixture. Not installed, not seen in game.
   Changer checks pass. Offline renders show the frames; the release handle is
   not in the fixture. The frames may clip a driver briefly on tight curves.
   Not installed, not seen in game.
+
+## Cab glass over steam - 18 December 2026
+
+- James: Fairlie windows render through particle effects. Likely cause (from
+  shader data, not observed): DV/NewWindowDropletsShader samples one named grab
+  taken early in the frame, so a pane drawn after steam paints the steam out.
+- Fix: seen from outside, the Fairlie cab panes use a copy of the material at
+  queue 2999 (before effects); inside the cab the stock material returns
+  (`S060FairlieGlassOrder`). Side effect: steam behind a pane draws over it.
+- Build, 264 functional and 48 Car Changer checks pass; not exercised offline.
+  Not installed, not seen in game.

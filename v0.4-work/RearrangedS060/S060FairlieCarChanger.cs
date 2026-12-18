@@ -269,6 +269,8 @@ namespace RearrangedS060
                 try{BindRearWiper(side,copy,prefab,holder.transform,wipers,rain,Turned);}
                 catch(Exception ex){if(Main.Logger!=null)Main.Logger.LogException("Fairlie rear wiper from "+side+" not built",ex);else Debug.LogWarning("Fairlie rear wiper from "+side+" not built: "+ex);}
             }
+            var order=new GameObject("[Fairlie glass draw order]");order.transform.SetParent(car.transform,false);markerRoots.Add(order);
+            order.AddComponent<S060FairlieGlassOrder>().Bind(glass,car.GetComponentInChildren<DV.VFX.WindowDropletsGrabPass>(true));
         }
         private void BindRearWiper(string side,GameObject rearGlass,GameObject prefab,Transform holder,Transform wipers,Transform rain,Action<Transform,Transform,Transform> turned)
         {
@@ -315,6 +317,39 @@ namespace RearrangedS060
             if(model!=null)model.PaintRefresh=null;disposed=true;enabled=false;
         }
         private void OnDestroy(){if(!disposed)Dispose();}
+    }
+
+    // James, 18 Dec: the Fairlie's windows showed through steam. The rain glass
+    // shader grabs the scene once, early, and a pane drawn after some steam paints
+    // that stale picture over it. Seen from outside, draw the panes just before
+    // the transparent effects instead. Inside the cab the game uses its second
+    // grab, so the stock material is put back.
+    internal sealed class S060FairlieGlassOrder : MonoBehaviour
+    {
+        private MeshRenderer[] panes=new MeshRenderer[0];
+        private DV.VFX.WindowDropletsGrabPass grab;
+        private readonly Dictionary<Material,Material> early=new Dictionary<Material,Material>();
+        private readonly Dictionary<Material,Material> stock=new Dictionary<Material,Material>();
+        internal void Bind(Transform glass,DV.VFX.WindowDropletsGrabPass pass)
+        {panes=glass.GetComponentsInChildren<MeshRenderer>(true);grab=pass;}
+        private void LateUpdate()
+        {
+            bool inside=grab!=null&&grab.grabPassHackRenderer!=null&&grab.grabPassHackRenderer.activeSelf;
+            foreach(var pane in panes)
+            {
+                if(pane==null)continue;var now=pane.sharedMaterial;if(now==null)continue;
+                if(stock.TryGetValue(now,out var original)){if(inside)pane.sharedMaterial=original;continue;}
+                if(inside||now.shader==null||now.shader.name.IndexOf("NewWindowDroplets",StringComparison.Ordinal)<0)continue;
+                if(!early.TryGetValue(now,out var copy))
+                {copy=new Material(now){name=now.name+" (Fairlie, before effects)",renderQueue=2999};early.Add(now,copy);stock.Add(copy,now);}
+                pane.sharedMaterial=copy;
+            }
+        }
+        private void OnDestroy()
+        {
+            foreach(var pane in panes)if(pane!=null&&pane.sharedMaterial!=null&&stock.TryGetValue(pane.sharedMaterial,out var original))pane.sharedMaterial=original;
+            foreach(var copy in early.Values)S060FairlieCarChanger.DestroyOwned(copy);
+        }
     }
 }
 #endif
