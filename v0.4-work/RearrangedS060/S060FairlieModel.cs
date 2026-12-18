@@ -577,8 +577,10 @@ namespace RearrangedS060
         internal void BuildFixedBody(Transform root, Material[] dark)
         {
             // Rigid plate and end beam; the boiler/tanks above it never yaw.
-            Box(root,"Rear running plate",new Vector3(-1.30f,1.62f,-8.72f),new Vector3(1.30f,1.66f,-3.47f),dark);
-            Box(root,"Front closed running plate",new Vector3(-1.30f,1.62f,-1.313f),new Vector3(1.30f,1.66f,3.90f),dark);
+            // Faces 5 mm inside y 1.62..1.66: the native tank floors have their
+            // faces exactly there, and the plates z-fought under every tank.
+            Box(root,"Rear running plate",new Vector3(-1.30f,1.625f,-8.72f),new Vector3(1.30f,1.655f,-3.47f),dark);
+            Box(root,"Front closed running plate",new Vector3(-1.30f,1.625f,-1.313f),new Vector3(1.30f,1.655f,3.90f),dark);
             // Both end beams/pilots now use the native S060 front-end meshes.
             // One external bunker on each boiler's fireman's side: front left
             // and rear right. Both driver-side tanks retain their native tops.
