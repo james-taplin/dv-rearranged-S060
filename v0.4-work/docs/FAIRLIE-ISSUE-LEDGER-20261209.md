@@ -60,3 +60,15 @@ inside out: rear buffer-beam section, lower lamps, lubricator. `WholeTriangles`,
 the model audit now checks this. 264 functional and the Car Changer checks pass;
 the model audit fails only its 16 stale water-hatch items. The hatches and rear
 windows are not in the offline fixture. Not installed, not seen in game.
+
+## Coal layers and Fairlie stores - 18 December 2026
+
+- James: coal still short in both bunkers. Low levels are a narrow top layer
+  plus the wide base; both were fitted by their combined size. Each layer mesh
+  is now fitted by its own.
+- James: readout 4.5 water / 1.2 coal (stock). The Fairlie now has twice the
+  native capacities (`S060MeyerCapacity.ScaleStores`), restored on release.
+  Saves keep the filled fraction, as for the Meyer.
+- Build, 264 functional and Car Changer checks pass; the model audit fails only
+  its 16 stale water-hatch items. Neither change is exercised offline. Not
+  installed, not seen in game.

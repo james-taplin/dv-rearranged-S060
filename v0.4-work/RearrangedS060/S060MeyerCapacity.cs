@@ -35,6 +35,15 @@ namespace RearrangedS060
             return ApplyFor(flow, restoring, servicingRoot, ("coal", coal.capacity * factor));
         }
 
+        // Fairlie: twice the fitted loco's own water and coal (two tank sets,
+        // two bunkers).
+        internal static S060MeyerCapacity ScaleStores(SimulationFlow flow, bool restoring, GameObject servicingRoot, float factor)
+        {
+            float Scaled(string id) => (flow?.OrderedSimComps.OfType<ResourceContainer>().SingleOrDefault(c => c.id == id)
+                ?? throw new InvalidOperationException("Native S060 " + id + " container is missing.")).capacity * factor;
+            return ApplyFor(flow, restoring, servicingRoot, ("water", Scaled("water")), ("coal", Scaled("coal")));
+        }
+
         internal static S060MeyerCapacity ApplyFor(SimulationFlow flow, bool restoring, GameObject servicingRoot, float water, float coal) =>
             ApplyFor(flow, restoring, servicingRoot, ("water", water), ("coal", coal));
 

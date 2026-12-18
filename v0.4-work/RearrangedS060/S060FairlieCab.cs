@@ -73,20 +73,16 @@ namespace RearrangedS060
                 new Vector3(length/layer.size.x,(rim-floor)/bounds.size.y,(inner-outerX)/layer.size.z))*Matrix4x4.Translate(-new Vector3(layer.center.x,bounds.center.y,layer.center.z));
             return rear?Matrix4x4.TRS(new Vector3(0,0,2*S060FairliePlan.CabCentre),S060FairliePlan.Facing(true),Vector3.one)*front:front;
         }
-        // Car-space bounds of one native coal stage's meshes.
-        private static Bounds StageBounds(Transform stage,Transform car)
+        // Car-space bounds of one native coal layer mesh.
+        private static Bounds MeshBounds(MeshFilter f,Transform car)
         {
-            bool any=false;var result=new Bounds();
-            foreach(var f in stage.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null))
+            var b=f.sharedMesh.bounds;var result=new Bounds();
+            for(int i=0;i<8;i++)
             {
-                var b=f.sharedMesh.bounds;
-                for(int i=0;i<8;i++)
-                {
-                    var p=car.InverseTransformPoint(f.transform.TransformPoint(b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));
-                    if(!any){result=new Bounds(p,Vector3.zero);any=true;}else result.Encapsulate(p);
-                }
+                var p=car.InverseTransformPoint(f.transform.TransformPoint(b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));
+                if(i==0)result=new Bounds(p,Vector3.zero);else result.Encapsulate(p);
             }
-            if(!any||result.size.x<.1f||result.size.z<.1f)throw new InvalidOperationException("Native coal stage has no usable geometry.");
+            if(result.size.x<.1f||result.size.z<.1f)throw new InvalidOperationException("Native coal stage has no usable geometry.");
             return result;
         }
         private readonly S060EventGuard events=new S060EventGuard("Fairlie cab coal and fittings");
@@ -112,7 +108,6 @@ namespace RearrangedS060
                 {
                     foreach(var stage in coalIndicator.indicatorModels)
                     {
-                        var layer=StageBounds(stage.transform,car.transform);
                         // Only the native stage's render/collider hierarchy is
                         // copied. One original reader controls both bunkers.
                         if(stage.GetComponentsInChildren<MonoBehaviour>(true).Any(c=>!(c is InteriorNonStandardLayer)))
@@ -121,7 +116,19 @@ namespace RearrangedS060
                         foreach(bool rear in new[]{false,true})
                         {
                             var copy=UnityEngine.Object.Instantiate(stage,pair.transform);copy.SetActive(true);
-                            S060FairlieCarChanger.SetMatrix(copy.transform,pile.worldToLocalMatrix*car.transform.localToWorldMatrix*CoalPlacement(bounds,layer,rear)*car.transform.worldToLocalMatrix*stage.transform.localToWorldMatrix);
+                            S060FairlieCarChanger.SetMatrix(copy.transform,pile.worldToLocalMatrix*stage.transform.localToWorldMatrix);
+                            // Each layer mesh is fitted by its own size: a low
+                            // level is a narrow top layer over the wide base, and
+                            // one shared fit left the top short in the bunker.
+                            var from=stage.GetComponentsInChildren<MeshFilter>(true);var to=copy.GetComponentsInChildren<MeshFilter>(true);
+                            for(int i=0;i<from.Length;i++)
+                            {
+                                if(from[i].sharedMesh==null)continue;
+                                var place=CoalPlacement(bounds,MeshBounds(from[i],car.transform),rear);
+                                var inPair=pile.worldToLocalMatrix*car.transform.localToWorldMatrix*place*car.transform.worldToLocalMatrix*from[i].transform.localToWorldMatrix;
+                                var parent=pair.transform.worldToLocalMatrix*to[i].transform.parent.localToWorldMatrix;
+                                S060FairlieCarChanger.SetMatrix(to[i].transform,parent.inverse*inPair);
+                            }
                         }
                     }
                     coalModels=S060FairlieCarChanger.Native("IndicatorModelChangerHelper",coalIndicator,pairs.ToArray(),coalIndicator.switchPercentage);
