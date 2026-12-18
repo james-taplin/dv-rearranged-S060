@@ -72,7 +72,8 @@ $meyerTarget=Join-Path $stage 'assets\MeyerBodywork'
 New-Item -ItemType Directory -Path $meyerTarget -Force | Out-Null
 Copy-Item -LiteralPath $meyerBody -Destination $meyerTarget -Force
 $payload += [ordered]@{relative='assets\MeyerBodywork\meyer_bodywork';hash=$meyerCC.bundleSha256;kind='Corrected UV2 original-only Meyer Car Changer bodywork'}
-$expected = @('RearrangedS060.dll','Info.json','LICENSE','CREDITS.md','README.md','INSTALL.txt','assets\Meyer\ccl_bundle','assets\Meyer\README.md','assets\Dockside\ccl_bundle','assets\Dockside\README.md','assets\Shay\shay_running_gear','assets\Fairlie\fairlie_bodywork','assets\MeyerBodywork\meyer_bodywork')
+$payload += & (Join-Path $repo 'Stage.Tender.ps1') -ModRoot $stage
+$expected = @('assets\Tender\ccl_bundle','RearrangedS060.dll','Info.json','LICENSE','CREDITS.md','README.md','INSTALL.txt','assets\Meyer\ccl_bundle','assets\Meyer\README.md','assets\Dockside\ccl_bundle','assets\Dockside\README.md','assets\Shay\shay_running_gear','assets\Fairlie\fairlie_bodywork','assets\MeyerBodywork\meyer_bodywork')
 $actual = @(Get-ChildItem -LiteralPath $stage -Recurse -File | ForEach-Object { $_.FullName.Substring($stage.Length + 1) })
 if (@(Compare-Object $expected $actual).Count -or @(Get-ChildItem $package -Force).Count -ne 1) { throw 'Unexpected files in the combined package.' }
 $archive = Join-Path $out "RearrangedS060-$Version-UMM.zip"

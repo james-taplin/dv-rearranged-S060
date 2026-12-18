@@ -11,7 +11,7 @@ namespace RearrangedS060
 {
     internal sealed class S060TenderConversion : S060Conversion
     {
-        internal const string ShortTenderLivery = "RearrangedS282_ShortenedTender";
+
         private S060TenderBody body;
         private S060TenderFuel fuel;
         private SteamTenderAutoCoupleMechanism autoCouple;
@@ -59,9 +59,9 @@ namespace RearrangedS060
         internal static void AttachTender(TrainCar car)
         {
             if (S060MultiplayerSync.ApplyingRemote || car.rearCoupler == null || car.rearCoupler.IsCoupled()) return;
-            if (Globals.G?.Types == null || !Globals.G.Types.TryGetLivery(ShortTenderLivery, out var livery) || livery?.prefab == null)
+            if (Globals.G?.Types == null || !Globals.G.Types.TryGetLivery(S060TenderIdentity.Livery, out var livery) || livery?.prefab == null)
             {
-                Main.Logger.Log("S060 tender: " + ShortTenderLivery + " is not installed, so no tender was spawned.");
+                Main.Logger.Log("S060 tender: " + S060TenderIdentity.Livery + " is unavailable. Check RearrangedS060/assets/Tender/ccl_bundle.");
                 return;
             }
             var track = car.RearBogie != null ? car.RearBogie.track : null;
@@ -79,8 +79,8 @@ namespace RearrangedS060
                 // (S282 435f73af). Remove the unfinished car rather than couple it.
                 try { CarSpawner.Instance.DeleteCar(tender); }
                 catch (Exception ex) { Main.Logger.Warning("S060 tender: removing the unfinished tender failed: " + ex.Message); }
-                Main.Logger.Warning("S060 tender: the game did not finish setting up " + ShortTenderLivery +
-                    " (missing " + missing + "); no tender was attached. Install S282 Shortened Tender 1.0.5 or later.");
+                Main.Logger.Warning("S060 tender: the game did not finish setting up " + S060TenderIdentity.Livery +
+                    " (missing " + missing + "); no tender was attached. Check RearrangedS060/assets/Tender/ccl_bundle.");
                 return;
             }
             // Bring the tender's front coupler to the locomotive's rear coupler.
@@ -112,7 +112,7 @@ namespace RearrangedS060
             catch (Exception ex) { return "setup (" + ex.GetType().Name + ")"; }
         }
 
-        // Leaving the arrangement: uncouple the shortened tender and remove it
+        // Leaving the arrangement: preserve legacy tenders. Remove our own only
         // when nothing else is coupled behind it. Any other rear coupling must
         // still be cleared by the player.
         internal static void DetachTender(TrainCar car)
@@ -120,16 +120,16 @@ namespace RearrangedS060
             if (S060MultiplayerSync.ApplyingRemote) return;
             var other = car.rearCoupler?.coupledTo;
             var tender = other?.train;
-            if (tender == null || !other.isFrontCoupler || tender.carLivery?.id != ShortTenderLivery) { RequireRearFree(car); return; }
+            if (tender == null || !other.isFrontCoupler || !S060TenderIdentity.Accepts(tender.carLivery?.id)) { RequireRearFree(car); return; }
             var auto = car.GetComponent<SteamTenderAutoCoupleMechanism>();
             if (auto != null) Object.Destroy(auto);
             car.rearCoupler.Uncouple(playAudio: false);
-            if (tender.rearCoupler != null && !tender.rearCoupler.IsCoupled())
+            if (tender.carLivery.id == S060TenderIdentity.Livery && tender.rearCoupler != null && !tender.rearCoupler.IsCoupled())
             {
                 CarSpawner.Instance.DeleteCar(tender);
                 Main.Logger.Log("S060 tender: removed " + tender.ID + " with the arrangement.");
             }
-            else Main.Logger.Log("S060 tender: uncoupled " + tender.ID + "; it stays because cars are coupled behind it.");
+            else Main.Logger.Log("S060 tender: uncoupled " + tender.ID + "; it stays in the world.");
         }
 
         internal void Commit() => fuel.Commit();
