@@ -1,3 +1,12 @@
+## Service stations and oil cups, packaged and installed - 19 December 2026
+
+The 0-6-0 Tender's S060 Tender pack now carries CCL's `ServiceCollider`, so
+service stations can detect it, and added oil cups start empty like the stock
+ones. Dockside and Meyer are never spawned vehicles and are unchanged.
+Package: `build/stage-full-20261219/RearrangedS060-0.4.0-UMM.zip`; script,
+backup and receipt in `build/install-20261219`. Not pushed or published.
+Not checked: anything in the running game.
+
 ## S060 Tender merged and packaged as 0.4.0 - 18 December 2026
 
 James asked for a 0.4.0 package with no CCL vehicle of this mod in the spawn
