@@ -58,6 +58,11 @@ def verify(stock, fork):
         assert pos[key] and sorted(pos[key])==sorted(ref[key]), key
     assert len(pos['[axle]'])==2 and np.isclose(pos['BogieF'][0][2]-pos['BogieR'][0][2],3.9)
     assert c['HeadlightsMainControllerProxy'][0].headlightControlRearId=='headlightsControlRear.EXT_IN'
+    # PitStop only sees a collider tagged MainTriggerCollider; CCL applies it from this.
+    service, = c['ServiceCollider']
+    box = service.m_GameObject.read()
+    assert box.m_Name=='collision' and box.m_IsActive
+    assert {int(r.resourceType) for r in c['LocoResourceReceiverProxy']}=={20,21}
     expected = materials(base)
     expected['LocoS060Green_Body'] = expected.pop('LocoS282B_Body')
     assert materials(c)==expected and expected['LocoS060Green_Body']==10

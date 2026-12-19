@@ -2,6 +2,18 @@
 
 The radio and mod options offer the 0-6-0 Tender arrangement on the native S060. It uses the stock three powered axles and driver diameter. The save record uses arrangement ID 11 and schema 9, including wheel damage inherited from earlier arrangements.
 
+## Service station detection, 19 December 2026
+
+DV's `PitStop` only accepts a collider tagged `MainTriggerCollider`. CCL applies
+that tag from `ServiceCollider`, which the tender pack lacked, so service
+stations could not see it (static finding, same cause as the S282 tenders). The
+build now adds it to the collision box and fails without it. Rebuilt
+`build/Tender/ccl_bundle` (same pack ID and version 1.0.0). The Dockside and
+Meyer packs are parts donors that are never spawned, so they are unchanged.
+
+In-game check: stop the tender at a service station and confirm water and coal
+can be bought; fill from a water tower and coal loader; shovel as before.
+
 ## S060 Tender fork checkpoint, 18 December 2026
 
 Branch `codex/s060-tender-fork` from `1b7b054f`. Authoring checkpoint

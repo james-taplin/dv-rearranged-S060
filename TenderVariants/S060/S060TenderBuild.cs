@@ -322,7 +322,11 @@ public static class S060TenderBuild
             var size = Vec(box.size);
             if (!(size.x > 0f && size.y > 0f && size.z > 0f))
                 throw new InvalidOperationException($"Non-positive {box.name} box size: {size}.");
-            Child(groups.Find($"[{box.name}]"), box.name, Vec(box.center)).gameObject.AddComponent<BoxCollider>().size = size;
+            var target = Child(groups.Find($"[{box.name}]"), box.name, Vec(box.center)).gameObject;
+            target.AddComponent<BoxCollider>().size = size;
+            // Service stations only detect colliders tagged MainTriggerCollider, as on
+            // the stock tender. CCL's component applies that game tag at spawn.
+            if (box.name == "collision") target.AddComponent<CCL.Types.Components.ServiceCollider>();
         }
         foreach (var part in meshes.Where(p => p.Key.group == "contact"))
             Child(groups.Find($"[{part.Key.name}]"), part.Key.name, Vector3.zero).gameObject
@@ -560,6 +564,9 @@ public static class S060TenderBuild
         var headlights = root.GetComponentInChildren(proxies.GetType("CCL.Types.Proxies.Headlights.HeadlightsMainControllerProxy", true), true);
         if (headlights == null || headlights.GetComponentInParent(proxies.GetType("CCL.Types.Proxies.Headlights.CarLightsOptimizerProxy", true)) == null)
             throw new InvalidOperationException("The tender headlights need a CarLightsOptimizerProxy on or above their controller.");
+        var service = root.GetComponentsInChildren<CCL.Types.Components.ServiceCollider>(true);
+        if (service.Length != 1 || service[0].transform.parent != root.transform.Find("[colliders]/[collision]"))
+            throw new InvalidOperationException("The tender needs one ServiceCollider on its collision box to be seen by service stations.");
         foreach (string name in new[] { "BogieF", "BogieR" })
         {
             var axles = root.transform.Find(name + "/bogie_car").Cast<Transform>()
