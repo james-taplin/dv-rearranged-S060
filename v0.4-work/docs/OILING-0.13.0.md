@@ -19,7 +19,8 @@ deleting guide/crosshead lubrication. The expected visible counts are:
 
 Six extra native circuits (three per side) provide the maximum required capacity
 of twelve. Original port IDs and saved quantities remain at indices 0–5. Extra
-points start full once when the native flow is first created; selections never
+points started full on a new flow until 19 December 2026; they now start empty like
+the stock cups (older saves without them are still fitted full). Selections never
 refill them. Older six-point saves are fitted to twelve while retaining their
 existing values. Dormant points keep their exact quantity, normalized level,
 lid and refill state. They are temporarily masked during native tick/service
