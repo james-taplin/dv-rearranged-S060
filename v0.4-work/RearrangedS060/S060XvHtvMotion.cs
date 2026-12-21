@@ -78,7 +78,7 @@ namespace RearrangedS060
                 float z=S060XvHtvPlan.AxleZ(group,axle);
                 axles[axle].localPosition=new Vector3(Mathf.Clamp(poses[axle].x,-play,play),S060XvHtvPlan.Radius,z);
                 bool outer=(group==0&&axle==0)||(group==1&&axle==2);
-                axles[axle].localRotation=outer?Quaternion.Euler(0,Mathf.Clamp(poses[axle].y,-2f,2f),0):Quaternion.identity;
+                axles[axle].localRotation=outer?Quaternion.Euler(0,Mathf.Clamp(poses[axle].y,-S060XvHtvPlan.OuterYaw,S060XvHtvPlan.OuterYaw),0):Quaternion.identity;
                 for(int s=0;s<2;s++)
                 {var rotation=Quaternion.AngleAxis(360*turns+(s==0?90:0),Vector3.right);wheels[axle,s].localRotation=rotation;cranks[axle,s].localRotation=rotation;}
             }

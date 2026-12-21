@@ -181,7 +181,7 @@ public static class XvHtvNativeAudit
                     Check(hollowClear,"Native inner shaft clears the hollow bore throughout bounded steering and sideplay");
                     for(int a=0;a<3;a++)
                     {
-                        var axle=frame.Find("Moving/Axle "+a);float limit=a==1?0:((group==0&&a==0)||(group==1&&a==2)?.037f:.026f);
+                        var axle=frame.Find("Moving/Axle "+a);float limit=a==1?0:((group==0&&a==0)||(group==1&&a==2)?.185f:.115f);
                         Check(Mathf.Abs(axle.localPosition.x)<=limit+.00001f,"Steering/sideplay remains within documented approximation");
                     }
                     foreach(int side in new[]{-1,1})
@@ -337,12 +337,23 @@ public static class XvHtvNativeAudit
             b.transform.position=(Vector3)ConvertPosition(pointType.GetField("position").GetValue(point),positionType)+(Vector3)worldMove.GetValue(null);
             b.transform.rotation=host.transform.rotation*Quaternion.Euler(0,17,0);return b;
         }
+        // DV's tightest curve (James, about R33.4) on the rigid frames: body on the
+        // chord between carriers at -2.24/+4.16 m. Every steered axle must reach.
+        {
+            const double r=33.4,mid=.96,half=3.2;double h=Math.Sqrt(r*r-half*half);
+            for(int group=0;group<2;group++)for(int a=0;a<3;a++)
+            {
+                if(a==1)continue;bool outer=group==0&&a==0||group==1&&a==2;double u=(group==0?-2.24:4.16)+(a-1)*1.5-mid;
+                double lateral=Math.Abs(Math.Sqrt(r*r-u*u)-h),yaw=Math.Abs(Math.Asin(u/r)*180/Math.PI);
+                Check(lateral<=(outer?.185:.115)&&(!outer||yaw<=8.5),"Steered axle reaches R33.4 on the rigid frame: group "+group+" axle "+a);
+            }
+        }
         try
         {
-            foreach(string label in new[]{"straight","left170","right170","left90","sCurve","reverse170","originShift170","connectedReversedSection"})
+            foreach(string label in new[]{"straight","left170","right170","left90","left33.4","right33.4","sCurve","reverse170","originShift170","connectedReversedSection"})
             {
                 bool reversed=label=="reverse170",connected=label=="connectedReversedSection";
-                float radius=label=="straight"||connected?0:label=="left90"?90:label=="right170"?-170:170;
+                float radius=label=="straight"||connected?0:label=="left90"?90:label=="left33.4"?33.4f:label=="right33.4"?-33.4f:label=="right170"?-170:170;
                 bool sCurve=label=="sCurve";
                 var move=label=="originShift170"?new Vector3(-12000,70,13000):Vector3.zero;worldMove.SetValue(null,move);
                 host.transform.SetPositionAndRotation(label=="originShift170"?new Vector3(43,2,-17):Vector3.zero,label=="originShift170"?Quaternion.Euler(0,41,0):Quaternion.identity);
@@ -376,9 +387,9 @@ public static class XvHtvNativeAudit
                         float z=(group==0?-2.24f:4.16f)+(axle-1)*1.50f;var args=new object[]{carrier,frame,z,null};
                         Check((bool)sampler.GetType().GetMethod("Sample",All).Invoke(sampler,args),"Native point-set axle sample succeeds: "+label);var raw=(Vector2)args[3];var expected=Curve(z);
                         Check(Mathf.Abs(raw.x-expected.x)<.0015f&&Mathf.Abs(Mathf.DeltaAngle(raw.y,expected.y))<.003f,"Axle sample matches independent analytic rail position and tangent: "+label);
-                        var displayed=frame.Find("Moving/Axle "+axle);bool outer=group==0&&axle==0||group==1&&axle==2;float play=axle==1?0:outer?.037f:.026f;
+                        var displayed=frame.Find("Moving/Axle "+axle);bool outer=group==0&&axle==0||group==1&&axle==2;float play=axle==1?0:outer?.185f:.115f;
                         Check(Mathf.Abs(displayed.localPosition.x-Mathf.Clamp(expected.x,-play,play))<.0015f,"Track-driven lateral displacement respects axle play: "+label);
-                        Check(Mathf.Abs(Mathf.DeltaAngle(displayed.localEulerAngles.y,outer?Mathf.Clamp(expected.y,-2,2):0))<.003f,"Only hollow end wheelsets steer to their own rail tangent: "+label);
+                        Check(Mathf.Abs(Mathf.DeltaAngle(displayed.localEulerAngles.y,outer?Mathf.Clamp(expected.y,-8.5f,8.5f):0))<.003f,"Only hollow end wheelsets steer to their own rail tangent: "+label);
                         if(label=="left170")curvePoses[group][axle]=raw;
                         rows.Add(label+","+group+","+axle+","+raw.x+","+raw.y+","+displayed.localPosition.x+","+Mathf.DeltaAngle(0,displayed.localEulerAngles.y));
                     }

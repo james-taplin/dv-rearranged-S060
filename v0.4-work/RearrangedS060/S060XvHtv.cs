@@ -12,7 +12,7 @@ namespace RearrangedS060
 {
     internal sealed class S060XvHtv : S060Conversion
     {
-        internal override string Name=>"0-6-6-0T Saxon XV HTV sketch";
+        internal override string Name=>"0-6-6-0T Saxon XV HTV";
         private S060ArticulatedSimulation simulation;
         private S060XvHtvSupport support;
         private S060XvHtvModel model;

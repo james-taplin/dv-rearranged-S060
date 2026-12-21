@@ -27,7 +27,14 @@ namespace RearrangedS060
         // follow this face, not their own centres, so the stretch leaves no gap.
         internal const float RearFace=-4.172f;
         internal static float BunkerZ(float z)=>z>=BunkerFront?z:BunkerFront+(z-BunkerFront)*BunkerFactor;
-        internal const float InnerPlay=.026f, OuterPlay=.037f;
+        // Rigid frames, carriers at the engine centres (6.4 m chord). James,
+        // 2026-12-21: wheelsets must reach DV's tightest curve, about R33.4.
+        // There the end axles need 179 mm and 8.09 deg, the inner 110 mm
+        // (exact chord geometry); limits add ~4% so about R32 still tracks.
+        // Clearance geometry (crank webs, axleboxes, hollow bore) is sized for
+        // the clean-running envelope below; tighter poses may visibly clip.
+        internal const float InnerPlay=.115f, OuterPlay=.185f, OuterYaw=8.5f;
+        internal const float CleanInnerPlay=.026f, CleanOuterPlay=.037f, CleanOuterYaw=2f;
         internal static float Centre(int group)=>group==0?RearCentre:FrontCentre;
         // The opposed inner cylinders fill the space between the two guides.
         internal static float Gland(int group)=>Centre(group)+(group==0?1:-1)*(RodLength+GuideHalf);

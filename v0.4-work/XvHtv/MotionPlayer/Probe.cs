@@ -146,7 +146,7 @@ public sealed class XvHtvMotionPlayerProbe : MonoBehaviour
             {
                 int sign=step==1||step==3?-1:1;float expected=(group==0?-1:1)*sign*1.87065f;
                 Check(Mathf.Abs(Mathf.DeltaAngle(yaw,expected))<.01f&&(int)Get(owners[group],"SampledAxles")==2,"Automatic native-track yaw is correct: "+label);
-                Check(Mathf.Abs(Mathf.Abs(axle.localPosition.x)-.037f)<.001f,"Automatic native-track sideplay respects end limit: "+label);
+                Check(Mathf.Abs(axle.localPosition.x)>.001f&&Mathf.Abs(axle.localPosition.x)<=.185f+.0001f,"Automatic native-track sideplay respects end limit: "+label);
             }
             float expectedTurns=step==2?.3f+group*.125f:phases[group].Value;
             Check(Mathf.Abs((float)Get(owners[group],"LastTurns")-expectedTurns)<.0001f,"Native phase or held phase reaches automatic motion: "+label);
