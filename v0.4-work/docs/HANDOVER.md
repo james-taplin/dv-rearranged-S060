@@ -1,3 +1,13 @@
+## Saxon steering to R33.4, packaged and installed - 21 December 2026
+
+Saxon XV HTV wheelsets now follow curves down to about R33.4 on rigid frames
+(commit 861ff1ac; details in `XvHtv/HANDOVER.md`). The radio and Options names
+no longer say "sketch". Only the core DLL and CHANGELOG changed from 19 December.
+Package: `build/stage-full-20261221/RearrangedS060-0.4.0-UMM.zip`; script,
+backup and receipt in `build/install-20261221`. Checked: XV offline 45,968 /
+794 poses, functional 264. Not pushed or published. Not checked: anything in
+the running game, including wheel/frame overlap on the tightest curves.
+
 ## Service stations and oil cups, packaged and installed - 19 December 2026
 
 The 0-6-0 Tender's S060 Tender pack now carries CCL's `ServiceCollider`, so
