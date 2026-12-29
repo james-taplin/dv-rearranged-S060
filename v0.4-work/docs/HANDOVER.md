@@ -24,6 +24,21 @@ Known and not fixed: independent drive falls back to shared native traction
 after a derailment until reload; turnouts can place a powered unit on the wrong
 branch; choosing the current arrangement again refills coal and water.
 
+Package: `build/release-0.9.0/RearrangedS060-0.9.0-UMM.zip`, 18 files, SHA-256
+`F3CC2567...4492`, core `0CF6A30A...`, built from `ad00caf8`. That is the commit
+to tag; later commits change only tests and this document. Script and manifest
+are beside the ZIP. The model bundles are unchanged from 21 December.
+
+Checks on that exact core: 19 Unity runtime audits, Saxon 45,968 / 794 poses,
+Dryope 6,395, Car Changer 48, donor visibility 35, independent slip 323,
+multiplayer 219 + 67 + 32. Source suites: functional 272, transactions 65, Meyer
+89, layout 224, oiling 688, trace 162, articulated 66,591, Dockside native 17,
+transitions. The Fairlie model audit fails only its stale water-hatch items, as on
+18 December. `dockside-sleeves` and `meyer-inward-pipes` need `-DocksideBundle`
+pointed at the packaged bundle. The Meyer native probe (18) needs its October
+fixture's flow values updated to the 9 December tune.
+Not run: the installer fixtures, or anything in the running game.
+
 Version: earlier documents mention a public 0.22.2-beta. 0.9.0 sorts below it.
 
 Player documents are now `README.md`, `docs/nexus/INSTALL.txt`,
