@@ -24,6 +24,18 @@ note records James asking for it. Unchanged; his call.
 The package in `build/release-0.9.0-r2` replaces the one described below and
 also includes the single Multiplayer lookup. Nothing here has run in the game.
 
+Package: `build/release-0.9.0-r2/RearrangedS060-0.9.0-UMM.zip`, SHA-256
+`8F6E66B5...B557`, core `30CF4D2E...B459`, built from `b6aaf25a`. **That is now
+the commit to tag.** Not installed, tagged, pushed or published; the installed
+copy is still the earlier 0.9.0 from `ad00caf8`.
+
+Checks on that exact core: 19 Unity runtime audits, Saxon 45,968, Car Changer 48,
+donor visibility 35, independent slip 323. Dryope model 6,395; multiplayer
+219 + 72 + 32; all source suites and both native engine probes. The Fairlie model
+audit fails only its stale water-hatch items, identical to 18 December.
+`meyer-inward-pipes` (8,886) twice hit the runner's three-minute limit while
+other work shared the machine, and passed with a nine-minute limit.
+
 ## Pre-release review and 0.9.0 candidate - 29 December 2026
 
 James asked for a full review of the installed build against the base game and
