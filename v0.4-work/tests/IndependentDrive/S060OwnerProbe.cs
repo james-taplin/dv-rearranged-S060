@@ -274,6 +274,7 @@ internal static class S060OwnerProbe
             // native input; torque is equal so the asymmetry is not an animation.
             Call(bank, "Select", Enum.ToObject(CandidateRuntime.Type("S060EngineMode"), 1));
             var meyerPorts = slots.Select(s => Bound(selected(s).crankRpm)).ToArray();
+            double meyerBefore = (double)Get(Get(compound, "Cycle"), "BoilerMass"); bool meyerLpIsolated = true;
             owner = attach(); Set(owner, "DiagnosticFirstGroupGrip", .25f);
             for (int i = 0; i < 220; i++)
             {
@@ -283,12 +284,15 @@ internal static class S060OwnerProbe
                 {
                     Call(owner, "PublishRpm", .02f);
                     foreach (var slot in slots) slot.Tick(.02f);
+                    meyerLpIsolated &= slots[1].intakeFlowReadOut.Value == 0;
                 }
             }
             check((bool)Get(owner, "IsOwning") && slots[0].crankRpm.Value > (axlesPerGroup==3?1:100) && Mathf.Abs(slots[1].crankRpm.Value) < .01f,
                 "Meyer HP and LP can receive separate native slip RPM under equal torque/different assigned grip");
             check(slots[0].crankRotationReadOut.Value != slots[1].crankRotationReadOut.Value, "Real compound stages retain separate crank phases while one set slips");
-            check(slots[0].intakeFlowReadOut.Value > 0 && slots[1].intakeFlowReadOut.Value == 0,
+            // A stationary LP can back-pressure HP to zero instantaneous intake,
+            // as for XV HTV below. Test the draw over the whole interval.
+            check((double)Get(Get(compound, "Cycle"), "BoilerMass") > meyerBefore && meyerLpIsolated,
                 "Slipping compound still takes boiler steam through HP only");
             var hot = selected(slots[0]).GetSaveStateData(); var hotAux = selected(slots[1]).GetSaveStateData();
             check(hot["vessels"] is JArray && hot["ledger"] is JArray && (int?)hot["meyerVersion"] == 1,
