@@ -31,7 +31,7 @@ namespace RearrangedS060
         {
             GUILayout.Label("Each arrangement uses its fitted wheel size. RESTORE STOCK returns the original 0-6-0.");
             GUILayout.Label("0-6-0 Short Wheelbase and 0-8-0 share 1.14 m drivers; stock 0-6-0 retains 1.42 m drivers.");
-            GUILayout.Label("Gauge and cylinder size stay stock; cylinders, pipe connections and steam outlets follow the gear's movement. Brake meshes are hidden.");
+            GUILayout.Label("Gauge and cylinder size stay stock; cylinders, pipe connections and steam outlets follow the gear's movement. Brake parts that would not fit are hidden.");
             GUILayout.Label("The 0-8-0 rear axle stays at the stock rear-driver station.");
             GUILayout.Space(8);
             spawnRandom = GUILayout.Toggle(spawnRandom, "Random arrangements for newly spawned S060s");

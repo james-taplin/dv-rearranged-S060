@@ -108,7 +108,7 @@ namespace RearrangedS060
                 if (root == null) throw new InvalidOperationException("Native S060 collision root is missing.");
                 var materialSource = root.GetComponentsInChildren<Collider>(true).FirstOrDefault(c => !c.isTrigger);
                 var rearFrame = car.RearBogie.transform.Find("bogie_car");
-                if (rearFrame == null) throw new InvalidOperationException("Native Meyer rear bogie frame is missing.");
+                if (rearFrame == null) throw new InvalidOperationException("Native Fairlie rear bogie frame is missing.");
                 collision = S060MeyerCollision.CreateFairlie(root, rearFrame, materialSource);
                 collision.BindNativeBogie(car.RearBogie);
                 collision.BindNativeContacts(car.CollisionInfoDispenser);
@@ -180,21 +180,17 @@ namespace RearrangedS060
         }
         private static void CheckTrack(Bogie bogie, Vector3 position)
         {
-            if (bogie == null || bogie.HasDerailed) throw new InvalidOperationException("Meyer requires two rerailed native bogies.");
-            var world = bogie.Car.transform.TransformPoint(position);
-            var (track, point) = RailTrack.GetClosest(world, 2f);
-            if (track == null || !point.HasValue) throw new InvalidOperationException("No track beneath the requested Meyer engine pivot.");
+            if (bogie == null || bogie.HasDerailed) throw new InvalidOperationException("The Fairlie requires two rerailed native bogies.");
+            S060MeyerSupport.TrackPose(bogie.Car.transform.TransformPoint(position));
         }
         private void Relocate(Bogie bogie, Vector3 position, Quaternion rotation, Vector3? originalAnchor)
         {
             var desired = car.transform.TransformPoint(position);
-            var (track, point) = RailTrack.GetClosest(desired, 2f);
-            if (track == null || !point.HasValue) throw new InvalidOperationException("Could not restore the S060 bogie to track.");
-            var p = point.Value;
-            var forward = p.forward; if (Vector3.Dot(forward, car.transform.forward) < 0) forward = -forward;
+            var (track, p) = S060MeyerSupport.TrackPose(desired);
+            var forward = p.worldForward; if (Vector3.Dot(forward, car.transform.forward) < 0) forward = -forward;
             bogie.startingLocalPosition = position; bogie.startingLocalRotation = rotation;
-            bogie.transform.position = (Vector3)p.position + WorldMover.currentMove;
-            bogie.transform.rotation = Quaternion.LookRotation(forward, p.up);
+            bogie.transform.position = (Vector3)p.worldPosition + WorldMover.currentMove;
+            bogie.transform.rotation = Quaternion.LookRotation(forward, p.worldUp);
             if (bogie.rb != null) { bogie.rb.position = bogie.transform.position; bogie.rb.rotation = bogie.transform.rotation; }
             var joint = bogie.GetComponent<ConfigurableJoint>();
             if (joint != null)
@@ -202,7 +198,7 @@ namespace RearrangedS060
                 bogie.initialConnectedAnchor = originalAnchor ?? position + rotation * joint.anchor;
                 bogie.SetupJointSettings(car.massController.TotalMass);
             }
-            bogie.SetTrack(track, p.span); bogie.PreventSlopePositionHolding(); bogie.axles = null;
+            bogie.SetTrack(track, p.Span); bogie.PreventSlopePositionHolding(); bogie.axles = null;
         }
         internal void Restore()
         {

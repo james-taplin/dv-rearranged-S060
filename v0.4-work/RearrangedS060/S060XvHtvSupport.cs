@@ -48,12 +48,19 @@ namespace RearrangedS060
             if(!restoring && !S060MultiplayerSync.ApplyingRemote)
                 foreach(var hit in UnityEngine.Physics.OverlapBox(car.transform.TransformPoint(new Vector3(0,1.7f,rearAnchor.z-S060XvHtvPlan.RearExtension/2)),new Vector3(1.65f,1.7f,S060XvHtvPlan.RearExtension/2+.15f),car.transform.rotation))
                 {var other=hit.GetComponentInParent<TrainCar>();if(other!=null&&other!=car)throw new InvalidOperationException("Move clear of the vehicle behind before extending the bunker.");}
-            foreach(var b in car.Bogies)homes.Add(new Home{bogie=b,start=b.startingLocalPosition,rotation=b.startingLocalRotation,anchor=b.initialConnectedAnchor});
+            var rearPivot=new Vector3(0,car.RearBogie.startingLocalPosition.y,S060XvHtvPlan.RearCentre);
+            var frontPivot=new Vector3(0,car.FrontBogie.startingLocalPosition.y,S060XvHtvPlan.FrontCentre);
+            // Resolve both track positions before changing a joint or pivot.
+            foreach(var pivot in new[]{rearPivot,frontPivot})S060MeyerSupport.TrackPose(car.transform.TransformPoint(pivot));
+            // A loading car has no bogie joint yet, so its native anchor is
+            // still zero; use the pivot the joint will be created with.
+            foreach(var b in car.Bogies)homes.Add(new Home{bogie=b,start=b.startingLocalPosition,rotation=b.startingLocalRotation,
+                anchor=b.GetComponent<ConfigurableJoint>()!=null?b.initialConnectedAnchor:b.startingLocalPosition+Vector3.up});
             Active=true;
             try
             {
-                Relocate(car.RearBogie,new Vector3(0,car.RearBogie.startingLocalPosition.y,S060XvHtvPlan.RearCentre),car.RearBogie.startingLocalRotation,null);
-                Relocate(car.FrontBogie,new Vector3(0,car.FrontBogie.startingLocalPosition.y,S060XvHtvPlan.FrontCentre),car.FrontBogie.startingLocalRotation,null);
+                Relocate(car.RearBogie,rearPivot,car.RearBogie.startingLocalRotation,null);
+                Relocate(car.FrontBogie,frontPivot,car.FrontBogie.startingLocalRotation,null);
                 using var frontZCouplers = S060ZCouplers.Follow(car.frontCoupler, plateMoves: true);
                 using var rearZCouplers = S060ZCouplers.Follow(car.rearCoupler, plateMoves: true);
                 car.FrontCouplerAnchor.localPosition=frontAnchor+Vector3.forward*FrontShift;
@@ -203,14 +210,13 @@ namespace RearrangedS060
         }
         private void Relocate(Bogie b,Vector3 position,Quaternion rotation,Vector3? anchor)
         {
-            var (track,point)=RailTrack.GetClosest(car.transform.TransformPoint(position),2f);
-            if(track==null||!point.HasValue)throw new InvalidOperationException("No rail beneath the XV HTV tracking carrier.");
-            var p=point.Value;var forward=p.forward;if(Vector3.Dot(forward,car.transform.forward)<0)forward=-forward;
+            var (track,p)=S060MeyerSupport.TrackPose(car.transform.TransformPoint(position));
+            var forward=p.worldForward;if(Vector3.Dot(forward,car.transform.forward)<0)forward=-forward;
             b.startingLocalPosition=position;b.startingLocalRotation=rotation;
-            b.transform.SetPositionAndRotation((Vector3)p.position+WorldMover.currentMove,Quaternion.LookRotation(forward,p.up));
+            b.transform.SetPositionAndRotation((Vector3)p.worldPosition+WorldMover.currentMove,Quaternion.LookRotation(forward,p.worldUp));
             if(b.rb!=null){b.rb.position=b.transform.position;b.rb.rotation=b.transform.rotation;}
             var joint=b.GetComponent<ConfigurableJoint>();if(joint!=null){b.initialConnectedAnchor=anchor??position+rotation*joint.anchor;b.SetupJointSettings(car.massController.TotalMass);}
-            b.SetTrack(track,p.span);b.PreventSlopePositionHolding();b.axles=null;
+            b.SetTrack(track,p.Span);b.PreventSlopePositionHolding();b.axles=null;
         }
         internal void Restore()
         {

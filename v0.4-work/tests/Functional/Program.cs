@@ -281,6 +281,17 @@ internal static class Program
         var ds=new S060SavedState();ds.RecordApplied(dryope);ds.RecordWheelStates(new[]{1,2,1,2,1,2});var dp=ds.Save();
         var dr=new S060SavedState();Assert((int)dp["version"]==7&&dr.Load(dp)&&dr.Pending.Value.Equals(dryope)&&dr.WheelStates.SequenceEqual(new[]{1,2,1,2,1,2}),"Dryope preserves all active and dormant wheel damage");
         ds.RecordApplied(S060Selection.Stock);Assert(dr.Load(ds.Save())&&dr.WheelStates[5]==2,"Leaving Dryope retains dormant Fairlie damage");
+        // A derailed or refused Fairlie/Saxon is saved while still on stock gear.
+        foreach(var waiting in new[]{S060Arrangement.Fairlie,S060Arrangement.XvHtv})
+        {
+            var choice=new S060Selection(waiting,1f);var first=new S060SavedState();first.RecordApplied(choice);
+            var pendingCar=new S060SavedState();Assert(pendingCar.Load(first.Save())&&pendingCar.Pending.Value.Equals(choice),waiting+" save loads as a pending restore");
+            pendingCar.RecordWheelStates(new[]{0,1,2,0});var resaved=pendingCar.Save();
+            var again=new S060SavedState();Assert(((JArray)resaved["wheelStates"]).Count==6&&again.Load(resaved)&&again.Pending.Value.Equals(choice)&&again.WheelStates.SequenceEqual(new[]{0,1,2,0,0,0}),waiting+" still waiting to convert survives another save");
+            resaved["wheelStates"]=new JArray(0,1,2,0);var recovered=new S060SavedState();
+            Assert(recovered.Load(resaved)&&recovered.Pending.Value.Equals(choice)&&recovered.WheelStates.SequenceEqual(new[]{0,1,2,0,0,0}),waiting+" save written short by 0.4.0 is recovered");
+            resaved["wheelStates"]=new JArray(0,1,2);Assert(!new S060SavedState().Load(resaved),waiting+" still rejects an invalid wheel list");
+        }
         var xv=new S060Selection(S060Arrangement.XvHtv,1f);
         Assert((int)S060Arrangement.XvHtv==10&&xv.FixedSize&&Math.Abs(xv.DriverDiameter-1.134f)<1e-6,"XV HTV appends a stable fixed 1.134 m identity");
         Invalid(()=>new S060Selection(S060Arrangement.XvHtv,.8f),"XV HTV rejects unauthored wheel scaling");

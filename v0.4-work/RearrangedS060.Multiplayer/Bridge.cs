@@ -150,7 +150,7 @@ namespace RearrangedS060.Multiplayer
             {
                 verified.Remove(player.PlayerId);
                 SendWelcome(player, false, "Rearranged S060 builds differ. Every player needs the identical multiplayer package.");
-                string reason = "Rearranged S060 builds differ. Install the identical multiplayer test package used by the host and reconnect.";
+                string reason = "Rearranged S060 builds differ. Install the same Rearranged S060 version as the host and reconnect.";
                 ScheduleKick(player, reason);
                 Log("Rejected arrangement handshake from " + player.Username + ": different build or protocol.");
                 return;
@@ -182,7 +182,7 @@ namespace RearrangedS060.Multiplayer
         {
             if (server == null || player == null || !packet.Valid || !verified.Contains(player.PlayerId) || player.IsHost) return;
             verified.Remove(player.PlayerId);
-            string reason = "Rearranged S060 could not synchronize this guest: " + BoundedReason(packet.Message) + " Reload the identical test package and send James both Player.log files.";
+            string reason = "Rearranged S060 could not synchronize this guest: " + BoundedReason(packet.Message) + " Check that both players have the same version, then reconnect. If it happens again, report it with both Player.log files.";
             S060MultiplayerSync.Status = player.DisplayName + ": " + BoundedReason(reason);
             Main.Logger.Error("[Multiplayer] " + S060MultiplayerSync.Status);
             ScheduleKick(player, reason);
@@ -210,7 +210,7 @@ namespace RearrangedS060.Multiplayer
                     pendingKicks[player.PlayerId] = new PendingKick
                     {
                         Player = server.GetPlayer(player.PlayerId) ?? player, At = Time.unscaledTime + 45f, AwaitingHello = true,
-                        Reason = "Rearranged S060 did not confirm a matching build. Install the host's identical multiplayer test package and reconnect."
+                        Reason = "Rearranged S060 did not confirm a matching build. Install the same Rearranged S060 version as the host and reconnect."
                     };
                 return;
             }
@@ -419,7 +419,7 @@ namespace RearrangedS060.Multiplayer
         private static void DrawHostGUI()
         {
             if (server == null) return;
-            GUILayout.Label("Every player must use the identical Rearranged S060 multiplayer test package.");
+            GUILayout.Label("Every player must use the same Rearranged S060 version.");
             GUILayout.Label("Multiplayer arrangement permissions (this session)");
             bool guests = GUILayout.Toggle(allowGuests, "Allow guests to change arrangements");
             bool changed = guests != allowGuests;

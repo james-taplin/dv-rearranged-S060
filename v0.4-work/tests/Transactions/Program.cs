@@ -111,7 +111,23 @@ static class Program
         car = Car(); Faults.TenderAttachFailures = 1; S060Conversion.SwitchTo(car, tender);
         Check(S060Conversion.Current(car)?.Selection.Equals(tender) == true, "A failed tender spawn keeps the applied arrangement"); Clean(car);
         car = Car(); S060Conversion.SwitchTo(car, tender, restoring: true);
-        Check(Faults.TenderAttaches == 0, "A saved tender locomotive does not spawn a second tender"); Clean(car);
+        Check(Faults.TenderAttaches == 0, "A saved tender locomotive does not spawn a second tender");
+        Check(Faults.CouplingCaptures == 0, "The tender conversion keeps ownership of its restored coupling"); Clean(car);
+
+        foreach (var arrangement in new[] { S060Arrangement.SixTwo, S060Arrangement.EightCoupled, S060Arrangement.TenCoupled, S060Arrangement.Meyer })
+        {
+            var longer = new S060Selection(arrangement, 1);
+            car = Car(); S060Conversion.SwitchTo(car, longer, restoring: true);
+            Check(Faults.CouplingCaptures == 1 && Faults.CapturedBeforeApply && Faults.CouplingRemakes == 1 && Faults.RemadeAfterApply,
+                arrangement + " remakes a restored coupling after its anchor moves"); Clean(car);
+            car = Car(); S060Conversion.SwitchTo(car, longer);
+            Check(Faults.CouplingCaptures == 0 && Faults.CouplingRemakes == 0, arrangement + " leaves couplings alone on a player's change"); Clean(car);
+        }
+        car = Car(); Faults.ApplyFailures = 1;
+        Fail(() => S060Conversion.SwitchTo(car, Eight, restoring: true));
+        Check(Faults.CouplingRemakes == 0 && S060Conversion.Current(car) == null, "A failed restore leaves the native coupling untouched");
+
+        car = Car();
         Check(Faults.TenderDetaches == 0, "Pool release leaves the coupled tender alone");
 
         car = Car(); Faults.ApplyFailures = Faults.UndoFailures = 1;
@@ -128,12 +144,13 @@ static class Faults
     internal static int ApplyFailures, UndoFailures, PreflightFailures, RodDisposeFailures, ScaleRestoreFailures, CupReleaseFailures, CupRefreshFailures, OilSelectFailures, FailUndoAfter;
     internal static bool TenderRearBlocked;
     internal static int TenderAttachFailures, TenderAttaches, TenderDetaches, TenderCommits;
+    internal static int CouplingCaptures, CouplingRemakes; internal static bool CapturedBeforeApply, RemadeAfterApply;
     internal static int ApplyCalls, UndoCalls, ScaleRestores, AudioRefreshes, RodDisposals, MeshReleases;
     internal static readonly HashSet<TrainCar> Resources = new();
     internal static void Reset()
     { ApplyFailures = UndoFailures = PreflightFailures = RodDisposeFailures = ScaleRestoreFailures = CupReleaseFailures = CupRefreshFailures = OilSelectFailures = FailUndoAfter = 0;
       ApplyCalls = UndoCalls = ScaleRestores = AudioRefreshes = RodDisposals = MeshReleases = 0;
-      TenderRearBlocked = false; TenderAttachFailures = TenderAttaches = TenderDetaches = TenderCommits = 0; }
+      CouplingCaptures = CouplingRemakes = 0; CapturedBeforeApply = RemadeAfterApply = false; TenderRearBlocked = false; TenderAttachFailures = TenderAttaches = TenderDetaches = TenderCommits = 0; }
     internal static void Throw(ref int remaining, string message) { if (remaining > 0) { remaining--; throw new Exception(message); } }
 }
 
@@ -228,6 +245,11 @@ namespace RearrangedS060
     {
         internal static S060BufferStems Bind(TrainCar car) => null;
         public void Dispose() {}
+    }
+    internal sealed class S060RestoredCoupling
+    {
+        internal static S060RestoredCoupling Capture(TrainCar car) { Faults.CouplingCaptures++; Faults.CapturedBeforeApply = Faults.ApplyCalls == 0; return new S060RestoredCoupling(); }
+        internal void Remake(TrainCar car) { Faults.CouplingRemakes++; Faults.RemadeAfterApply = Faults.ApplyCalls == 1; }
     }
     internal static class S060ConventionalStretch
     {

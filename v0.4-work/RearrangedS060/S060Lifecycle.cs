@@ -227,17 +227,29 @@ namespace RearrangedS060
             {
                 if (!S060Parts.IsS060(spawnedCar) || !S060MultiplayerSync.MayRestoreSaved) return;
                 var saved = new S060SavedState();
-                if (!saved.Load(simCarState?[S060SavedState.SaveKey])) return;
-                if (saved.Pending?.Arrangement == S060Arrangement.XvHtv) { S060XvHtvSupport.For(spawnedCar).Apply(true); return; }
-                if (saved.Pending?.Arrangement == S060Arrangement.Fairlie) { try { S060FairlieSupport.For(spawnedCar).Apply(true); } catch (Exception ex) { Main.Logger.LogException("Saved Fairlie supports could not be prepared",ex); } return; }
-                if (saved.Pending?.Arrangement != S060Arrangement.Meyer) return;
                 // Restore the longer supports/coupling anchor before native
                 // RestoreCarConnections, which runs after all car states load.
-                try { S060MeyerSupport.For(spawnedCar).Apply(true); }
-                catch (Exception ex) { Main.Logger.LogException("Saved Meyer supports could not be prepared", ex); }
+                // DV loads cars in one unguarded loop: an exception escaping
+                // here would stop every later car in the save from loading.
+                try
+                {
+                    if (!saved.Load(simCarState?[S060SavedState.SaveKey])) return;
+                    switch (saved.Pending?.Arrangement)
+                    {
+                        case S060Arrangement.XvHtv: S060XvHtvSupport.For(spawnedCar).Apply(true); break;
+                        case S060Arrangement.Fairlie: S060FairlieSupport.For(spawnedCar).Apply(true); break;
+                        case S060Arrangement.Meyer: S060MeyerSupport.For(spawnedCar).Apply(true); break;
+                    }
+                }
+                catch (Exception ex) { Main.Logger.LogException("Saved " + saved.Pending?.Arrangement + " supports could not be prepared", ex); }
             }
 #endif
             private static void Postfix(TrainCar spawnedCar, JObject simCarState)
+            {
+                try { Restore(spawnedCar, simCarState); }
+                catch (Exception ex) { Main.Logger.LogException("Saved S060 arrangement could not be scheduled; other cars continue loading", ex); }
+            }
+            private static void Restore(TrainCar spawnedCar, JObject simCarState)
             {
                 if (!S060MultiplayerSync.MayRestoreSaved) return;
                 var owner = For(spawnedCar);

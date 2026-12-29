@@ -336,10 +336,15 @@ namespace RearrangedS060
             if (selection.Arrangement == S060Arrangement.SixTwo) S060PonyAssets.Resolve();
             if (!restoring) S060ConventionalStretch.Preflight(car, selection.Arrangement, true);
             if (Current(car) != null) Restore(car);
+#if B99_S060_ARTICULATED
+            // The tender conversion already remakes its own restored coupling.
+            var coupling = restoring && selection.Arrangement != S060Arrangement.Tender ? S060RestoredCoupling.Capture(car) : null;
+#endif
             try
             {
                 ApplySelection(car, selection, restoring);
 #if B99_S060_ARTICULATED
+                coupling?.Remake(car);
                 if (!restoring && selection.Arrangement == S060Arrangement.Tender)
                     try { S060TenderConversion.AttachTender(car); }
                     catch (Exception ex) { Main.Logger.LogException("S060 tender could not be spawned", ex); }

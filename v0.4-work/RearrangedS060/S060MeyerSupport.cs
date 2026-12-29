@@ -193,7 +193,7 @@ namespace RearrangedS060
         {
             foreach (var home in homes) if (home.Bogie != null) CheckTrack(home.Bogie, home.Start);
         }
-        private static (RailTrack track, PointSetTraveller point) TrackPose(Vector3 world, ICollection<RailTrack> allTracks = null)
+        internal static (RailTrack track, PointSetTraveller point) TrackPose(Vector3 world, ICollection<RailTrack> allTracks = null)
         {
             // GetClosest's second argument excludes track ENDS, not distant
             // tracks. Excluding two metres could move a stopped bogie over a

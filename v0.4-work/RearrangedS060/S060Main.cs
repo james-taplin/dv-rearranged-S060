@@ -49,7 +49,7 @@ namespace RearrangedS060
                 // Conversions and per-car state must not outlive their patches.
                 entry.OnUnload = mod => { Logger.Log("Restart the game to unload Rearranged S060."); return false; };
                 S060RadioRegistration.AttachExisting();
-                Logger.Log("S060 radio/settings build loaded: fitted layouts and per-car saves. Articulated choices require the matching Meyer/Dockside asset packs.");
+                Logger.Log("S060 radio and settings loaded: fitted layouts and per-car saves.");
                 return true;
             }
             catch (Exception ex)

@@ -27,6 +27,13 @@ namespace RearrangedS060
         }
         internal static bool Valid(int[] states) => states != null && (states.Length == 4 || states.Length == 5 || states.Length == 6) && Array.TrueForAll(states, value => value >= 0 && value <= 2);
 
+        internal static int[] Pad(int[] states)
+        {
+            var result = new int[6];
+            if (states != null) Array.Copy(states, result, states.Length);
+            return result;
+        }
+
         // Dormant damaged wheels must survive changing to a smaller layout.
         // Healthy unused slots can continue to use the older, shorter schema.
         internal static int SavedCount(int activeWheels, int[] states)

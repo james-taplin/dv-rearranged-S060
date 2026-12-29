@@ -29,7 +29,7 @@ namespace RearrangedS060
             this.car = car; this.external = external; flow = car.SimController.simFlow;
             points = S060Oiling.Points(flow); definition = S060Oiling.Definition(car);
             if (points?.oilingPoints.Length != S060Oiling.TotalPoints)
-                throw new InvalidOperationException("Twelve native S060 oil circuits required.");
+                throw new InvalidOperationException("Fourteen native S060 oil circuits required.");
         }
 
         internal OilingPointPortFeederReader[] NativeReaders()
