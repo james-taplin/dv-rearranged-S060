@@ -28,6 +28,8 @@ namespace RearrangedS060
         private enum Role { Offline, Host, Client, Blocked }
         private static Role role;
         private static bool accepted, canChange, bridgeLoaded, bridgeStartupBlocked;
+        private static bool multiplayerSearched;
+        private static UnityModManager.ModEntry multiplayerMod;
         private static int bridgeAttempts;
         private static float nextTick, nextBridgeAttempt;
         private static string buildIdentity;
@@ -102,22 +104,31 @@ namespace RearrangedS060
 
         private static void TryLoadBridge()
         {
-            // UMM's lookup searches every installed mod and allocates. This runs
-            // from OnUpdate, so limit the lookup as well as the load attempts.
-            if (bridgeLoaded || Time.unscaledTime < nextBridgeAttempt) return;
-            nextBridgeAttempt = Time.unscaledTime + 2f;
-            var mod = UnityModManager.FindMod("Multiplayer");
-            if (mod == null || !mod.Active)
+            if (bridgeLoaded) return;
+            // UMM completes its mod list before loading any mod and never adds to
+            // it later, so search once. Only Active can change while running.
+            if (!multiplayerSearched)
+            {
+                multiplayerMod = UnityModManager.FindMod("Multiplayer");
+                multiplayerSearched = true;
+            }
+            if (multiplayerMod == null) return;
+            if (!multiplayerMod.Active)
             {
                 // Failed optional startup must not leave ordinary single player
                 // locked after Multiplayer is disabled. A loaded adapter handles
                 // its real native server/client stop events itself.
-                bridgeAttempts = 0;
-                if (bridgeStartupBlocked) EndSession();
+                if (!bridgeLoaded)
+                {
+                    bridgeAttempts = 0;
+                    nextBridgeAttempt = 0;
+                    if (bridgeStartupBlocked) EndSession();
+                }
                 return;
             }
-            if (bridgeAttempts >= 15) return;
+            if (bridgeLoaded || bridgeAttempts >= 15 || Time.unscaledTime < nextBridgeAttempt) return;
             bridgeAttempts++;
+            nextBridgeAttempt = Time.unscaledTime + 2f;
             role = Role.Blocked;
             bridgeStartupBlocked = true;
             Status = "Waiting for the Multiplayer API.";

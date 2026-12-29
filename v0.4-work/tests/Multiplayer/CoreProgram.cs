@@ -18,7 +18,14 @@ static class Program
     }
     static void Tick(){Time.unscaledTime+=1;S060MultiplayerSync.Tick();}
     static string State(TrainCar car,int id,long revision,long epoch,bool removed=false)=>JsonConvert.SerializeObject(new NetworkArrangement{CarGuid=car.CarGUID,Arrangement=id,Revision=revision,Epoch=epoch,Removed=removed});
-    static void AfterLookupInterval(){Time.unscaledTime+=2;S060MultiplayerSync.Tick();}
+    static void AfterRetryDelay(){Time.unscaledTime+=2;S060MultiplayerSync.Tick();}
+    // UMM's mod list is fixed for a game run, so a different list means a restart.
+    static void Restart(UnityModManager.ModEntry multiplayer)
+    {
+        Reset();UnityModManager.CurrentMod=multiplayer;UnityModManager.Lookups=0;
+        foreach(var name in new[]{"multiplayerSearched","multiplayerMod"})typeof(S060MultiplayerSync).GetField(name,System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static).SetValue(null,name=="multiplayerMod"?null:(object)false);
+        S060MultiplayerSync.Initialize();
+    }
     static void Reset(){S060MultiplayerSync.EndSession();CarSpawner.Instance=new CarSpawner();S060Conversion.Active.Clear();UnityModManager.CurrentMod=null;Time.unscaledTime+=1;}
     static void Main(string[] args)
     {
@@ -26,19 +33,17 @@ static class Program
         S060MultiplayerSync.Initialize();Tick();Check(!S060MultiplayerSync.InSession&&S060MultiplayerSync.IsSimulationAuthority,"Absent MP preserves offline authority");
         Check(CarSpawner.InstanceReads==reads,"Main-menu optional startup does not query world singleton");
         S060MultiplayerSync.Draw();Check(GUILayout.Labels.Count==0,"Offline UI has no multiplayer status");
-        UnityModManager.CurrentMod=new UnityModManager.ModEntry{Active=false};AfterLookupInterval();Check(!S060MultiplayerSync.InSession,"Disabled MP stays offline");
-        UnityModManager.CurrentMod=new UnityModManager.ModEntry{Active=true};AfterLookupInterval();
+        for(int i=0;i<600;i++)S060MultiplayerSync.Tick();Check(UnityModManager.Lookups==1,"Absent MP is searched for once, not every frame: "+UnityModManager.Lookups);
+        var multiplayer=new UnityModManager.ModEntry{Active=false};Restart(multiplayer);S060MultiplayerSync.Tick();Check(!S060MultiplayerSync.InSession,"Disabled MP stays offline");
+        multiplayer.Active=true;S060MultiplayerSync.Tick();
         Check(S060MultiplayerSync.IsClient&&!S060MultiplayerSync.IsConfirmedClient&&S060MultiplayerSync.MayRestoreSaved,"Bridge-startup lock still restores single-player saves");
         Check(S060MultiplayerSync.DeferAutomatic(null)&&!S060MultiplayerSync.BeforeSwitch(null),"Bridge-startup lock keeps automatic and player changes locked");
         // The adapter DLL is absent here, so every attempt fails and keeps the lock.
-        for(int i=0;i<20;i++)AfterLookupInterval();Check(S060MultiplayerSync.IsClient,"Exhausted bridge attempts keep the startup lock");
-        UnityModManager.CurrentMod.Active=false;AfterLookupInterval();Check(!S060MultiplayerSync.InSession&&S060MultiplayerSync.IsSimulationAuthority,"Disabling MP after failed startup unlocks single player");
-        UnityModManager.CurrentMod.Active=true;AfterLookupInterval();Check(S060MultiplayerSync.IsClient,"Re-enabled MP is attempted again");
-        UnityModManager.CurrentMod=null;AfterLookupInterval();Check(!S060MultiplayerSync.InSession,"Removed MP unlocks single player");
-        // 600 frames at 60 fps is ten seconds: one lookup every two seconds, not one per frame.
-        Time.unscaledTime+=2;int lookups=UnityModManager.Lookups;for(int i=0;i<600;i++){S060MultiplayerSync.Tick();Time.unscaledTime+=1f/60f;}
-        lookups=UnityModManager.Lookups-lookups;Check(lookups>=4&&lookups<=6,"Absent MP lookup is limited to every two seconds, not every frame: "+lookups);
-        Reset();
+        for(int i=0;i<20;i++)AfterRetryDelay();Check(S060MultiplayerSync.IsClient,"Exhausted bridge attempts keep the startup lock");
+        multiplayer.Active=false;S060MultiplayerSync.Tick();Check(!S060MultiplayerSync.InSession&&S060MultiplayerSync.IsSimulationAuthority,"Disabling MP after failed startup unlocks single player");
+        multiplayer.Active=true;S060MultiplayerSync.Tick();Check(S060MultiplayerSync.IsClient,"Re-enabled MP is attempted again");
+        Check(UnityModManager.Lookups==1,"Toggling MP needs no further search: "+UnityModManager.Lookups);
+        Restart(null);
         var car=Car();var life=car.GetComponent<S060Lifecycle>();
         for(int id=0;id<=12;id++) {var choice=S060NetworkSelection.Decode(id);Check(S060NetworkSelection.Encode(choice)==id,"All thirteen wire choices round-trip "+id);}
         Check(S060NetworkSelection.Decode(0).IsStock&&!S060NetworkSelection.Decode(11).IsStock,"Stock and short wheelbase remain distinct");

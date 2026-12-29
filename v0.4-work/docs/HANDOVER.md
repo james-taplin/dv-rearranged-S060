@@ -40,19 +40,21 @@ pointed at the packaged bundle. The Meyer native probe (18) needs its October
 fixture's flow values updated to the 9 December tune.
 Not run: the installer fixtures, or anything in the running game.
 
-### After the package: Multiplayer lookup limited
+### After the package: one Multiplayer lookup
 
 With DV Multiplayer absent or inactive, `S060MultiplayerSync.TryLoadBridge`
 searched UMM's whole mod list on every frame. Found by reading Acegi's Derail
-Valley Performance 0.1.1, which patches the same call. The lookup now runs at
-most every two seconds; enabling or disabling Multiplayer is noticed within that
-time. Keep the single `FindMod("Multiplayer")` call inside `TryLoadBridge`: that
-mod expects exactly one there and drops its S282 and S060 patches otherwise.
-Installed S282 has the same per-frame lookup and is unchanged.
+Valley Performance 0.1.1, which patches the same call. It now searches once at
+startup, keeps the entry and reads only its `Active` flag. UMM fills the list
+before loading any mod and never adds to it. `51b371af` first limited the search
+to every two seconds; James asked for once. Keep the single
+`FindMod("Multiplayer")` call inside `TryLoadBridge`: that mod expects exactly
+one there and drops its S282 and S060 patches otherwise. Installed S282 3.3.4
+has the same per-frame lookup and is unchanged.
 
-Checked: multiplayer 219 + 72 + 32, with a new check that fails on the old code
-(600 lookups in ten simulated seconds); core compiles without warnings. Not
-packaged, installed or run in the game, and the frame-time saving is unmeasured.
+Checked: multiplayer 219 + 72 + 32, including one search across 600 ticks; core
+compiles without warnings. Not packaged, installed or run in the game, and the
+frame-time saving is unmeasured.
 
 Installed for James's checks on 29 December 2026; receipt in `build/install-20261229`,
 full backup of the previous install in `build/release-0.9.0/backup-installed-0.4.0`.
