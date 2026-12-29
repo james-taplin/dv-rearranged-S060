@@ -39,6 +39,10 @@ pointed at the packaged bundle. The Meyer native probe (18) needs its October
 fixture's flow values updated to the 9 December tune.
 Not run: the installer fixtures, or anything in the running game.
 
+Installed for James's checks on 29 December 2026; receipt in `build/install-20261229`,
+full backup of the previous install in `build/release-0.9.0/backup-installed-0.4.0`.
+Not tagged, pushed or published.
+
 Version: earlier documents mention a public 0.22.2-beta. 0.9.0 sorts below it.
 
 Player documents are now `README.md`, `docs/nexus/INSTALL.txt`,
