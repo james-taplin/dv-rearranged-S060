@@ -26,7 +26,8 @@ branch; choosing the current arrangement again refills coal and water.
 
 Package: `build/release-0.9.0/RearrangedS060-0.9.0-UMM.zip`, 18 files, SHA-256
 `F3CC2567...4492`, core `0CF6A30A...`, built from `ad00caf8`. That is the commit
-to tag; later commits change only tests and this document. Script and manifest
+to tag for this package. The Multiplayer lookup change below is later runtime
+source and is **not in this package or the installed build**. Script and manifest
 are beside the ZIP. The model bundles are unchanged from 21 December.
 
 Checks on that exact core: 19 Unity runtime audits, Saxon 45,968 / 794 poses,
@@ -38,6 +39,20 @@ transitions. The Fairlie model audit fails only its stale water-hatch items, as 
 pointed at the packaged bundle. The Meyer native probe (18) needs its October
 fixture's flow values updated to the 9 December tune.
 Not run: the installer fixtures, or anything in the running game.
+
+### After the package: Multiplayer lookup limited
+
+With DV Multiplayer absent or inactive, `S060MultiplayerSync.TryLoadBridge`
+searched UMM's whole mod list on every frame. Found by reading Acegi's Derail
+Valley Performance 0.1.1, which patches the same call. The lookup now runs at
+most every two seconds; enabling or disabling Multiplayer is noticed within that
+time. Keep the single `FindMod("Multiplayer")` call inside `TryLoadBridge`: that
+mod expects exactly one there and drops its S282 and S060 patches otherwise.
+Installed S282 has the same per-frame lookup and is unchanged.
+
+Checked: multiplayer 219 + 72 + 32, with a new check that fails on the old code
+(600 lookups in ten simulated seconds); core compiles without warnings. Not
+packaged, installed or run in the game, and the frame-time saving is unmeasured.
 
 Installed for James's checks on 29 December 2026; receipt in `build/install-20261229`,
 full backup of the previous install in `build/release-0.9.0/backup-installed-0.4.0`.

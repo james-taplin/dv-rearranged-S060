@@ -102,24 +102,22 @@ namespace RearrangedS060
 
         private static void TryLoadBridge()
         {
-            if (bridgeLoaded) return;
+            // UMM's lookup searches every installed mod and allocates. This runs
+            // from OnUpdate, so limit the lookup as well as the load attempts.
+            if (bridgeLoaded || Time.unscaledTime < nextBridgeAttempt) return;
+            nextBridgeAttempt = Time.unscaledTime + 2f;
             var mod = UnityModManager.FindMod("Multiplayer");
             if (mod == null || !mod.Active)
             {
                 // Failed optional startup must not leave ordinary single player
                 // locked after Multiplayer is disabled. A loaded adapter handles
                 // its real native server/client stop events itself.
-                if (!bridgeLoaded)
-                {
-                    bridgeAttempts = 0;
-                    nextBridgeAttempt = 0;
-                    if (bridgeStartupBlocked) EndSession();
-                }
+                bridgeAttempts = 0;
+                if (bridgeStartupBlocked) EndSession();
                 return;
             }
-            if (bridgeLoaded || bridgeAttempts >= 15 || Time.unscaledTime < nextBridgeAttempt) return;
+            if (bridgeAttempts >= 15) return;
             bridgeAttempts++;
-            nextBridgeAttempt = Time.unscaledTime + 2f;
             role = Role.Blocked;
             bridgeStartupBlocked = true;
             Status = "Waiting for the Multiplayer API.";
