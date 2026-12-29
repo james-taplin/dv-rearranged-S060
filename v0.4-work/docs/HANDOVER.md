@@ -1,3 +1,35 @@
+## Pre-release review and 0.9.0 candidate - 29 December 2026
+
+James asked for a full review of the installed build against the base game and
+required mods, then 0.9.0 for GitHub and Nexus if it checks out. The review
+rebuilt the installed 21 December core (identical apart from the embedded commit
+id), read the runtime source and compared it with decompiled B99.
+
+Fixed in `59fad217`; the commit message lists each cause. All were found by
+reading code. **None has been reproduced or checked in the running game.**
+
+Restored couplings: the ZCouplers section below asked for joint measurements
+before changing conventional load order. Load order is still untouched. The
+joint is remade afterwards through the native chain path, because
+`Coupler.CreateRigidJoint` samples both anchors once and the conventional anchor
+moves 0.285 / 0.356 / 0.641 m later. The tender conversion already did this.
+
+James to check before release:
+1. Save with a wagon coupled behind a 0-10-0 (largest move), reload: normal gap,
+   chain and hose still connected, pulls away normally.
+2. Reload a Saxon, then change it to another arrangement: sits level, runs.
+3. Reload a derailed Fairlie or Saxon, save, reload, rerail: still converts.
+
+Known and not fixed: independent drive falls back to shared native traction
+after a derailment until reload; turnouts can place a powered unit on the wrong
+branch; choosing the current arrangement again refills coal and water.
+
+Version: earlier documents mention a public 0.22.2-beta. 0.9.0 sorts below it.
+
+Player documents are now `README.md`, `docs/nexus/INSTALL.txt`,
+`docs/nexus/CHANGELOG.txt` (now tracked here), `RELEASE_NOTES-0.9.0.md` and the
+draft `NEXUS_RELEASE_COPY.txt`. The former README is `docs/README-HISTORY.md`.
+
 ## Saxon steering to R33.4, packaged and installed - 21 December 2026
 
 Saxon XV HTV wheelsets now follow curves down to about R33.4 on rigid frames
