@@ -7,7 +7,7 @@ New arrangements for the S060:
 - 0-6+6-0T Double Fairlie Compound
 - 0-6-6-0T Saxon XV HTV
 
-The 0-6-2, 0-8-0 and 0-10-0 have longer bunkers, and there is optional support for
+The 0-6-2, 0-8-0 and 0-10-0 have longer bunkers that hold more coal, and there is optional support for
 ZCouplers and DV Multiplayer.
 
 **DV Car Changer is now required**, along with Loco Mesh Splitter and Custom Car

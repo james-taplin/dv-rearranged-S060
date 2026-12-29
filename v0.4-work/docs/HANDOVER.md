@@ -1,3 +1,29 @@
+## Coal, service points and rebuilt 0.9.0 - 29 December 2026
+
+James asked for more coal on the 0-8-0 and 0-10-0. Both now use the 0-6-2's
+`S060MeyerCapacity.ScaleCoal` with their own bunker factor: 1,800 and 2,280 kg.
+Saves store a filled fraction, so an existing half-full 0-10-0 loads half full.
+
+Service points were traced against installed B99. The refill chute raycasts down
+to a `LocoResourceReceiver` box and the shovel uses the pile trigger:
+
+- 0-4-0, Short 0-6-0, Meyer, Dockside, Dryope, Shay: native boxes, not touched.
+- 0-6-2, 0-8-0, 0-10-0: both coal boxes stretch with the bunker. The refill audit
+  now raycasts them at 1.4x, 1.5x and 1.9x and checks limits, purchase, fill,
+  mass and restoration.
+- Saxon: coal boxes follow the 2.5x bunker. Water hatches stay native.
+- Fairlie: a coal box and shovel pickup at each bunker. Water through the right
+  hatch only; the left one is under the front bunker and stays blocked.
+- Tender: coal from the tender only; native side-tank hatches kept.
+
+Saxon water: `S060XvHtvPlant` sets `waterConsumptionMultiplier` to 1. The native
+S060 uses 2 and the S282 uses 4. It came with the first Saxon commit `356fae65`,
+whose comment says its historical tank size should pay out litre for litre. No
+note records James asking for it. Unchanged; his call.
+
+The package in `build/release-0.9.0-r2` replaces the one described below and
+also includes the single Multiplayer lookup. Nothing here has run in the game.
+
 ## Pre-release review and 0.9.0 candidate - 29 December 2026
 
 James asked for a full review of the installed build against the base game and

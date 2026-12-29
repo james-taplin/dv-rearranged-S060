@@ -6,6 +6,11 @@
 > `power-matrix/2026-12-09/` are the post-fix run.
 
 
+> **Stores and weights, 29 December 2026:** the 0-8-0 and 0-10-0 now carry coal
+> in proportion to their bunkers (1,800 and 2,280 kg), so they work at 50.6 and
+> 51.1 t. The Fairlie row now includes its doubled stores: 81.6 t, against
+> 81.8 t in the 23 December trace. Pull is unchanged.
+
 Run 9 December 2026 on `0.4.0-release` (S282 merge ledger item C2). First run after
 `05a5f2e0`; grip revised the same day to each arrangement's working mass, after the
 Meyer and Fairlie were given their added weight. This is a read-only diagnostic. It changes no runtime code and is not

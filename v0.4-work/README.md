@@ -13,8 +13,8 @@ This is a beta. Please keep a backup of your save.
 | 0-6-0 | Stock locomotive, 1.42 m drivers |
 | 0-4-0 | Stock-sized drivers |
 | 0-6-0 Short Wheelbase | 1.14 m drivers |
-| 0-8-0 | 1.14 m drivers, longer bunker |
-| 0-10-0 Tank | 1.00 m drivers, longest bunker |
+| 0-8-0 | 1.14 m drivers, longer bunker, 1,800 kg coal |
+| 0-10-0 Tank | 1.00 m drivers, longest bunker, 2,280 kg coal |
 | 0-6-2 | Trailing axle, longer bunker, 1,680 kg coal |
 | 0-6-0 Tender | Stock drive with its own S060 Tender |
 | 0-4+4-0T Meyer Compound | Two swivelling powered units, 8,800 L water, 3,500 kg coal |
@@ -26,6 +26,10 @@ This is a beta. Please keep a backup of your save.
 
 Converting fills the coal and water. Going back to a smaller layout keeps only
 what fits.
+
+Refill at the usual S060 coal and water points. On the Fairlie, use the
+right-hand water hatch; the front bunker covers the left one. The 0-6-0 Tender
+takes coal at its tender.
 
 ## Requirements
 

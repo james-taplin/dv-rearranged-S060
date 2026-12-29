@@ -33,12 +33,12 @@ internal static partial class NativeProbe
         P("0-6-0 Tender", S060EngineMode.Simple, S060Parts_DriverRadius, 3, 3, 1f, "stock engine; tender mass not on drivers"),
         P("0-4-0", S060EngineMode.Simple, S060Selection.StockDiameter / 2, 2, 2, ConventionalPhysics.RatedDriverWeightFraction(2, 2), "S060FourCoupled"),
         P("Short 0-6-0", S060EngineMode.Simple, S060Selection.StockDiameter / 2 * S060Selection.SmallSixScale, 3, 3, ConventionalPhysics.RatedDriverWeightFraction(3, 3), "S060Rescaled"),
-        P("0-8-0", S060EngineMode.Simple, S060Selection.StockDiameter / 2 * S060EightLayout.MaximumScale, 4, 4, ConventionalPhysics.RatedDriverWeightFraction(4, 4), "S060EightCoupled"),
-        P("0-10-0", S060EngineMode.Simple, S060TenLayout.Diameter / 2, 5, 5, ConventionalPhysics.RatedDriverWeightFraction(5, 5), "S060TenLayout"),
+        P("0-8-0", S060EngineMode.Simple, S060Selection.StockDiameter / 2 * S060EightLayout.MaximumScale, 4, 4, ConventionalPhysics.RatedDriverWeightFraction(4, 4), "S060EightCoupled", ReferenceMassKg + EightExtraCoalKg),
+        P("0-10-0", S060EngineMode.Simple, S060TenLayout.Diameter / 2, 5, 5, ConventionalPhysics.RatedDriverWeightFraction(5, 5), "S060TenLayout", ReferenceMassKg + TenExtraCoalKg),
         P("0-6-2", S060EngineMode.Simple, S060Selection.StockDiameter / 2, 3, 4, S060TrailingLayout.DriverWeightFraction, "S060SixTwo", ReferenceMassKg + SixTwoExtraCoalKg),
         P("Meyer 0-4+4-0T", S060EngineMode.Meyer, S060Parts_DriverRadius, 4, 4, 1f, "S060Articulated (Meyer cycle)",
             ReferenceMassKg + MeyerAddedDryMassKg + (MeyerWaterL - StockWaterL) + (MeyerCoalKg - StockCoalKg)),
-        P("Fairlie 0-6+6-0T", S060EngineMode.Meyer, S060FairliePlan.DriverRadius, 6, 6, 1f, "S060Fairlie (Meyer cycle)", ReferenceMassKg + S060FairliePlan.TotalAddedMass),
+        P("Fairlie 0-6+6-0T", S060EngineMode.Meyer, S060FairliePlan.DriverRadius, 6, 6, 1f, "S060Fairlie (Meyer cycle)", ReferenceMassKg + S060FairliePlan.TotalAddedMass + StockWaterL + StockCoalKg),
         P("Saxon XV HTV", S060EngineMode.XvHtv, S060XvHtvPlan.Radius, 6, 6, 1f, "S060XvHtv (XV cycle)", S060XvHtvPlan.ServiceMass),
         P("Dockside 0-4-4-0T", S060EngineMode.Dockside, S060SteamCalibration.Dockside.DriverRadius, 4, 4, 1f, "S060Articulated (Dockside)"),
         P("Dryope geared", S060EngineMode.Dryope, S060Selection.DryopeRollingRadius, 3, 3, 1f, "S060Dryope"),
@@ -48,7 +48,7 @@ internal static partial class NativeProbe
     // S060MeyerCapacity, S060SixTwo bunker); MatrixInputs() below fails if they drift. Stock tank
     // and bunker are the native S060's 4,500 L and 1,200 kg (docs/meyer/R2-PLAN.md).
     private const float S060Parts_DriverRadius = 0.712128f, MeyerAddedDryMassKg = 17460f,
-        MeyerWaterL = 8800f, MeyerCoalKg = 3500f, StockWaterL = 4500f, StockCoalKg = 1200f, SixTwoExtraCoalKg = StockCoalKg * (1.4f - 1f); // S060ConventionalBunkerPlan.SixTwoFactor via S060MeyerCapacity.ScaleCoal
+        MeyerWaterL = 8800f, MeyerCoalKg = 3500f, StockWaterL = 4500f, StockCoalKg = 1200f, SixTwoExtraCoalKg = StockCoalKg * (1.4f - 1f), EightExtraCoalKg = StockCoalKg * (1.5f - 1f), TenExtraCoalKg = StockCoalKg * (1.9f - 1f); // S060ConventionalBunkerPlan.SixTwoFactor via S060MeyerCapacity.ScaleCoal
     private static MatrixProfile P(string n, S060EngineMode m, float r, int p, int t, float s, string src, float mass = ReferenceMassKg) =>
         new MatrixProfile { Name = n, Mode = m, Radius = r, Powered = p, Total = t, Share = s, Source = src, MassKg = mass };
 
@@ -238,6 +238,8 @@ internal static partial class NativeProbe
         Check(Read("S060Parts.cs").Contains("DriverRadius = 0.712128f"), "Power matrix stock driver radius matches S060Parts");
         Check(Read("S060MeyerSupport.cs").Contains("internal const float AddedDryMass = 17460f;"), "Power matrix Meyer added dry mass matches S060MeyerSupport");
         Check(Read("S060ConventionalStretch.cs").Contains("SixTwoFactor = 1.4f") && Read("S060SixTwo.cs").Contains("S060MeyerCapacity.ScaleCoal"), "Power matrix 0-6-2 coal matches its bunker factor");
+        Check(Read("S060ConventionalStretch.cs").Contains("EightCoupledFactor = 1.5f, TenCoupledFactor = 1.9f") && Read("S060EightCoupled.cs").Contains("S060MeyerCapacity.ScaleCoal"), "Power matrix 0-8-0 and 0-10-0 coal matches their bunker factors");
+        Check(Read("S060Fairlie.cs").Contains("ScaleStores(simulation.Flow,IsRestoring,Parts.Car.gameObject,2f)"), "Power matrix Fairlie carries double stores");
         Check(Read("S060MeyerCapacity.cs").Contains("internal const float Water = 8800f, Coal = 3500f;"), "Power matrix Meyer stores match S060MeyerCapacity");
         Check(Read("S060FairlieSupport.cs").Contains("dryMass + S060FairliePlan.TotalAddedMass"), "Power matrix Fairlie mass matches what S060FairlieSupport applies");
         Check(Read("S060XvHtvSupport.cs").Contains("S060XvHtvPlan.EmptyMass"), "Power matrix XV HTV mass matches what S060XvHtvSupport applies");

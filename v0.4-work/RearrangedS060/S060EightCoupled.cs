@@ -12,6 +12,7 @@ namespace RearrangedS060
         internal const float Driver4Z = S060Parts.Driver1Z - S060EightLayout.NativePitch;
         protected virtual int DriverCount => 4;
         private S060ConventionalStretch stretch;
+        private S060MeyerCapacity coalCapacity;
         private S060ConventionalMotion motion;
         private readonly List<GameObject> added = new List<GameObject>();
         private readonly List<(Transform mechanism, Vector3 position)> mechanismHome = new List<(Transform, Vector3)>();
@@ -21,10 +22,14 @@ namespace RearrangedS060
 
         protected override void Apply()
         {
-            stretch = new S060ConventionalStretch(Parts.Car, S060ConventionalBunkerPlan.FactorFor(DriverCount == 4 ? S060Arrangement.EightCoupled : S060Arrangement.TenCoupled));
+            float bunkerFactor = S060ConventionalBunkerPlan.FactorFor(DriverCount == 4 ? S060Arrangement.EightCoupled : S060Arrangement.TenCoupled);
+            stretch = new S060ConventionalStretch(Parts.Car, bunkerFactor);
             stretch.Apply(Parts.Body, Parts.MechanismLeft, Parts.MechanismRight);
             Physics.Apply(Scale.DriverRadius, BuildGeometry(), totalAxles: DriverCount,
                 driverWeightFraction: ConventionalPhysics.RatedDriverWeightFraction(DriverCount, DriverCount));
+            // As on the 0-6-2, coal grows with the bunker (James, 29 Dec 2026).
+            coalCapacity = S060MeyerCapacity.ScaleCoal(Parts.Car.SimController?.simFlow,
+                IsRestoring, Parts.Car.gameObject, bunkerFactor);
         }
 
         internal LocoSim.Implementations.Wheels.PoweredWheel[] BuildGeometry()
@@ -76,7 +81,11 @@ namespace RearrangedS060
         }
         protected override void Undo()
         {
-            try { Physics.Restore(); }
+            try
+            {
+                try { coalCapacity?.Dispose(); coalCapacity = null; }
+                finally { Physics.Restore(); }
+            }
             finally
             {
                 try
