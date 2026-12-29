@@ -29,6 +29,15 @@ runs the native injector into the native tank for all three and after restoratio
 **The package with this rate is `build/release-0.9.0-r3`;** its manifest and
 install receipt are beside it. The paragraphs below describe the superseded r2.
 
+r3: ZIP SHA-256 `479532C2...DC68`, core `918A7183...DF41`, built from `499ebd4a`,
+**the commit to tag**. Installed 29 December 2026 over the first 0.9.0; receipt in
+`build/install-20261229-r3`, full backup in
+`build/release-0.9.0-r3/backup-installed-0.9.0-first`. Not tagged, pushed or
+published, and not yet run in the game. Checks on that core: 19 Unity runtime
+audits, Saxon 45,974, Car Changer 48, donor visibility 35, independent slip 323.
+Dryope model 6,395; multiplayer 219 + 72 + 32; power matrix 1,665,288; all source
+suites and engine probes. Fairlie model audit: the same stale hatch items only.
+
 The package in `build/release-0.9.0-r2` replaces the one described below and
 also includes the single Multiplayer lookup. Nothing here has run in the game.
 
@@ -49,6 +58,9 @@ James asked for a full review of the installed build against the base game and
 required mods, then 0.9.0 for GitHub and Nexus if it checks out. The review
 rebuilt the installed 21 December core (identical apart from the embedded commit
 id), read the runtime source and compared it with decompiled B99.
+
+**Superseded: package, install and tag details in this section are for the first
+0.9.0. Use r3 above.**
 
 Fixed in `59fad217`; the commit message lists each cause. All were found by
 reading code. **None has been reproduced or checked in the running game.**
