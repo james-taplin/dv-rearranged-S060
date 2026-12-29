@@ -87,6 +87,9 @@ public static class MeyerRefillNativeAudit
                 Definition("REFILL", true), Definition("CONSUME", true), Definition("AMOUNT", false), Definition("NORMALIZED", false), Definition("CAPACITY", false));
             var water = Container("water", "WATER", 4500); var coal = Container("coal", "COAL", 1200);
             var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(componentType)); list.Add(water); list.Add(coal);
+            // Only the native water-rate field is needed here; the Saxon audit injects with a complete native boiler.
+            var boiler = FormatterServices.GetUninitializedObject(sim.GetType("LocoSim.Implementations.Boiler", true)); Set(boiler, "waterConsumptionMultiplier", 2f); list.Add(boiler);
+            float WaterRate() => (float)Get(boiler, "waterConsumptionMultiplier");
             var flowType = sim.GetType("LocoSim.Implementations.SimulationFlow", true);
             var flow = FormatterServices.GetUninitializedObject(flowType); Set(flow, "OrderedSimComps", list);
             // Inactive native host: actual resource aggregate and native mass
@@ -144,6 +147,7 @@ public static class MeyerRefillNativeAudit
             owner = Apply(false, service);
             Check(ReferenceEquals(Report()[waterKey], waterData) && ReferenceEquals(Report()[coalKey], coalData), "Existing station data objects survive the conversion.");
             Check((float)Get(waterData, "maxValue") == 8800 && (float)Get(coalData, "maxValue") == 3500, "Meyer exposes enlarged capacities to native servicing.");
+            Check(WaterRate() == 1.5f, "Meyer draws 1.5 tank litres per boiler litre.");
             Check((float)moduleType.GetProperty("BuyMaxLimit").GetValue(module) == 4300f, "Already-bound native water station offers the extra 4300 litres.");
             Set(module, "locoParamData", coalData);
             Check((float)moduleType.GetProperty("BuyMaxLimit").GetValue(module) == 2300f, "Native coal station offers the extra 2300 kg.");
@@ -163,6 +167,7 @@ public static class MeyerRefillNativeAudit
             Check(NativeMass() == 53300f, "Native mass uses enlarged actual stores rather than stock normalized capacity.");
             ((IDisposable)owner).Dispose(); owner = null;
             Check(Amount(water) == 4500 && Amount(coal) == 1200, "Return to stock clamps full stores without replacing containers.");
+            Check(WaterRate() == 2f, "Return to stock restores the native water rate.");
             Check(NativeMass() == 46700f && rigidbody.mass == 46700f, "Stock clamp immediately refreshes native total and body mass without waiting 120 seconds.");
             Check((float)Get(waterData, "maxValue") == 4500 && (float)Get(coalData, "maxValue") == 1200, "Existing station references restore their stock maxima.");
             for (int cycle = 0; cycle < 3; cycle++)
@@ -223,6 +228,7 @@ public static class MeyerRefillNativeAudit
                 Check(Mathf.Abs((float)moduleType.GetProperty("BuyMaxLimit").GetValue(module) - (full - 1200f)) < .01f, "Native coal station offers the longer bunker's extra coal: " + factor);
                 update.Invoke(service, new object[] { coalKey, full - 1200f });
                 Check(Mathf.Abs(Amount(coal) - full) < .01f, "Native refill fills the longer bunker: " + factor);
+                Check(WaterRate() == 2f, "Longer bunkers keep the native water rate: " + factor);
                 RefreshNativeMass(); Check(Mathf.Abs(NativeMass() - (45500f + full)) < .1f, "Native mass includes the longer bunker's coal: " + factor);
                 ((IDisposable)owner).Dispose(); owner = null;
                 Check(Amount(coal) == 1200 && (float)Get(Report()[coalKey], "maxValue") == 1200, "Stock coal limit returns: " + factor);

@@ -41,9 +41,7 @@ namespace RearrangedS060
             var fire=car.SimController.connectionsDefinition.executionOrder.OfType<FireboxDefinition>().Single();
             definition.spawnWaterLevel=S060XvHtvPlan.BoilerDesignContents-fire.DefaultMassValue();
             definition.safetyValveOpeningPressure=16f;definition.safetyValveClosingPressure=15.5f;
-            // Historical stores use one litre per litre injected. The native
-            // S060's gameplay 2x tank-water consumption is not inherited here.
-            definition.waterConsumptionMultiplier=1f;
+            definition.waterConsumptionMultiplier=S060MeyerCapacity.TankLitresPerBoilerLitre;
             var derived=new Boiler(definition);
             if(!S060MultiplayerSync.IsSimulationAuthority)
             {

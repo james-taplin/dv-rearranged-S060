@@ -627,6 +627,19 @@ public static class XvHtvNativeAudit
         float PortValue(object o,string name)=>(float)Read(Read(o,name),"Value");
         void SetPort(object o,string name,float value)=>Set(Read(o,name),"Value",value);
         var fields=data.components.Single(c=>c.kind=="BoilerDefinition").fields;
+        // Wire the real injector to the real tank and measure litres drawn per litre fed.
+        var portType=sim.GetType("LocoSim.Implementations.Port",true);var injector=Activator.CreateInstance(portType,"test",PortDef("INJECTOR",true),0f);Set(injector,"Value",1f);
+        void Wire(string reference,object port)=>Read(boiler,reference).GetType().GetMethod("SetPortReference").Invoke(Read(boiler,reference),new[]{port});
+        Wire("injectorControl",injector);Wire("water",Read(water,"amountReadOut"));Wire("waterConsumption",Read(water,"consumeExtIn"));
+        var gameParams=sim.GetTypes().Single(t=>t.Name=="SimGameParams");Call(boiler,"SetGameParams",Activator.CreateInstance(gameParams,new object[]{true,true,true,1f,1f}));
+        void WaterDraw(float expected,string label)
+        {
+            float tank=PortValue(water,"amountReadOut"),held=Value(boiler.GetType().GetField("vessel",All).GetValue(boiler),"mass");
+            Call(boiler,"SimulateInjector",1f);
+            float drawn=tank-PortValue(water,"amountReadOut"),fed=Value(boiler.GetType().GetField("vessel",All).GetValue(boiler),"mass")-held;
+            Check(fed>1f&&Mathf.Abs(drawn/fed-expected)<.01f,label+" draws "+expected+" tank litres per boiler litre; drawn "+drawn+", fed "+fed);
+            Set(Read(water,"amountReadOut"),"Value",tank);
+        }
         var vesselField=boiler.GetType().GetField("vessel",All);var volumeField=boiler.GetType().GetField("totalVolume",All);
         float oldVolume=(float)volumeField.GetValue(boiler);var originalVessel=vesselField.GetValue(boiler);float oldPressure=Value(originalVessel,"pressure");float oldMass=Value(originalVessel,"mass");
         try
@@ -637,7 +650,7 @@ public static class XvHtvNativeAudit
             Check(Value(bd,"safetyValveOpeningPressure")==16f&&Value(bd,"safetyValveClosingPressure")==15.5f,"Native safety valve has correct absolute pressure reference");
             Check(Mathf.Abs(Value(newVessel,"pressure")-oldPressure)<.01f&&Mathf.Abs(Value(newVessel,"mass")-oldMass*newVolume/oldVolume)<.01f,"Native resizing preserves pressure and normalized inventory");
             Check(Mathf.Abs(PortValue(boiler,"waterMassReadOut")-Value(newVessel,"mass"))<.001f,"Native water mass port updates immediately with volume");
-            Check((float)boiler.GetType().GetField("waterConsumptionMultiplier",All).GetValue(boiler)==1f,"XV HTV tank-water consumption uses physical one-to-one injection");
+            var hot=Call(boiler,"GetSaveStateData");WaterDraw(1.5f,"XV HTV");Call(boiler,"SetSaveStateData",hot);newVessel=vesselField.GetValue(boiler);
             var saved=Call(boiler,"GetSaveStateData");Call(boiler,"SetSaveStateData",saved);Check(saved.ToString()==Call(boiler,"GetSaveStateData").ToString(),"Native boiler hot-state format round-trips under XV HTV volume");
             var plan=mod.GetType("RearrangedS060.S060XvHtvPlan",true);float coalCapacity=(float)plan.GetField("Coal",All).GetRawConstantValue(),dryMass=(float)plan.GetField("EmptyMass",All).GetRawConstantValue();
             float expectedSteel=(2.60f+1.15f+2*2.64f)*((-3.499817f+4.211569f)*1.5f)*.006f*7850f;
@@ -664,6 +677,10 @@ public static class XvHtvNativeAudit
             Call(plant,"Dispose");plant=null;
             foreach(var f in fields)Check(Value(bd,f.name)==f.value,"Original native boiler field restored: "+f.name);
             Check((float)volumeField.GetValue(boiler)==oldVolume&&Mathf.Abs(PortValue(boiler,"waterMassReadOut")-Value(vesselField.GetValue(boiler),"mass"))<.001f,"Native volume and published mass restore together");
+            var kept=Call(boiler,"GetSaveStateData");WaterDraw(2f,"Restored stock S060");
+            capacity=ct.GetMethod("Apply",All).Invoke(null,new object[]{flow,false,null});WaterDraw(1.5f,"Meyer");Call(capacity,"Dispose");capacity=null;WaterDraw(2f,"Stock S060 after Meyer");
+            capacity=ct.GetMethod("ScaleStores",All).Invoke(null,new object[]{flow,false,null,2f});Check(Value(water,"capacity")==9000,"Fairlie doubles the native tank");WaterDraw(1.5f,"Fairlie");Call(capacity,"Dispose");capacity=null;WaterDraw(2f,"Stock S060 after Fairlie");
+            Call(boiler,"SetSaveStateData",kept);
             var sync=mod.GetType("RearrangedS060.S060MultiplayerSync",true);
             var replicaVessel=vesselField.GetValue(boiler);
             // Use only the actual ports exposed by this B99 native boiler.

@@ -19,15 +19,22 @@ to a `LocoResourceReceiver` box and the shovel uses the pile trigger:
 Saxon water: `S060XvHtvPlant` sets `waterConsumptionMultiplier` to 1. The native
 S060 uses 2 and the S282 uses 4. It came with the first Saxon commit `356fae65`,
 whose comment says its historical tank size should pay out litre for litre. No
-note records James asking for it. Unchanged; his call.
+note records James asking for it.
+
+James then chose 1.5 for the Saxon, Meyer and Fairlie
+(`S060MeyerCapacity.TankLitresPerBoilerLitre`). The Meyer and Fairlie previously
+used the native 2 and return to it on removal; every other layout keeps 2. Full
+tanks at full steam: Meyer 44 minutes, Fairlie 45, Saxon 42. The Saxon audit now
+runs the native injector into the native tank for all three and after restoration.
+**The package with this rate is `build/release-0.9.0-r3`;** its manifest and
+install receipt are beside it. The paragraphs below describe the superseded r2.
 
 The package in `build/release-0.9.0-r2` replaces the one described below and
 also includes the single Multiplayer lookup. Nothing here has run in the game.
 
 Package: `build/release-0.9.0-r2/RearrangedS060-0.9.0-UMM.zip`, SHA-256
-`8F6E66B5...B557`, core `30CF4D2E...B459`, built from `b6aaf25a`. **That is now
-the commit to tag.** Not installed, tagged, pushed or published; the installed
-copy is still the earlier 0.9.0 from `ad00caf8`.
+`8F6E66B5...B557`, core `30CF4D2E...B459`, built from `b6aaf25a`. Superseded
+by r3 and never installed.
 
 Checks on that exact core: 19 Unity runtime audits, Saxon 45,968, Car Changer 48,
 donor visibility 35, independent slip 323. Dryope model 6,395; multiplayer

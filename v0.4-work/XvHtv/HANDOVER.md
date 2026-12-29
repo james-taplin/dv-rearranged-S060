@@ -777,7 +777,8 @@ it is not a full steam-table or two-phase receiver model.
 Native boiler implementations and ports remain. Factory-derived caches use a
 1.450 m diameter, estimated 7.500 m effective length and 0.80 free-volume factor
 (about 9.91 cubic metres). Valve opening/closing is 16.0/15.5 bar absolute,
-representing 15 bar gauge working pressure. Injector consumption is one-to-one;
+representing 15 bar gauge working pressure. Injector consumption was one-to-one
+(1.5 tank litres per boiler litre since 29 December 2026, with the Meyer and Fairlie);
 the stock S060's 2x tank-water gameplay multiplier is restored when removed.
 The native S060 firebox, firing and superheater behavior are retained. Historical
 evaporation and sustained power have not been established by this implementation.
