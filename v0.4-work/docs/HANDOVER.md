@@ -39,7 +39,8 @@ Pushed 30 December 2026 at James's request to the public default branch
 `rearranged-s060` of `james-taplin/dv-rearranged-S060` as merge `e06fd0bc` (local
 branch `public-0.9.0`), with tag `v0.9.0`; no force. Its tree is this folder at the
 root plus `TenderVariants` and the public branch's `archive`, `lib`, `models` and
-`s282_drivetrain`. A draft pre-release holds the zip. Not published on GitHub or Nexus.
+`s282_drivetrain`. The GitHub pre-release was published
+on 30 December 2026 at James's request; its public zip matches the r4 hash. Not yet on Nexus.
 
 ## LP chest gauge on the compounds - 30 December 2026
 
