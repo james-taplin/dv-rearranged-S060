@@ -1,3 +1,33 @@
+## Multiplayer and clean-up review, 0.9.0 r4 - 30 December 2026
+
+Package `build/release-0.9.0-r4` from `135c6f3f`: 16 files, 8,297,500 bytes, SHA-256
+`C58AD86D27A37A5E18F05F2F7BFB8D510AD08D1509CCFB936AB56CED06FFAB59`. It includes the
+LP gauge below. **Packaged, not installed. Not tagged, pushed or published.**
+
+Fault fixed: with DV Multiplayer enabled but `RearrangedS060.Multiplayer` unable to
+start, the core's startup lock also withdrew simulation authority. Every S060
+engine ticks through that check, stock included, so all S060s lost power in single
+player. The lock now blocks arrangement changes only. A connected or rejected guest
+still has no authority. The add-on targets DV Multiplayer 0.1.16.0, the current
+public release on this date; a future incompatible API was the likely trigger.
+Rearranged S282 has the same authority rule on its second and third engines
+(`MultiplayerSync.IsSimulationAuthority`, `3.2.x-indev`). Not changed there.
+
+Clean-up: the handshake no longer logs one exception every frame; removed members
+nothing calls and unused imports; dropped the two asset READMEs from the package
+(the Meyer one said 0.4.4-indev and had the compound stages reversed). No game
+textures or audio are bundled. The bundles are unchanged.
+
+Run on the packaged DLL: 20 Unity audits including `compound-gauge`, Saxon 45,974
+checks / 794 poses, donors 35, Car Changer 48, Dryope 6,395, independent slip 323.
+Source suites: multiplayer 219 + 73 + 32, functional 272, transactions 65, Meyer 89,
+layout 224, oiling 688, trace 162, transitions 100, articulated 66,591, Dockside
+native 17, Meyer native 18, power matrix 1,665,288. The Fairlie model audit fails
+only its stale left water-hatch items, word for word as on 29 December.
+
+Saxon, donor, Fairlie and Dryope audits ran in a scratch copy of the Unity project.
+Still open: no game run of 0.9.0 is recorded and no real two-player session.
+
 ## LP chest gauge on the compounds - 30 December 2026
 
 James asked for the S282 compounds' LP gauge, with brass housing and glass, above
@@ -22,8 +52,7 @@ removal, missing glass. Also passed on that build: conversion-native 61, Car
 Changer 48, Saxon 45974, functional 272, transactions 65, transitions 100, Meyer 89,
 multiplayer 219 + 72 + 32. The full package run is still due on the next build.
 
-**Committed only. Not packaged or installed: James is holding the install for one
-more change.** The installed copy is still r3 from `499ebd4a`.
+Packaged in r4 above. The installed copy is still r3 from `499ebd4a`.
 
 S282 note: its LP needle keeps CHEST's +/-135 sweep on a print drawn for +/-120
 (`WheelRearranger.CompoundGauges.cs`), so it reads low below 4 bar and high above.
