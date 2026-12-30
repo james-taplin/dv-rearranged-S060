@@ -24,12 +24,11 @@ New-Item -ItemType Directory -Path $stage -Force | Out-Null
 $info = Get-Content (Join-Path $repo 'Info.json') -Raw | ConvertFrom-Json
 $oldInfo = Get-Content (Join-Path $tested 'package\RearrangedS060\Info.json') -Raw | ConvertFrom-Json
 if ($info.Id -ne 'RearrangedS060' -or $info.Version -ne $Version -or $info.EntryMethod -ne $oldInfo.EntryMethod -or
-    $info.Requirements -notcontains 'DVCustomCarLoader' -or $info.Requirements -notcontains 'LocoMeshSplitter') { throw 'Invalid combined-mod metadata.' }
+    $info.Requirements -notcontains 'DVCustomCarLoader' -or $info.Requirements -notcontains 'LocoMeshSplitter' -or $info.Requirements -notcontains 'DVCarChanger') { throw 'Invalid combined-mod metadata.' }
 Copy-Item -LiteralPath $runtimeEntry[0].Path -Destination $stage -Force
 foreach ($name in @('Info.json','LICENSE','CREDITS.md')) { Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $stage -Force }
 Copy-Item -LiteralPath (Join-Path $repo 'docs\nexus\CORE_README.txt') -Destination (Join-Path $stage 'README.md') -Force
 Copy-Item -LiteralPath (Join-Path $repo 'docs\nexus\INSTALL.txt') -Destination $stage -Force
-Copy-Item -LiteralPath (Join-Path $repo "docs\nexus\CHANGELOG-$Version.txt") -Destination (Join-Path $stage 'CHANGELOG.txt') -Force
 $assets = @(
     @{ id='RS060_Meyer_0440'; directory='Meyer'; version='0.7.0'; readme='MEYER_README.txt' },
     @{ id='RS060_Franklin_Dockside_0440'; directory='Dockside'; version='0.8.1'; readme='DOCKSIDE_README.txt' }
@@ -57,7 +56,24 @@ New-Item -ItemType Directory -Path $shayTarget -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $shay.FullName 'shay_running_gear') -Destination $shayTarget -Force
 $payload += [ordered]@{ relative='assets\Shay\shay_running_gear'; hash=$conventional.shayBundleSha256; kind='Original-only Shay models; live DV wheel aliases' }
 foreach ($file in $payload) { if ((Get-FileHash (Join-Path $stage $file.relative)).Hash -ne $file.hash) { throw 'Runtime/asset payload changed.' } }
-$expected = @('RearrangedS060.dll','Info.json','LICENSE','CREDITS.md','README.md','INSTALL.txt','CHANGELOG.txt','assets\Meyer\ccl_bundle','assets\Meyer\README.md','assets\Dockside\ccl_bundle','assets\Dockside\README.md','assets\Shay\shay_running_gear')
+$fairlieSource=Join-Path $repo 'build\fairlie-0.4\car-changer-candidate\RearrangedS060\assets\Fairlie\fairlie_bodywork'
+$fairlieAuthoring=Get-Content (Join-Path $repo 'build\fairlie-0.4\car-changer-authoring-validation.json') -Raw | ConvertFrom-Json
+$fairlieModel=Get-Content (Join-Path $repo 'build\fairlie-0.4\model-current.json') -Raw | ConvertFrom-Json
+if(-not $fairlieAuthoring.passed -or -not $fairlieAuthoring.nativeAssetsExcluded -or -not $fairlieModel.passed -or
+    $fairlieModel.runtimeSha256 -ne $runtimeEntry[0].Hash -or (Get-FileHash $fairlieSource).Hash -ne $fairlieAuthoring.bundleSha256){throw 'Missing current Fairlie Car Changer asset/model evidence.'}
+$fairlieTarget=Join-Path $stage 'assets\Fairlie'
+New-Item -ItemType Directory -Path $fairlieTarget -Force | Out-Null
+Copy-Item -LiteralPath $fairlieSource -Destination $fairlieTarget -Force
+$payload += [ordered]@{relative='assets\Fairlie\fairlie_bodywork';hash=$fairlieAuthoring.bundleSha256;kind='Original-only Fairlie fixed bodywork; Car Changer material/explosion markers'}
+$meyerBody=Join-Path $repo 'build\fairlie-0.4\meyer-integration\meyer_bodywork'
+$meyerCC=Get-Content (Join-Path $repo 'build\fairlie-0.4\meyer-car-changer-current.json') -Raw | ConvertFrom-Json
+if(-not $meyerCC.passed -or $meyerCC.runtimeSha256 -ne $runtimeEntry[0].Hash -or (Get-FileHash $meyerBody).Hash -ne $meyerCC.bundleSha256){throw 'Missing exact-runtime Meyer Car Changer integration evidence.'}
+$meyerTarget=Join-Path $stage 'assets\MeyerBodywork'
+New-Item -ItemType Directory -Path $meyerTarget -Force | Out-Null
+Copy-Item -LiteralPath $meyerBody -Destination $meyerTarget -Force
+$payload += [ordered]@{relative='assets\MeyerBodywork\meyer_bodywork';hash=$meyerCC.bundleSha256;kind='Corrected UV2 original-only Meyer Car Changer bodywork'}
+$payload += & (Join-Path $repo 'Stage.Tender.ps1') -ModRoot $stage
+$expected = @('assets\Tender\ccl_bundle','RearrangedS060.dll','Info.json','LICENSE','CREDITS.md','README.md','INSTALL.txt','assets\Meyer\ccl_bundle','assets\Meyer\README.md','assets\Dockside\ccl_bundle','assets\Dockside\README.md','assets\Shay\shay_running_gear','assets\Fairlie\fairlie_bodywork','assets\MeyerBodywork\meyer_bodywork')
 $actual = @(Get-ChildItem -LiteralPath $stage -Recurse -File | ForEach-Object { $_.FullName.Substring($stage.Length + 1) })
 if (@(Compare-Object $expected $actual).Count -or @(Get-ChildItem $package -Force).Count -ne 1) { throw 'Unexpected files in the combined package.' }
 $archive = Join-Path $out "RearrangedS060-$Version-UMM.zip"
@@ -82,16 +98,12 @@ if ($StagedOnly) {
     Copy-Item -LiteralPath (Join-Path $repo "docs\nexus\CHANGELOG-$Version.txt") -Destination (Join-Path $out 'STAGED-README.txt') -Force
 } else {
     Copy-Item -LiteralPath (Join-Path $repo 'docs\nexus\NEXUS_RELEASE_COPY.txt') -Destination $out -Force
-    $description = Join-Path $repo "docs\nexus\FILE_DESCRIPTION-$Version.txt"
-    if (Test-Path -LiteralPath $description) { Copy-Item -LiteralPath $description -Destination $out -Force }
-    $oldStageNote = Join-Path $out 'STAGED-README.txt'
-    if (Test-Path -LiteralPath $oldStageNote) { Remove-Item -LiteralPath $oldStageNote }
 }
 [ordered]@{
-    utc=[DateTime]::UtcNow.ToString('o'); version=$Version; status=$(if ($StagedOnly) { 'Staged candidate; not installed or published' } else { 'Release package; not published' })
+    utc=[DateTime]::UtcNow.ToString('o'); version=$Version; status=$(if ($StagedOnly) { 'Staged candidate; not installed or published' } else { 'Public beta package; not published' })
     testedPackageReceipt=$receiptPath; testedPackageReceiptSha256=(Get-FileHash $receiptPath).Hash
     runtimeSha256=$runtimeEntry[0].Hash; binaryPayloadUnchanged=$true; payload=$payload
-    packaging='One UMM ZIP, one RearrangedS060 folder/Info.json, two recursively discovered native CCL bundles and original-only Shay model bundle; no nested ZIPs'
+    packaging='One UMM ZIP and mod identity; native CCL donors, original-only Shay and Fairlie bundles; separately installed Car Changer dependency'
     migration='Existing three-part installs: uninstall the two old standalone asset packs in UMM before installing; keep RearrangedS060 and its settings'
     sourceDocumentHashes=@(Get-ChildItem (Join-Path $repo 'docs\nexus') -File | Get-FileHash | Select-Object Path,Hash)
     files=@(Get-ChildItem $stage -Recurse -File | Get-FileHash | Select-Object Path,Hash)

@@ -19,6 +19,8 @@ namespace RearrangedS060
         private readonly GameObject root;
         private readonly string engine;
         private readonly bool animated;
+        private bool externallyAnimated;
+        internal void UseExternalMotion() => externallyAnimated=true;
         private readonly bool reverseVisual;
         private readonly int cylinders;
         private readonly List<CylinderCockLayeredPortReader> audio = new List<CylinderCockLayeredPortReader>();
@@ -42,7 +44,7 @@ namespace RearrangedS060
                 motion.Add(reader); reader.Init(port);
             }
             if (animated && motion.Count != 1) throw new InvalidOperationException("Dockside bogie requires one native crank animation reader.");
-            if (!animated && motion.Count == 0 && cylinders == 2)
+            if (!externallyAnimated && !animated && motion.Count == 0 && cylinders == 2)
             {
                 wheels = root.AddComponent<S060CrankWheels>();
                 flow.TryGetPort(engine + ".CRANK_ROTATION", out var crank);

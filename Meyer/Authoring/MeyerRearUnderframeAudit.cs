@@ -27,8 +27,8 @@ public sealed class MeyerRearUnderframeAudit
     {
         this.root=root;this.rear=rear;
         fixedFrame=root.GetComponentsInChildren<MeshFilter>().Single(f=>f.name=="Meyer fixed tank-frame bearers");
-        unitFrame=rear.GetComponentsInChildren<MeshFilter>().Single(f=>f.name=="Meyer rear plate frame and spring saddles");
-        if(!fixedFrame.transform.IsChildOf(root.Find("[Meyer R2 bodywork]"))||!unitFrame.transform.IsChildOf(rear))throw new InvalidOperationException("Separate body and swivelling frame ownership required.");
+        unitFrame=root.GetComponentsInChildren<MeshFilter>().Single(f=>f.name=="Meyer rear plate frame and spring saddles");
+        if(!fixedFrame.transform.IsChildOf(root.Find("[Meyer R2 bodywork]"))||!unitFrame.transform.IsChildOf(root.Find("[Meyer R2 bodywork]/Rear unit visuals")))throw new InvalidOperationException("Separate body and swivelling frame ownership required.");
         floors=root.GetComponentsInChildren<MeshFilter>().Where(f=>f.sharedMesh!=null&&(f.name=="s060_body"||f.name=="Meyer R2 ironwork")).ToArray();
         MeshFilter Part(string n)=>root.GetComponentsInChildren<MeshFilter>().Single(f=>f.name==n);
         link=Part("Meyer heavy articulated drawbar");housing=Part("Meyer short drawgear housing");
@@ -37,6 +37,8 @@ public sealed class MeyerRearUnderframeAudit
     public int ValidatePose(MeshFilter[] pipes)
     {
         poses++;int checks=0;
+        var follower=unitFrame.transform.parent;
+        if(Vector3.Distance(follower.position,rear.position)>.00001f||Quaternion.Angle(follower.rotation,rear.rotation)>.001f)throw new InvalidOperationException("DVCC rear visual group must track the native bogie exactly.");checks++;
         bool Shown(MeshFilter f)=>f.sharedMesh!=null&&f.GetComponent<Renderer>()!=null&&f.GetComponent<Renderer>().enabled&&f.GetComponentsInParent<Transform>(true).All(t=>t.gameObject.activeSelf);
         var moving=rear.GetComponentsInChildren<MeshFilter>().Where(Shown).ToArray();
         // Verify both real eyes stay concentric with their pins; the link is
@@ -97,7 +99,7 @@ public sealed class MeyerRearUnderframeAudit
         bool openPlate=!plateLeft&&!plateRight&&Vertices(plate).Where(p=>p.y>1.619f&&p.y<1.621f&&Mathf.Abs(p.x)>1f).Max(p=>p.z)<-4.379f;
         bool locoMount=Joins(housing,new Vector3(0,1.08f,-3.95f),new Vector3(.60f,.32f,.36f));
         bool unitMount=new SteamMeshContact.Shell(rearFork,root).Intersects(new SteamMeshContact.Shell(unitFrame,root));
-        bool owned=rearFork.transform.IsChildOf(rear)&&!frontFork.transform.IsChildOf(rear)&&!link.transform.IsChildOf(rear);
+        bool owned=rearFork.transform.parent==unitFrame.transform.parent&&frontFork.transform.parent==link.transform.parent&&rearFork.transform.parent.parent==link.transform.parent;
         bool upperBridgeRemoved=!left&&!right&&Vertices(fixedFrame).Max(p=>p.z)<-4.379f;
         bool passed=upperBridgeRemoved&&openPlate&&locoMount&&unitMount&&owned&&upper;
         File.WriteAllText(Path.Combine(output,"meyer-repair-contract.json"),JsonUtility.ToJson(new RepairReport{

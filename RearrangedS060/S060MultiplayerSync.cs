@@ -6,7 +6,6 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
-using DV.Utils;
 using LocoMeshSplitter.MeshLoaders;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -20,7 +19,7 @@ namespace RearrangedS060
     // This class owns only the extra arrangement state absent from native car packets.
     internal static class S060MultiplayerSync
     {
-        internal const int Protocol = 2;
+        internal const int Protocol = 3;
         internal const int MaxStateLength = 32768;
         internal const int MaxRetainedTombstones = 256;
         internal const int MaxRetainedStates = 8192;
@@ -28,6 +27,8 @@ namespace RearrangedS060
         private enum Role { Offline, Host, Client, Blocked }
         private static Role role;
         private static bool accepted, canChange, bridgeLoaded, bridgeStartupBlocked;
+        private static bool multiplayerSearched;
+        private static UnityModManager.ModEntry multiplayerMod;
         private static int bridgeAttempts;
         private static float nextTick, nextBridgeAttempt;
         private static string buildIdentity;
@@ -49,7 +50,10 @@ namespace RearrangedS060
         internal static long SessionEpoch => sessionEpoch;
         internal static bool IsHost => role == Role.Host;
         internal static bool IsClient => role == Role.Client || role == Role.Blocked;
-        internal static bool IsSimulationAuthority => role == Role.Offline || role == Role.Host;
+        // While the bridge cannot start no host is known, and every S060 engine runs
+        // only under this authority. Treating that lock as a guest would leave all
+        // S060s, stock included, without power in plain single player.
+        internal static bool IsSimulationAuthority => !IsConfirmedClient;
         internal static bool ApplyingRemote => applyingCar != null;
         internal static bool InSession => role != Role.Offline;
         internal static Action<string> BroadcastState;
@@ -68,7 +72,7 @@ namespace RearrangedS060
                         string Digest(string path) => File.Exists(path)
                             ? BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(path))).Replace("-", "") : "missing";
                         var parts = new List<string> { "RearrangedS060.dll:" + Digest(typeof(Main).Assembly.Location) };
-                        foreach (string relative in new[] { "RearrangedS060.Multiplayer.dll", "assets/Meyer/ccl_bundle", "assets/Dockside/ccl_bundle", "assets/Shay/shay_running_gear", "assets/Shared/s060_stereo_standard" })
+                        foreach (string relative in new[] { "RearrangedS060.Multiplayer.dll", "assets/Meyer/ccl_bundle", "assets/Dockside/ccl_bundle", "assets/Tender/ccl_bundle", "assets/Shay/shay_running_gear", "assets/Fairlie/fairlie_bodywork", "assets/MeyerBodywork/meyer_bodywork", "assets/Dryope/dryope_machinery", "assets/Shared/s060_stereo_standard" })
                             parts.Add(relative + ":" + Digest(Path.Combine(Main.ModPath, relative)));
                         // Identical DLLs with stale or replaced meshes can still
                         // produce different running gear. Hash the runtime assets
@@ -103,8 +107,15 @@ namespace RearrangedS060
         private static void TryLoadBridge()
         {
             if (bridgeLoaded) return;
-            var mod = UnityModManager.FindMod("Multiplayer");
-            if (mod == null || !mod.Active)
+            // UMM completes its mod list before loading any mod and never adds to
+            // it later, so search once. Only Active can change while running.
+            if (!multiplayerSearched)
+            {
+                multiplayerMod = UnityModManager.FindMod("Multiplayer");
+                multiplayerSearched = true;
+            }
+            if (multiplayerMod == null) return;
+            if (!multiplayerMod.Active)
             {
                 // Failed optional startup must not leave ordinary single player
                 // locked after Multiplayer is disabled. A loaded adapter handles
@@ -216,6 +227,18 @@ namespace RearrangedS060
         }
 
         internal static bool DeferAutomatic(TrainCar car) => IsClient;
+
+        // A connected or host-rejected client. Unlike IsClient it excludes the
+        // bridge-startup lock, which also holds in plain single player while
+        // DV Multiplayer is enabled but the S060 bridge cannot start.
+        internal static bool IsConfirmedClient => role == Role.Client || role == Role.Blocked && !bridgeStartupBlocked;
+
+        // Saved-car restore runs only from native CarsSaveManager.RestoreCarState,
+        // which DV Multiplayer's own load prefix skips on clients. So only a
+        // confirmed client refuses it; the startup lock must not drop a single
+        // player's saved arrangements (S282 d9e5ba45). Random/automatic choices
+        // and player changes stay locked as before.
+        internal static bool MayRestoreSaved => !IsConfirmedClient;
 
         internal static bool BeforeSwitch(TrainCar car) => !IsClient || accepted && ReferenceEquals(car, applyingCar);
 
@@ -374,11 +397,11 @@ namespace RearrangedS060
             {
                 if (!states.TryGetValue(car.CarGUID, out var state) || state.Removed || failed.Contains(car.CarGUID)) continue;
                 if (applied.TryGetValue(car.CarGUID, out var previous) && ReferenceEquals(previous.Car, car) && previous.Revision == state.Revision) continue;
-                // An exploded car legitimately retains its host arrangement,
-                // but the native model/material swap must finish repair before
-                // rebuilding its running gear. Leave the newest revision queued
-                // and do not count wreck time toward initialization failure.
-                if (car.isExploded || car.GetComponent<ExplosionModelHandler>()?.usingExplodedModel == true)
+                // Wrecked/derailed cars retain their host arrangement. Wait for
+                // native repair/rerailing before rebuilding the running gear;
+                // neither state counts toward an initialization timeout.
+                if (car.isExploded || car.GetComponent<ExplosionModelHandler>()?.usingExplodedModel == true ||
+                    car.derailed || car.Bogies?.Any(b => b != null && b.HasDerailed) == true)
                 {
                     waitingSince.Remove(car.CarGUID);
                     continue;

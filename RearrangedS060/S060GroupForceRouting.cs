@@ -9,16 +9,6 @@ namespace RearrangedS060
         // A group may span multiple native bogies; groups may share a bogie.
         // axleCounts[g,b] records that group's physical driven axles on that
         // bogie. Exactly one input force is apportioned among those contacts.
-        public static float[] Distribute(float[] forces, int[,] axleCounts)
-        {
-            if (forces == null || axleCounts == null || axleCounts.GetLength(0) != forces.Length || axleCounts.GetLength(1) == 0)
-                throw new ArgumentException("Group/bogie dimensions do not match.");
-            var output = new float[axleCounts.GetLength(1)];
-            DistributeInto(forces, axleCounts, output);
-            return output;
-        }
-
-        // Same operation order as Distribute, with a caller-owned output buffer.
         public static void DistributeInto(float[] forces, int[,] axleCounts, float[] output)
         {
             if (forces == null || axleCounts == null || output == null || ReferenceEquals(forces, output) ||

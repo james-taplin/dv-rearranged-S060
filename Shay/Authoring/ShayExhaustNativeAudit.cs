@@ -133,7 +133,45 @@ public static class ShayExhaustNativeAudit
                 if (Enum.IsDefined(mode.FieldType, "Dryope"))
                 {
                     mode.SetValue(bank, Enum.Parse(mode.FieldType, "Dryope")); Call(owner, "Refresh");
-                    foreach (string field in fields) Check(ReferenceEquals(Get(reader, field), original[field]), "Dryope unaffected: " + field);
+                    Check((int)Audit("SubscriberCount", ports["steamEngine.CHUFF_EVENT"]) == 1, "Dryope has one native callback");
+                    foreach (string field in fields.Take(3))
+                    {
+                        var phases=(Array)Get(reader,field);
+                        Check(!ReferenceEquals(phases,original[field])&&phases.Length==6,"Dryope reuses the full Shay sound bank: "+field);
+                        foreach(var phase in phases)Check(((AudioClip[])Get(phase,"chuffVariations")).All(c=>c.name.StartsWith("RS060_Shay_")),"Dryope uses authored Shay takes");
+                    }
+                    foreach(string field in fields.Skip(6))Check(ReferenceEquals(Get(reader,field),original[field]),"Dryope retains native wet/ash effects: "+field);
+                    var dryopeLoops=(Array)Get(reader,"chuffLoops");Check(dryopeLoops.Length==8,"Dryope reuses eight geared loop rates");
+                    // Four beats/crank revolution, twice wheel speed, 1.2 m drivers.
+                    // The loop bank is indexed by actual exhausts/sec, not cylinder count.
+                    float dryopeHz=5f/3.6f/(Mathf.PI*1.2f)*2*4;
+                    foreach(float hz in new[]{dryopeHz,dryopeHz*4,0})
+                    {
+                        Audit("SetValue",ports["steamEngine.CHUFF_FREQUENCY"],hz);Call(reader,"UpdateLoops");
+                        Check(Math.Abs((float)Audit("ReadPort",ports["steamEngine.CHUFF_FREQUENCY"])-hz)<.0001f,"Sound binding preserves Dryope frequency port");
+                        for(int i=0;i<dryopeLoops.Length;i++)
+                        {
+                            var loop=dryopeLoops.GetValue(i);
+                            if(((AnimationCurve)Get(loop,"chuffFrequencyToMasterVolume")).Evaluate(hz)<=0)continue;
+                            foreach(var layer in (Array)Get(Get(loop,"chuffLoop"),"layers"))
+                                Check(Math.Abs(((AudioSource)Get(layer,"source")).pitch*rates[i]-hz)<.001,"Dryope loop cadence follows its own geared engine");
+                        }
+                    }
+                    Audit("SetValue",ports["steamEngine.CHUFF_FREQUENCY"],.5f);int dryopeBefore=shots;
+                    foreach(float pressure in new[]{2f,8,12})
+                    {
+                        Audit("SetValue",ports["steamEngine.EXHAUST_PRESSURE"],pressure);
+                        for(int phase=0;phase<4;phase++)Call(reader,"OnChuff",(float)phase);
+                    }
+                    Check(shots-dryopeBefore==12,"Dryope's four native phase indices play the shared sound set in all pressure bands");
+                    Audit("SetValue",ports["steamEngine.EXHAUST_PRESSURE"],1f);
+                    Call(reader,"Deinit");
+                    foreach(string field in fields)Check(ReferenceEquals(Get(reader,field),original[field]),"Dryope stream-out restores "+field);
+                    Check(audioObject.transform.childCount==0,"Dryope stream-out removes owned sounds");
+                    Call(reader,"Init",car,flow);Check(audioObject.transform.childCount==1,"Dryope stream-in binds one sound subtree");
+                    mode.SetValue(bank,Enum.Parse(mode.FieldType,"Simple"));Call(owner,"Refresh");
+                    foreach(string field in fields)Check(ReferenceEquals(Get(reader,field),original[field]),"Leaving Dryope restores "+field);
+                    Check(audioObject.transform.childCount==0,"Leaving Dryope removes owned sounds");
                 }
             }
             // Invalid/incomplete original data must fail before donor mutation.
@@ -147,7 +185,7 @@ public static class ShayExhaustNativeAudit
             Call(reader, "Deinit"); Call(owners, "Remove", flow);
             string hash;
             using (var sha = System.Security.Cryptography.SHA256.Create()) using (var input = File.OpenRead(runtime)) hash = BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "");
-            File.WriteAllText(Path.Combine(output, "shay-exhaust-validation.json"), "{\"passed\":true,\"checks\":" + checks + ",\"runtimeSha256\":\"" + hash + "\",\"nativeReaderAndHooks\":true,\"sixPhaseBanks\":true,\"nativeCadence\":true,\"streamingRestoration\":true,\"dryopeUnchanged\":true,\"inactiveHost\":true,\"audiblePlaybackValidated\":false}");
+            File.WriteAllText(Path.Combine(output, "shay-exhaust-validation.json"), "{\"passed\":true,\"checks\":" + checks + ",\"runtimeSha256\":\"" + hash + "\",\"nativeReaderAndHooks\":true,\"sixPhaseBanks\":true,\"nativeCadence\":true,\"streamingRestoration\":true,\"dryopeSharedSoundSet\":true,\"dryopeFourPhaseCadence\":true,\"inactiveHost\":true,\"audiblePlaybackValidated\":false}");
             Debug.Log("Shay native exhaust: " + checks + " checks passed.");
             EditorApplication.Exit(0);
         }

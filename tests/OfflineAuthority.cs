@@ -8,5 +8,6 @@ namespace RearrangedS060
         internal static bool IsClient => false;
         internal static bool ApplyingRemote => false;
         internal static bool BeforeSwitch(object car) => true;
+        internal static bool MayRestoreSaved => true;
     }
 }

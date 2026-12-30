@@ -5,7 +5,7 @@ using UnityEngine;
 
 // Builds assets/Shared/s060_stereo_standard: one material carrying Unity's
 // built-in Standard shader compiled with single-pass stereo enabled, the VR
-// mode Derail Valley ships. The Shay/Meyer/Dockside bundles were built with VR
+// mode Derail Valley ships. All S060 bundles were built with VR
 // disabled, which strips those variants; the runtime rebinds their materials.
 public static class StereoShaderBuild
 {

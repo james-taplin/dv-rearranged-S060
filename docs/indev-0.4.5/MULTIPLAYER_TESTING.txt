@@ -1,0 +1,26 @@
+REARRANGED S060 0.4.5-indev - JAMES'S MULTIPLAYER CHECKS
+
+Use the identical complete package on every peer, with the normal required mods.
+Multiplayer is optional. Initial API target: DV Multiplayer 0.1.16.0-beta / 1.1.
+Rearranged S282 is not required. The S060 bridge uses separate packet identities.
+
+1. Check single player with Multiplayer absent/disabled and its internal single-
+   player mode. There should be no multiplayer arrangement lock.
+2. Host and join. Select stock, short-wheelbase S060 and all other arrangements
+   from each radio/UMM panel, including Fairlie, Dryope and Saxon XV HTV.
+3. Lock/unlock all guests and individual guests. Refused requests must not alter
+   the train; incoming host changes should remain visible.
+4. Confirm host refusal while moving, with open regulator, or with required
+   couplers/hoses connected. Check clear track at the extended locomotive ends.
+5. Compare independent wheel motion/slip, sparks and sound on Meyer, Dockside,
+   Fairlie and XV HTV. Compare Shay and Dryope crank/wheel phase in both directions.
+6. Join with moving rearranged locomotives. Join with a derailed locomotive,
+   then rerail it: its queued arrangement should apply without locking the session.
+7. Check both Fairlie bunker pickups/refills and shared depletion, then restore
+   stock. Check Dryope sounds under power, coasting, reversing and cylinder cocks.
+8. Save/reload on the host, reconnect and unload/reload locomotives. Check damage,
+   oil and resources. If S282 is present, check that radios/permissions stay separate.
+9. A different S060 package must be refused by the matching-build check.
+
+Record both Player.log files and actual mod versions for any issue.
+Offline checks do not establish live transport, rail dynamics or audible quality.

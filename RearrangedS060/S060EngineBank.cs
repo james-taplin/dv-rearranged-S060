@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace RearrangedS060
 {
-    internal enum S060EngineMode { Simple = 0, Meyer = 1, Dockside = 2, Shay = 3 }
+    internal enum S060EngineMode { Simple = 0, Meyer = 1, Dockside = 2, Shay = 3, Dryope = 4, XvHtv = 5 }
 
     // Two stable native port contracts. Their calibrated implementations are
     // created once with the flow. Cab, boiler, tanks and damage keep their ports.
@@ -23,11 +23,13 @@ namespace RearrangedS060
         internal S060EngineSlot Auxiliary => Front;
         internal S060EngineSlot PhysicalFront => ForId(S060EngineMapping.PhysicalFrontId(Mode));
         internal S060EngineSlot PhysicalRear => ForId(S060EngineMapping.PhysicalRearId(Mode));
-        internal S060EngineSlot HighPressure => Mode == S060EngineMode.Meyer ? Main : null;
-        internal S060EngineSlot LowPressure => Mode == S060EngineMode.Meyer ? Auxiliary : null;
+        internal bool IsCompound => Mode == S060EngineMode.Meyer || Mode == S060EngineMode.XvHtv;
+        internal S060EngineSlot HighPressure => IsCompound ? Main : null;
+        internal S060EngineSlot LowPressure => IsCompound ? Auxiliary : null;
         private S060EngineSlot ForId(string id) => id == S060EngineMapping.MainId ? Main : id == S060EngineMapping.AuxiliaryId ? Auxiliary : null;
         internal MeyerCycleOwner Compound;
-        internal Port ShayRpm;
+        internal MeyerCycleOwner XvCompound;
+        internal Port ShayRpm, DryopeRpm;
         internal void Select(S060EngineMode mode)
         {
             if (!Enum.IsDefined(typeof(S060EngineMode), mode)) throw new ArgumentOutOfRangeException(nameof(mode));
@@ -35,7 +37,7 @@ namespace RearrangedS060
             if (!S060MultiplayerSync.IsSimulationAuthority)
             {
                 Mode = mode;
-                if (mode == S060EngineMode.Meyer || mode == S060EngineMode.Dockside) FrontConditionMode = (int)mode;
+                if (mode == S060EngineMode.Meyer || mode == S060EngineMode.Dockside || mode == S060EngineMode.XvHtv) FrontConditionMode = (int)mode;
                 Main.Publish(); Auxiliary.Publish();
                 return;
             }
@@ -45,6 +47,7 @@ namespace RearrangedS060
             var auxiliaryTarget = Auxiliary.Engines[(int)mode];
             S060EngineState.CopyCondition(main, mainTarget, main.crankRotationReadOut.Value);
             if (mainTarget is S060ShayEngine geared) geared.SynchronizePhase();
+            if (mainTarget is S060DryopeEngine dryope) dryope.SynchronizePhase();
             if (auxiliaryTarget != null) S060EngineState.CopyCondition(auxiliary, auxiliaryTarget,
                 Mathf.Repeat(main.crankRotationReadOut.Value + .125f, 1));
             if (mainTarget is MeyerNativeStage hp) hp.RephaseMechanics();
@@ -62,7 +65,7 @@ namespace RearrangedS060
         }
         internal void RestoreMode(int mode, int frontConditionMode)
         {
-            if (!Enum.IsDefined(typeof(S060EngineMode), mode) || frontConditionMode < 0 || frontConditionMode > 2 || ((mode == 1 || mode == 2) && frontConditionMode != mode))
+            if (!Enum.IsDefined(typeof(S060EngineMode), mode) || (frontConditionMode != 0 && frontConditionMode != 1 && frontConditionMode != 2 && frontConditionMode != 5) || ((mode == 1 || mode == 2 || mode == 5) && frontConditionMode != mode))
                 throw new InvalidOperationException("Unsupported S060 saved engine mode.");
             Mode = (S060EngineMode)mode;
             FrontConditionMode = frontConditionMode;
@@ -73,8 +76,8 @@ namespace RearrangedS060
     {
         internal S060EngineBank Bank;
         internal bool IsFront; // legacy name: true means the auxiliary saved slot
-        internal ReciprocatingSteamEngineDefinition Simple, Dockside, Shay;
-        internal MeyerStageDefinition Meyer;
+        internal ReciprocatingSteamEngineDefinition Simple, Dockside, Shay, Dryope;
+        internal MeyerStageDefinition Meyer, XvHtv;
         public override SimComponent InstantiateImplementation()
         {
             var slot = new S060EngineSlot(this);
@@ -101,7 +104,9 @@ namespace RearrangedS060
             Bank = definition.Bank; auxiliary = definition.IsFront;
             Engines = new[] { auxiliary ? null : new ReciprocatingSteamEngine(definition.Simple),
                 definition.Meyer.InstantiateImplementation() as ReciprocatingSteamEngine,
-                new ReciprocatingSteamEngine(definition.Dockside), auxiliary || definition.Shay is null ? null : new S060ShayEngine(definition.Shay) };
+                new ReciprocatingSteamEngine(definition.Dockside), auxiliary || definition.Shay is null ? null : new S060ShayEngine(definition.Shay),
+                auxiliary || definition.Dryope is null ? null : new S060DryopeEngine(definition.Dryope),
+                definition.XvHtv?.InstantiateImplementation() as ReciprocatingSteamEngine };
             published = GetAllPorts().Where(p => p != healthStateExtIn).ToArray();
             outputs = Engines.Select(e => e == null ? null : published.Select(p => e.GetAllPorts().Single(
                 q => S060EngineState.Suffix(q.id) == S060EngineState.Suffix(p.id))).ToArray()).ToArray();
@@ -123,12 +128,14 @@ namespace RearrangedS060
             {
                 foreach (var reference in engine.GetAllPortReferences())
                 {
+                    if (engine is S060DryopeEngine && ReferenceEquals(reference, engine.crankRpm))
+                    { reference.SetPortReference(Bank.DryopeRpm ?? throw new InvalidOperationException("Dryope native RPM multiplier missing.")); continue; }
                     if (engine is S060ShayEngine && ReferenceEquals(reference, engine.crankRpm))
                     { reference.SetPortReference(Bank.ShayRpm ?? throw new InvalidOperationException("Shay native RPM multiplier missing.")); continue; }
                     if (auxiliary && engine is MeyerNativeStage && S060EngineState.Suffix(reference.id) == "INTAKE_PRESSURE")
-                    { reference.SetPortReference(Bank.Compound.Hp.exhaustPressureReadOut); continue; }
+                    { reference.SetPortReference((ReferenceEquals(engine,Engines[5]) ? Bank.XvCompound : Bank.Compound).Hp.exhaustPressureReadOut); continue; }
                     if (auxiliary && engine is MeyerNativeStage && S060EngineState.Suffix(reference.id) == "INTAKE_TEMPERATURE")
-                    { reference.SetPortReference(Bank.Compound.Hp.exhaustTemperatureReadOut); continue; }
+                    { reference.SetPortReference((ReferenceEquals(engine,Engines[5]) ? Bank.XvCompound : Bank.Compound).Hp.exhaustTemperatureReadOut); continue; }
                     if (auxiliary && engine is MeyerNativeStage && S060EngineState.Suffix(reference.id) == "INTAKE_QUALITY")
                     { reference.SetPortReference(new Port(id, new PortDefinition(PortType.READONLY_OUT, PortValueType.GENERIC, "RECEIVER_QUALITY"), 1)); continue; }
                     var source = GetAllPortReferences().Single(p => S060EngineState.Suffix(p.id) == S060EngineState.Suffix(reference.id));
@@ -160,14 +167,15 @@ namespace RearrangedS060
                 return; // native Multiplayer owns these stable published ports
             }
             var values = outputs[(int)Bank.Mode];
-            BlastCapacity.Value = selected == null || (!auxiliary && Bank.Mode == S060EngineMode.Meyer) ? 0 : selected.throttleMaxFlow;
-            GearedTurns.Value = selected is S060ShayEngine geared ? (float)geared.GearTurns : 0f;
+            BlastCapacity.Value = selected == null || (!auxiliary && Bank.IsCompound) ? 0 : selected.throttleMaxFlow;
+            GearedTurns.Value = selected is S060ShayEngine geared ? (float)geared.GearTurns : selected is S060DryopeEngine dryope ? (float)dryope.GearTurns : 0f;
             for (int i = 0; i < published.Length; i++)
                 published[i].Value = values == null ? 0 : values[i].Value;
             if (selected == null) return;
             numCylinders = selected.numCylinders;
+            if (Bank.Mode == S060EngineMode.Dryope) torqueOut.Value *= S060SteamCalibration.Dryope.GearRatio * S060SteamCalibration.Dryope.Efficiency;
             if (Bank.Mode == S060EngineMode.Shay) torqueOut.Value *= S060ShayEngine.Ratio * S060ShayEngine.Efficiency;
-            if (Bank.Mode == S060EngineMode.Meyer)
+            if (Bank.IsCompound)
             {
                 if (auxiliary) { intakeFlowReadOut.Value = 0; intakeFlowNormalizedReadOut.Value = 0; }
                 else exhaustFlowReadOut.Value = 0;
@@ -182,7 +190,7 @@ namespace RearrangedS060
             if (!auxiliary) { data["mode"] = (int)Bank.Mode; data["frontConditionMode"] = Bank.FrontConditionMode; }
             for (int i = 0; i < Engines.Length; i++)
                 if (Engines[i] != null) data[i.ToString()] = Engines[i] is MeyerNativeStage
-                    ? Engines[i].GetSaveStateData() : Engines[i] is S060ShayEngine shay ? shay.SaveGeared() : S060EngineState.Save(Engines[i]);
+                    ? Engines[i].GetSaveStateData() : Engines[i] is S060ShayEngine shay ? shay.SaveGeared() : Engines[i] is S060DryopeEngine dryope ? dryope.SaveGeared() : S060EngineState.Save(Engines[i]);
             return data;
         }
         public override void SetSaveStateData(JObject data)
@@ -213,10 +221,11 @@ namespace RearrangedS060
                 var saved = data[i.ToString()] as JObject;
                 // Pre-Shay saves contain the same original three slots. Only the
                 // appended dormant circuit may be absent; old circuits stay strict.
-                if (i == 3 && data["3"] == null && (int?)data["mode"] != 3) continue;
+                if (i >= 3 && data[i.ToString()] == null && (int?)data["mode"] != i && (!auxiliary || (int)Bank.Mode != i)) continue;
                 if (saved == null) throw new InvalidOperationException("Missing S060 engine circuit state.");
                 if (Engines[i] is MeyerNativeStage) Engines[i].SetSaveStateData(saved);
                 else if (Engines[i] is S060ShayEngine shay) shay.LoadGeared(saved);
+                else if (Engines[i] is S060DryopeEngine dryope) dryope.LoadGeared(saved);
                 else S060EngineState.Load(Engines[i], saved);
             }
         }

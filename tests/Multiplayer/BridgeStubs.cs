@@ -79,7 +79,7 @@ namespace RearrangedS060
     }
     public static class S060MultiplayerSync
     {
-        public const int Protocol=2;
+        public const int Protocol=3;
         public static long SessionEpoch=100;
         public static string BuildIdentity="core-build-and-assets";
         public static string Status;

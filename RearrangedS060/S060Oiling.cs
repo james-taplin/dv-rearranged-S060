@@ -62,11 +62,8 @@ namespace RearrangedS060
             if (!S060Parts.IsS060(trainCar)) return;
             var points = Points(__instance.simFlow);
             if (points?.oilingPoints.Length != TotalPoints) throw new InvalidOperationException("S060 oiling circuit extension failed.");
-            // New reservoirs start full once per newly created flow. The native
-            // save loader runs later and restores all previously saved values.
-            if (S060MultiplayerSync.IsSimulationAuthority)
-            for (int i = NativePoints; i < TotalPoints; i++)
-            { points.oilingPoints[i].oilLevelReadOut.Value = points.capacity; points.oilingPoints[i].oilLevelNormalizedReadOut.Value = 1; }
+            // Added cups start empty like the stock ones: the new ports are zero,
+            // and the native save loader or quick-start fills them with the rest.
             // The stock locomotive also has three driven axles. Its two extra
             // big ends per side must work before external interactables stream.
             Select(points, S060Selection.Stock);

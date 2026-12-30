@@ -16,6 +16,48 @@ public static class MeyerRefillNativeAudit
 {
     private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
     private static int checks;
+
+    // Installed B99 LocoS060_ExternalInteractables boxes. The refill chute raycasts
+    // straight down for the receiver; the shovel uses the pile trigger.
+    private static void CoalTriggers(Type stretchType, Component trainCar, float factor)
+    {
+        const float front = -3.499817f;
+        float Map(float z) => front + (z - front) * factor;
+        var external = new GameObject("Native external interactables"); object stretch = null;
+        try
+        {
+            Transform Child(Transform parent, string name, Vector3 world)
+            { var t = new GameObject(name).transform; t.SetParent(parent, false); t.position = world; return t; }
+            var interactables = Child(external.transform, "Interactables", Vector3.zero);
+            var coal = Child(interactables, "Coal", new Vector3(0, 2.102f, -3.66f));
+            var refill = Child(coal, "CoalRefillTarget", new Vector3(0, 2.582f, -3.86f)).gameObject.AddComponent<BoxCollider>();
+            refill.size = new Vector3(1.57f, .05f, .66f); refill.isTrigger = true;
+            var pile = Child(coal, "coal pile trigger", new Vector3(0, 1.939f, -3.797f)).gameObject.AddComponent<BoxCollider>();
+            pile.center = new Vector3(0, .158f, 0); pile.size = new Vector3(1, .45f, .55f); pile.isTrigger = true;
+            var hatch = Child(interactables, "WaterRefillTargetR", new Vector3(1.008f, 2.771f, .022f)).gameObject.AddComponent<BoxCollider>();
+            hatch.size = new Vector3(.5f, .05f, .8f); hatch.isTrigger = true;
+            bool Hits(BoxCollider box, float x, float z)
+            {
+                Physics.SyncTransforms();
+                return box.Raycast(new Ray(new Vector3(x, 6, z), Vector3.down), out _, 10f);
+            }
+            void Span(BoxCollider box, float rear, float forward, string label)
+            {
+                Check(Hits(box, 0, rear + .01f) && Hits(box, 0, (rear + forward) / 2) && Hits(box, 0, forward - .01f), label + " is reachable over its whole fitted length");
+                Check(!Hits(box, 0, rear - .01f) && !Hits(box, 0, forward + .01f), label + " ends with the fitted bunker");
+            }
+            stretch = Activator.CreateInstance(stretchType, All, null, new object[] { trainCar, factor }, null);
+            Set(stretch, "active", true);
+            stretchType.GetMethod("ApplyExternal", All).Invoke(stretch, new object[] { external });
+            Span(refill, Map(-4.19f), Map(-3.53f), "Coal refill point at " + factor);
+            Span(pile, Map(-4.072f), Map(-3.522f), "Shovel pickup at " + factor);
+            Check(Hits(hatch, 1.008f, .022f + .39f) && Hits(hatch, 1.008f, .022f - .39f), "Water filler stays at its native hatch");
+            stretchType.GetMethod("ClearExternal", All).Invoke(stretch, null);
+            Span(refill, -4.19f, -3.53f, "Restored stock coal refill point");
+            Span(pile, -4.072f, -3.522f, "Restored stock shovel pickup");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(external); }
+    }
     public static void RunBatch()
     {
         string output = Environment.GetEnvironmentVariable("S060_MEYER_REFILL_OUTPUT");
@@ -45,6 +87,9 @@ public static class MeyerRefillNativeAudit
                 Definition("REFILL", true), Definition("CONSUME", true), Definition("AMOUNT", false), Definition("NORMALIZED", false), Definition("CAPACITY", false));
             var water = Container("water", "WATER", 4500); var coal = Container("coal", "COAL", 1200);
             var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(componentType)); list.Add(water); list.Add(coal);
+            // Only the native water-rate field is needed here; the Saxon audit injects with a complete native boiler.
+            var boiler = FormatterServices.GetUninitializedObject(sim.GetType("LocoSim.Implementations.Boiler", true)); Set(boiler, "waterConsumptionMultiplier", 2f); list.Add(boiler);
+            float WaterRate() => (float)Get(boiler, "waterConsumptionMultiplier");
             var flowType = sim.GetType("LocoSim.Implementations.SimulationFlow", true);
             var flow = FormatterServices.GetUninitializedObject(flowType); Set(flow, "OrderedSimComps", list);
             // Inactive native host: actual resource aggregate and native mass
@@ -102,6 +147,7 @@ public static class MeyerRefillNativeAudit
             owner = Apply(false, service);
             Check(ReferenceEquals(Report()[waterKey], waterData) && ReferenceEquals(Report()[coalKey], coalData), "Existing station data objects survive the conversion.");
             Check((float)Get(waterData, "maxValue") == 8800 && (float)Get(coalData, "maxValue") == 3500, "Meyer exposes enlarged capacities to native servicing.");
+            Check(WaterRate() == 1.5f, "Meyer draws 1.5 tank litres per boiler litre.");
             Check((float)moduleType.GetProperty("BuyMaxLimit").GetValue(module) == 4300f, "Already-bound native water station offers the extra 4300 litres.");
             Set(module, "locoParamData", coalData);
             Check((float)moduleType.GetProperty("BuyMaxLimit").GetValue(module) == 2300f, "Native coal station offers the extra 2300 kg.");
@@ -121,6 +167,7 @@ public static class MeyerRefillNativeAudit
             Check(NativeMass() == 53300f, "Native mass uses enlarged actual stores rather than stock normalized capacity.");
             ((IDisposable)owner).Dispose(); owner = null;
             Check(Amount(water) == 4500 && Amount(coal) == 1200, "Return to stock clamps full stores without replacing containers.");
+            Check(WaterRate() == 2f, "Return to stock restores the native water rate.");
             Check(NativeMass() == 46700f && rigidbody.mass == 46700f, "Stock clamp immediately refreshes native total and body mass without waiting 120 seconds.");
             Check((float)Get(waterData, "maxValue") == 4500 && (float)Get(coalData, "maxValue") == 1200, "Existing station references restore their stock maxima.");
             for (int cycle = 0; cycle < 3; cycle++)
@@ -168,6 +215,25 @@ public static class MeyerRefillNativeAudit
             Check((float)Get(Report()[waterKey], "maxValue") == 8800, "Late native service initialization obtains Meyer limits without an added hook.");
             ((IDisposable)owner).Dispose(); owner = null;
             Check((float)Get(Report()[waterKey], "maxValue") == 4500, "A late-created native station cache restores stock capacity on exit too.");
+            // Longer bunkers: 0-6-2 1.4x, 0-8-0 1.5x, 0-10-0 1.9x coal; water stays stock.
+            var stretchType = mod.GetType("RearrangedS060.S060ConventionalStretch", true);
+            foreach (float factor in new[] { 1.4f, 1.5f, 1.9f })
+            {
+                float full = 1200f * factor;
+                var stock = Report(); Set(module, "locoParamData", stock[coalKey]);
+                Value(Get(coal, "refillExtIn"), 1200f); Value(Get(water, "refillExtIn"), 4500f); // start each layout from full stock stores
+                owner = capacityType.GetMethod("ScaleCoal", All).Invoke(null, new object[] { flow, false, root, factor });
+                Report();
+                Check(Mathf.Abs((float)Get(Report()[coalKey], "maxValue") - full) < .01f && (float)Get(Report()[waterKey], "maxValue") == 4500, "Bunker factor " + factor + " sets the native coal service limit only.");
+                Check(Mathf.Abs((float)moduleType.GetProperty("BuyMaxLimit").GetValue(module) - (full - 1200f)) < .01f, "Native coal station offers the longer bunker's extra coal: " + factor);
+                update.Invoke(service, new object[] { coalKey, full - 1200f });
+                Check(Mathf.Abs(Amount(coal) - full) < .01f, "Native refill fills the longer bunker: " + factor);
+                Check(WaterRate() == 2f, "Longer bunkers keep the native water rate: " + factor);
+                RefreshNativeMass(); Check(Mathf.Abs(NativeMass() - (45500f + full)) < .1f, "Native mass includes the longer bunker's coal: " + factor);
+                ((IDisposable)owner).Dispose(); owner = null;
+                Check(Amount(coal) == 1200 && (float)Get(Report()[coalKey], "maxValue") == 1200, "Stock coal limit returns: " + factor);
+                CoalTriggers(stretchType, trainCar, factor);
+            }
             string hash;
             using (var sha = SHA256.Create()) using (var file = File.OpenRead(dll)) hash = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "");
             File.WriteAllText(Path.Combine(output, "meyer-refill-validation.json"), "{\"passed\":true,\"runtimeSha256\":\"" + hash + "\",\"checks\":" + checks +

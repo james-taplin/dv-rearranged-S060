@@ -17,6 +17,9 @@ namespace RearrangedS060
             internal Quaternion Rotation;
             internal int Sibling;
         }
+#if B99_S060_ARTICULATED
+        private Transform zCouplersPlate;
+#endif
         private readonly List<Home> homes = new List<Home>();
         private readonly List<(MeshFilter filter, Mesh source, Mesh copy)> meshes = new List<(MeshFilter, Mesh, Mesh)>();
         private readonly List<GameObject> added = new List<GameObject>();
@@ -29,11 +32,15 @@ namespace RearrangedS060
         // The upper housing is open at the back: it drops until its top is under the bulkhead's
         // beaded top, so the open back is never seen from above (James, 2026-10-28).
         internal const float UpperHousingTopY = MeyerPlan.BulkheadTop - .03f;
-        internal static S060MeyerLights Bind(Transform car, Transform body, Transform rearFrame, Vector3 rearOffset, bool bodyMounted = false)
+        internal static S060MeyerLights Bind(Transform car, Transform body, Transform rearFrame, Vector3 rearOffset, bool bodyMounted = false) => BindCore(car,body,rearFrame,rearOffset,bodyMounted,0,false);
+        internal static S060MeyerLights BindFairlieDrawgear(Transform car,Transform body,Transform rearFrame,Vector3 rearOffset) => BindCore(car,body,rearFrame,rearOffset,true,-.85f,true,false);
+        private static S060MeyerLights BindCore(Transform car, Transform body, Transform rearFrame, Vector3 rearOffset, bool bodyMounted, float endShift, bool followCoupler, bool lamps = true)
         {
             var owner = new S060MeyerLights();
             try
             {
+                if(lamps)
+                {
                 var meshes = body.GetComponentsInChildren<Transform>(true).Where(t =>
                     t.name == "s060_taillight_lower_left" || t.name == "s060_taillight_lower_right").ToArray();
                 if (!meshes.Any(t => t.name.EndsWith("left", StringComparison.Ordinal)) || !meshes.Any(t => t.name.EndsWith("right", StringComparison.Ordinal)))
@@ -66,19 +73,34 @@ namespace RearrangedS060
                     // car coordinates. The new rear datum is in frame space.
                     float target = bodyMounted ? BodyRearGlassZ : MeyerPlan.RearLampGlassZ;
                     float native = upper.Contains(part) ? NativeUpperGlassZ : MeyerPlan.NativeRearLampGlassZ;
-                    part.localPosition = local + new Vector3(0, upper.Contains(part) ? -upperDrop : 0, target - native);
+                    part.localPosition = local + new Vector3(0, upper.Contains(part) ? -upperDrop : 0, target - native + endShift);
                     part.localRotation = rotation; part.localScale = matrix.lossyScale;
+                }
                 }
                 var plate = car.Find("[buffers]/HookPlate_R");
                 if (plate == null) throw new InvalidOperationException("Native rear hook plate is missing.");
                 owner.homes.Add(new Home { Part = plate, Parent = plate.parent, Position = plate.localPosition,
                     Rotation = plate.localRotation, Scale = plate.localScale, Sibling = plate.GetSiblingIndex() });
-                owner.BindBuffers(car, rearFrame);
+                owner.BindBuffers(car, rearFrame, followCoupler ? (Vector3?)rearOffset : null);
                 var platePosition = car.InverseTransformPoint(plate.position);
                 var plateRotation = Quaternion.Inverse(car.rotation) * plate.rotation;
-                plate.SetParent(rearFrame, false);
-                plate.localPosition = platePosition + new Vector3(0, 0, 2.105f);
-                plate.localRotation = plateRotation;
+                var fittedPlate = followCoupler ? platePosition + rearOffset - car.InverseTransformPoint(rearFrame.position) : platePosition + new Vector3(0, 0, 2.105f);
+#if B99_S060_ARTICULATED
+                if (S060ZCouplers.Available)
+                {
+                    // Both release rear lamp frames are rigid in car space.
+                    // Keep the plate discoverable for late socket creation and type changes.
+                    owner.zCouplersPlate = plate;
+                    using var socket = S060ZCouplers.FollowPlate(plate);
+                    plate.SetPositionAndRotation(rearFrame.TransformPoint(fittedPlate), rearFrame.rotation * plateRotation);
+                }
+                else
+#endif
+                {
+                    plate.SetParent(rearFrame, false);
+                    plate.localPosition = fittedPlate;
+                    plate.localRotation = plateRotation;
+                }
                 var stems = body.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name == "s060_buffer_stems").ToArray();
                 if (stems.Length == 0) throw new InvalidOperationException("Native buffer stem mesh is missing.");
                 foreach (var filter in stems)
@@ -99,8 +121,11 @@ namespace RearrangedS060
                         if (rearMask[i]) flangeZ = Mathf.Max(flangeZ, rearVertices[i].z);
                     }
                     // R2 keeps the beam at the old rear beam, so the stem flanges stay on its face.
-                    float flangeTarget = MeyerPlan.RearBeamCentreZ + MeyerPlan.RearBeamDepth / 2;
-                    float flangeCorrection = flangeTarget - flangeZ;
+                    float flangeTarget = MeyerPlan.RearBeamCentreZ + MeyerPlan.RearBeamDepth / 2 + endShift;
+                    // Fairlie now uses the complete opposed native front end.
+                    // Its native rearOffset already seats these flanges; the
+                    // legacy Meyer beam correction would separate the hardware.
+                    float flangeCorrection = followCoupler ? 0 : flangeTarget - flangeZ;
                     for (int i = 0; i < rearVertices.Length; i++) if (rearMask[i]) rearVertices[i].z += flangeCorrection;
                     var rearCopy = UnityEngine.Object.Instantiate(source); rearCopy.name = source.name + " (Meyer articulated rear only)";
                     var rearObject = new GameObject("[Meyer native rear buffer stems]"); owner.added.Add(rearObject); rearObject.layer = filter.gameObject.layer; rearObject.transform.SetParent(rearFrame, false);
@@ -141,7 +166,7 @@ namespace RearrangedS060
             if (float.IsNegativeInfinity(top)) throw new InvalidOperationException("Native upper rear lamp housing mesh is missing.");
             return top;
         }
-        private void BindBuffers(Transform car, Transform rearFrame)
+        private void BindBuffers(Transform car, Transform rearFrame, Vector3? followOffset = null)
         {
             var buffers = car.Find("[buffers]");
             var rig = buffers == null ? null : buffers.Cast<Transform>().SingleOrDefault(t => t.name == "BuffersAndChainRig" && car.InverseTransformPoint(t.position).z < 0);
@@ -149,15 +174,34 @@ namespace RearrangedS060
             var anchors = new[] { rig.Find("buffer anchor left"), rig.Find("buffer anchor right") };
             if (anchors.Any(t => t == null)) throw new InvalidOperationException("Native rear buffer anchors are missing.");
             var wrapper = new GameObject("[Meyer native rear buffers]"); added.Add(wrapper); wrapper.transform.SetParent(rearFrame, false);
-            // Native compression measures in the controller's transform and
-            // writes anchor-local Z. Move the complete rig, never its anchors
-            // alone, so both operations keep the same reference frame.
-            wrapper.transform.localPosition = car.InverseTransformPoint(rig.position) - new Vector3(0, 0, MeyerPlan.RearCentre);
             wrapper.transform.localRotation = Quaternion.Inverse(car.rotation) * rig.rotation;
-            homes.Add(new Home { Part = rig, Parent = rig.parent, Position = rig.localPosition,
-                Rotation = rig.localRotation, Scale = rig.localScale, Sibling = rig.GetSiblingIndex() });
-            rig.SetParent(wrapper.transform, false);
-            rig.localPosition = Vector3.zero; rig.localRotation = Quaternion.identity;
+            if (!followOffset.HasValue)
+            {
+                // Meyer (0.3.5-hotfix f35266f): native compression measures in
+                // the controller's transform and writes anchor-local Z. Move
+                // the complete rig, never its anchors alone, so both operations
+                // keep the same reference frame. S060MeyerSupport keeps this rig
+                // at the beam; only the chain and hose take the pocket correction.
+                wrapper.transform.localPosition = car.InverseTransformPoint(rig.position) - new Vector3(0, 0, MeyerPlan.RearCentre);
+                homes.Add(new Home { Part = rig, Parent = rig.parent, Position = rig.localPosition,
+                    Rotation = rig.localRotation, Scale = rig.localScale, Sibling = rig.GetSiblingIndex() });
+                rig.SetParent(wrapper.transform, false);
+                rig.localPosition = Vector3.zero; rig.localRotation = Quaternion.identity;
+                return;
+            }
+            // Fairlie (followOffset): its support has already carried this rig,
+            // as the rear VisualCouplerInit, to the moved coupler anchor. Adding
+            // the offset again put the heads a second 4.8 m behind the beam.
+            wrapper.transform.localPosition = car.InverseTransformPoint(rig.position) - car.InverseTransformPoint(rearFrame.position);
+            foreach (var anchor in anchors)
+                homes.Add(new Home { Part = anchor, Parent = anchor.parent, Position = anchor.localPosition,
+                    Rotation = anchor.localRotation, Scale = anchor.localScale, Sibling = anchor.GetSiblingIndex() });
+            foreach (var anchor in anchors)
+            {
+                var home = homes.Single(h => h.Part == anchor);
+                anchor.SetParent(wrapper.transform, false); anchor.localPosition = home.Position;
+                anchor.localRotation = home.Rotation; anchor.localScale = home.Scale;
+            }
         }
         private void JoinSourceLods(Transform car, Renderer source, Renderer addedRenderer)
         {
@@ -188,6 +232,10 @@ namespace RearrangedS060
                 if (home.group != null) { home.group.SetLODs(home.lods); home.group.localReferencePoint = home.point; home.group.size = home.size; }
             lods.Clear();
             ReleaseMeshes();
+#if B99_S060_ARTICULATED
+            using var socket = S060ZCouplers.FollowPlate(zCouplersPlate);
+            zCouplersPlate = null;
+#endif
             foreach (var home in homes)
             {
                 if (home.Part == null) continue;

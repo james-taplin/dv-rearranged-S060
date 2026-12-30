@@ -10,6 +10,7 @@
     <GamePath Condition="'$(GamePath)' == ''">B:\SteamLibrary\steamapps\common\Derail Valley</GamePath>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\..\RearrangedS060\S060TenderIdentity.cs" Link="S060TenderIdentity.cs" />
     <Compile Include="..\..\RearrangedS060\S060Selection.cs" Link="S060Selection.cs" />
     <Compile Include="..\..\RearrangedS060\S060SavedState.cs" Link="S060SavedState.cs" />
     <Compile Include="..\..\RearrangedS060\S060Settings.cs" Link="S060Settings.cs" />
@@ -17,6 +18,8 @@
     <Compile Include="..\..\RearrangedS060\S060EightLayout.cs" Link="S060EightLayout.cs" />
     <Compile Include="..\..\RearrangedS060\S060PipeGeometry.cs" Link="S060PipeGeometry.cs" />
     <Compile Include="..\..\RearrangedS060\S060WheelSlots.cs" Link="S060WheelSlots.cs" />
+    <Compile Include="..\..\RearrangedS060\S060OilingTopology.cs" Link="S060OilingTopology.cs" />
+    <Compile Include="..\..\RearrangedS060\S060NetworkSelection.cs" Link="S060NetworkSelection.cs" />
     <Compile Include="..\..\RearrangedS060\ConventionalPhysics.cs" Link="ConventionalPhysics.cs" />
     <Reference Include="UnityModManager"><HintPath>$(GamePath)\DerailValley_Data\Managed\UnityModManager\UnityModManager.dll</HintPath></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GamePath)\DerailValley_Data\Managed\UnityEngine.CoreModule.dll</HintPath></Reference>

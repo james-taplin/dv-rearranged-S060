@@ -30,9 +30,9 @@ namespace RearrangedS060
         internal abstract string Name { get; }
         internal S060Selection Selection => new S060Selection(
 #if B99_S060_ARTICULATED
-            this is S060Meyer ? S060Arrangement.Meyer : this is S060Dockside ? S060Arrangement.Dockside :
+            this is S060TenderConversion ? S060Arrangement.Tender : this is S060XvHtv ? S060Arrangement.XvHtv : this is S060Fairlie ? S060Arrangement.Fairlie : this is S060Meyer ? S060Arrangement.Meyer : this is S060Dockside ? S060Arrangement.Dockside :
 #endif
-            this is S060Shay ? S060Arrangement.Shay : this is S060TenCoupled ? S060Arrangement.TenCoupled :
+            this is S060Dryope ? S060Arrangement.Dryope : this is S060Shay ? S060Arrangement.Shay : this is S060TenCoupled ? S060Arrangement.TenCoupled :
             this is S060FourCoupled ? S060Arrangement.FourCoupled :
             this is S060EightCoupled ? S060Arrangement.EightCoupled :
             this is S060SixTwo ? S060Arrangement.SixTwo : S060Arrangement.SixCoupled, requestedScale);
@@ -43,6 +43,7 @@ namespace RearrangedS060
         protected virtual float CylinderShift => 0;
 
         private S060CouplingRods fittedCouplingRods;
+        private S060BufferStems bufferStems;
 
         private readonly List<(Transform axle, Vector3 position)> axleHome =
             new List<(Transform, Vector3)>();
@@ -114,13 +115,16 @@ namespace RearrangedS060
                 if (state is S060Rescaled || state is S060EightCoupled)
                     state.Scale.PositionBrakes(state.AxlePairs.ConvertAll(pair => pair.wheel));
 #if B99_S060_ARTICULATED
-                // Retire body castings after cylinder fitting. Scale.Restore
-                // then releases the mesh copies in reverse ownership order.
+                // Release the fixed-gear copy before cylinder fittings on restoration.
                 if(state is S060Dockside || state is S060FourCoupled)state.Scale.RetireFixedValveGear();
 #endif
                 state.AlignAxlesToWheels();
+                state.bufferStems = S060BufferStems.Bind(car);
                 S060Oiling.Select(car, state.Selection);
                 S060OilCups.Refresh(car);
+#if B99_S060_ARTICULATED
+                if (state is S060TenderConversion tender) tender.Commit();
+#endif
             }
             catch (Exception apply)
             {
@@ -149,6 +153,15 @@ namespace RearrangedS060
             if (!active.TryGetValue(car, out var state))
                 throw new InvalidOperationException(car.ID + " is not converted.");
             RequireStationary(car);
+            S060ConventionalStretch.Preflight(car, state.Selection.Arrangement, false);
+#if B99_S060_ARTICULATED
+            if (state is S060TenderConversion && !state.CleanupPending) S060TenderConversion.DetachTender(car);
+#endif
+#if B99_S060_ARTICULATED
+            var meyerSupport = car.GetComponent<S060MeyerSupport>();
+            if (!state.CleanupPending && !S060MultiplayerSync.ApplyingRemote && meyerSupport?.Active == true)
+                meyerSupport.PreflightRestore();
+#endif
             state.CleanupPending = true;
             try
             {
@@ -177,10 +190,7 @@ namespace RearrangedS060
                 throw new InvalidOperationException("The native simulation is not ready yet.");
             if (sim.simFlow.TryGetPort("throttle.EXT_IN", out var throttle) && throttle.Value > 0.001f)
                 throw new InvalidOperationException("Close the regulator first.");
-            // DV retains steam-chest pressure and static cylinder torque at a
-            // closed regulator. It cannot run that torque down while the wheels
-            // are held still, so generatedForce is not a settling condition.
-            // Keep the actual motion, regulator, wheelspin and slide gates.
+            // DV can retain static cylinder torque after the regulator closes.
 #if B99_S060_ARTICULATED
             var independent = S060IndependentDrive.For(car);
             if (independent != null && !independent.Settled)
@@ -197,6 +207,7 @@ namespace RearrangedS060
             CleanupPending = true;
             var errors = new List<Exception>();
             void Attempt(Action action) { try { action(); } catch (Exception ex) { errors.Add(ex); } }
+            Attempt(() => { bufferStems?.Dispose(); bufferStems = null; });
             Attempt(() => { fittedCouplingRods?.Dispose(); fittedCouplingRods = null; });
             Attempt(Undo);
             Attempt(Scale.Restore);
@@ -212,6 +223,9 @@ namespace RearrangedS060
             var errors = new List<Exception>();
             void Attempt(Action action) { try { action(); } catch (Exception ex) { errors.Add(ex); } }
             active.TryGetValue(car, out var state);
+#if B99_S060_FUNCTIONAL
+            Attempt(() => S060PowerBoost.Off(car));
+#endif
             if (state != null) state.CleanupPending = true;
             Attempt(() => S060Oiling.Select(car, S060Selection.Stock));
             Attempt(() => S060OilCups.Release(car));
@@ -230,18 +244,45 @@ namespace RearrangedS060
             active.Remove(car);
             // Unity may already have destroyed child components. Release only
             // owned resources here, never restore physics or move native parts.
-            try { state.fittedCouplingRods?.Dispose(); }
+            try { state.bufferStems?.Dispose(); }
             finally
             {
-                state.fittedCouplingRods = null;
-                try { state.Scale?.ReleaseResources(); }
-                finally { state.ReleasePresentationMeshes(); }
+                state.bufferStems = null;
+                try { state.fittedCouplingRods?.Dispose(); }
+                finally
+                {
+                    state.fittedCouplingRods = null;
+                    try { state.Scale?.ReleaseResources(); }
+                    finally { state.ReleasePresentationMeshes(); }
+                }
             }
         }
 
+        internal static IEnumerable<TrainCar> ConvertedCars() => new List<TrainCar>(active.Keys);
+
+        // The power boost is switched off before any change and re-applied
+        // after, so its originals are always the settled arrangement's own.
         internal static void SwitchTo(TrainCar car, S060Selection selection, bool restoring = false)
         {
-            if (!S060MultiplayerSync.BeforeSwitch(car)) throw new InvalidOperationException("Only the host can apply arrangements.");
+#if B99_S060_FUNCTIONAL
+            S060PowerBoost.Off(car);
+            try
+            {
+                SwitchToCore(car, selection, restoring);
+                // Fail-safe: a fill error must not undo a completed conversion.
+                if (!restoring)
+                    try { S060Stores.Fill(car); }
+                    catch (Exception ex) { Main.Logger.LogException(car.ID + ": coal and water could not be filled", ex); }
+            }
+            finally { S060PowerBoost.Refresh(car); }
+#else
+            SwitchToCore(car, selection, restoring);
+#endif
+        }
+
+        private static void SwitchToCore(TrainCar car, S060Selection selection, bool restoring)
+        {
+            if (!S060MultiplayerSync.BeforeSwitch(car) && !(restoring && S060MultiplayerSync.MayRestoreSaved)) throw new InvalidOperationException("Only the host can apply arrangements.");
             if (!S060Parts.IsS060(car)) throw new InvalidOperationException("Select an S060.");
             if (!S060Selection.IsSupported((int)selection.Arrangement) || !S060Selection.IsValidScale(selection.Scale))
                 throw new ArgumentException("Invalid S060 arrangement or driver size.", nameof(selection));
@@ -252,14 +293,19 @@ namespace RearrangedS060
             if (Current(car)?.CleanupPending == true) Restore(car);
             var previous = Current(car)?.Selection ?? S060Selection.Stock;
 #if B99_S060_ARTICULATED
+            if (!restoring && selection.Arrangement == S060Arrangement.Tender && !previous.Equals(selection))
+                S060TenderConversion.RequireRearFree(car);
             var support = car.GetComponent<S060MeyerSupport>();
+            var xvSupport = car.GetComponent<S060XvHtvSupport>();
+            if (!restoring && ((xvSupport != null && xvSupport.Active && selection.Arrangement != S060Arrangement.XvHtv) || (selection.Arrangement == S060Arrangement.XvHtv && !previous.Equals(selection)))) S060XvHtvSupport.RequireFree(car);
+            var fairlieSupport = car.GetComponent<S060FairlieSupport>();
+            if (!restoring && ((fairlieSupport != null && fairlieSupport.Active && selection.Arrangement != S060Arrangement.Fairlie) || (selection.Arrangement == S060Arrangement.Fairlie && !previous.Equals(selection)))) S060FairlieSupport.RequireRearFree(car);
             bool extended = support != null && support.Active;
             if (!restoring && !S060MultiplayerSync.ApplyingRemote && ((extended && selection.Arrangement != S060Arrangement.Meyer) ||
                 (!previous.Equals(selection) && selection.Arrangement == S060Arrangement.Meyer && !extended)))
             {
                 S060MeyerSupport.RequireRearFree(car);
             }
-            if (extended && !previous.Equals(selection)) support.PreflightRestore();
 #endif
             if (previous.Equals(selection))
             {
@@ -269,7 +315,7 @@ namespace RearrangedS060
                 // geometry. An explicit stock choice must cancel that mode too.
                 if ((selection.Arrangement <= S060Arrangement.SixTwo || selection.Arrangement == S060Arrangement.TenCoupled))
                 {
-                    if (Current(car) == null) support?.Restore();
+                    if (Current(car) == null) { support?.Restore(); car.GetComponent<S060FairlieSupport>()?.Restore(); car.GetComponent<S060XvHtvSupport>()?.Restore(); }
                     SelectSimpleEngine(car);
                 }
 #endif
@@ -283,10 +329,27 @@ namespace RearrangedS060
                 S060Articulated.Preflight(selection.Arrangement == S060Arrangement.Meyer);
             }
 #endif
+            if (selection.Arrangement == S060Arrangement.XvHtv) { S060ArticulatedSimulation.Ensure(car); S060Articulated.Preflight(false); }
+            if (selection.Arrangement == S060Arrangement.Fairlie) { S060ArticulatedSimulation.Ensure(car); S060Articulated.Preflight(true); }
+            if (selection.Arrangement == S060Arrangement.Dryope) { S060ArticulatedSimulation.Ensure(car); S060DryopeAssets.Resolve(); S060Articulated.Preflight(false); }
             if (selection.Arrangement == S060Arrangement.Shay) { S060ArticulatedSimulation.Ensure(car); S060ShayAssets.Resolve(); S060Articulated.Preflight(false); }
             if (selection.Arrangement == S060Arrangement.SixTwo) S060PonyAssets.Resolve();
+            if (!restoring) S060ConventionalStretch.Preflight(car, selection.Arrangement, true);
             if (Current(car) != null) Restore(car);
-            try { ApplySelection(car, selection, restoring); }
+#if B99_S060_ARTICULATED
+            // The tender conversion already remakes its own restored coupling.
+            var coupling = restoring && selection.Arrangement != S060Arrangement.Tender ? S060RestoredCoupling.Capture(car) : null;
+#endif
+            try
+            {
+                ApplySelection(car, selection, restoring);
+#if B99_S060_ARTICULATED
+                coupling?.Remake(car);
+                if (!restoring && selection.Arrangement == S060Arrangement.Tender)
+                    try { S060TenderConversion.AttachTender(car); }
+                    catch (Exception ex) { Main.Logger.LogException("S060 tender could not be spawned", ex); }
+#endif
+            }
             catch
             {
                 // Recover only after the failed conversion fully returned to
@@ -303,8 +366,11 @@ namespace RearrangedS060
 #if B99_S060_ARTICULATED
             if (selection.Arrangement != S060Arrangement.Meyer && Current(car) == null)
                 car.GetComponent<S060MeyerSupport>()?.Restore();
-            if ((selection.Arrangement <= S060Arrangement.SixTwo || selection.Arrangement == S060Arrangement.TenCoupled)) SelectSimpleEngine(car);
+            if (selection.Arrangement != S060Arrangement.Fairlie && Current(car) == null) car.GetComponent<S060FairlieSupport>()?.Restore();
+            if (selection.Arrangement <= S060Arrangement.SixTwo || selection.Arrangement == S060Arrangement.TenCoupled ||
+                selection.Arrangement == S060Arrangement.Tender) SelectSimpleEngine(car);
 #endif
+            if (selection.Arrangement != S060Arrangement.XvHtv && Current(car) == null) car.GetComponent<S060XvHtvSupport>()?.Restore();
             if (selection.IsStock) { S060Oiling.Select(car, selection); return; }
             switch (selection.Arrangement)
             {
@@ -313,6 +379,10 @@ namespace RearrangedS060
                 case S060Arrangement.TenCoupled: Convert<S060TenCoupled>(car, 1f, restoring); break;
                 case S060Arrangement.SixTwo: Convert<S060SixTwo>(car, selection.Scale, restoring); break;
 #if B99_S060_ARTICULATED
+                case S060Arrangement.Tender: Convert<S060TenderConversion>(car, 1f, restoring); break;
+                case S060Arrangement.XvHtv: Convert<S060XvHtv>(car, 1f, restoring); break;
+                case S060Arrangement.Fairlie: Convert<S060Fairlie>(car, 1f, restoring); break;
+                case S060Arrangement.Dryope: Convert<S060Dryope>(car, 1f, restoring); break;
                 case S060Arrangement.Shay: Convert<S060Shay>(car, 1f, restoring); break;
                 case S060Arrangement.Meyer: Convert<S060Meyer>(car, 1f, restoring); break;
                 case S060Arrangement.Dockside: Convert<S060Dockside>(car, 1f, restoring); break;

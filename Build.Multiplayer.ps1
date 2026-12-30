@@ -1,7 +1,7 @@
 param(
     [string]$GamePath = 'B:\SteamLibrary\steamapps\common\Derail Valley',
     [string]$MultiplayerApiPath = 'B:\GitHub repo\dads-decals\lib\MultiplayerAPI.dll',
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot 'build\release-0.3.7-mp-vr-20261119\runtime')
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot 'build\integration-0.4.5\runtime')
 )
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $MultiplayerApiPath)) { throw 'Provide the API 1.1 assembly supplied by DV Multiplayer 0.1.16.0-beta.' }
@@ -15,5 +15,5 @@ if ($LASTEXITCODE -ne 0) { throw 'S060 core/optional multiplayer adapter build f
     binaries=@('RearrangedS060.dll','RearrangedS060.Multiplayer.dll') | ForEach-Object { Get-FileHash (Join-Path $OutputDirectory $_) | Select-Object Path,Hash }
     api=Get-FileHash $MultiplayerApiPath | Select-Object Path,Hash
     sources=@(Get-ChildItem (Join-Path $PSScriptRoot 'RearrangedS060'),(Join-Path $PSScriptRoot 'RearrangedS060.Multiplayer') -File | Where-Object Extension -In '.cs','.csproj' | Get-FileHash | Select-Object Path,Hash)
-    authoring='Verified 0.3.5 bundles reused, including baked Dockside sleeves, without rebuild; see Package.Multiplayer.ps1.'
+    authoring='Verified existing 0.4.4 assets and corrected diagonal-bunker Fairlie bundle reused without rebuild.'
 } | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $OutputDirectory 'build-receipt.json') -Encoding utf8

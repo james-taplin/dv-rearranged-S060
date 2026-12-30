@@ -65,7 +65,38 @@ public static class DocksideSleeveNativeAudit
             car = Object.Instantiate(bundle.LoadAllAssets<CustomCarPack>().Single().Cars[0].liveries[0].prefab);
             var front = car.transform.Find("BogieF/bogie_car"); var rear = car.transform.Find("BogieR/bogie_car");
             var frontHome = car.transform.InverseTransformPoint(front.position); var rearHome = car.transform.InverseTransformPoint(rear.position);
-            var baked = front.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name.StartsWith("[Dockside smokebox sleeve ", StringComparison.Ordinal)).Select(f => f.sharedMesh).ToArray();
+            var bakedFilters = front.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.name.StartsWith("[Dockside smokebox sleeve ", StringComparison.Ordinal)).ToArray();
+            var nativeSteelType = assembly.GetType("RearrangedS060.S060NativeSteel");
+            Material steel = null;
+            if (nativeSteelType != null)
+            {
+                Check(bakedFilters.Length == 2, "The packaged donor must contain both baked sleeves.");
+                var originals = bakedFilters.Select(f => f.sharedMesh).ToArray();
+                var originalUVs = originals.Select(m => m.uv).ToArray();
+                // The editor fixture supplies a stand-in for the stock coupling rod material.
+                // The candidate DLL still performs its real prefab scan, copy, and UV mapping.
+                steel = new Material(Shader.Find("Standard")) { name = "LocoS060Green_Body" };
+                owned.Add(steel);
+                nativeSteelType.GetField("material", Flags).SetValue(null, steel);
+                var apply = nativeSteelType.GetMethod("ApplyToPrefab", Flags);
+                apply.Invoke(null, new object[] { car });
+                for (int i = 0; i < bakedFilters.Length; i++)
+                {
+                    var mapped = bakedFilters[i].sharedMesh;
+                    Check(mapped != originals[i] && mapped.vertices.SequenceEqual(originals[i].vertices) &&
+                        mapped.triangles.SequenceEqual(originals[i].triangles), "Steel mapping must copy and preserve the baked sleeve shape.");
+                    Check(originals[i].uv.SequenceEqual(originalUVs[i]), "Bundle sleeve UVs must remain unchanged.");
+                    Check(mapped.uv.All(uv => uv.x >= .71609f && uv.x <= .71651f && uv.y >= .74659f && uv.y <= .75861f),
+                        "Sleeve UVs must sample the stock coupling rod's steel patch.");
+                    Check(bakedFilters[i].GetComponent<MeshRenderer>().sharedMaterial == steel, "Baked sleeve must receive the stock steel on the donor.");
+                }
+                var mappedMeshes = bakedFilters.Select(f => f.sharedMesh).ToArray();
+                apply.Invoke(null, new object[] { car });
+                Check(bakedFilters.Select(f => f.sharedMesh).SequenceEqual(mappedMeshes), "Repeated preflight must reuse the mapped sleeves.");
+            }
+            var baked = bakedFilters.Select(f => f.sharedMesh).ToArray();
+            var bakedNames = bakedFilters.Select(f => f.name).ToArray();
             var native = SteamNativePreview.CreatePipeFixture(car.transform, owned); var originalBody = native.GetComponent<MeshFilter>().sharedMesh;
             var bind = type.GetMethod("Bind", Flags); var update = type.GetMethod("UpdateGeometry", Flags);
             owner = (IDisposable)bind.Invoke(null, new object[] { car.transform, front, rear, native });
@@ -98,7 +129,9 @@ public static class DocksideSleeveNativeAudit
             foreach (var sleeve in sleeves)
             {
                 Check(sleeve.transform.parent == car.transform, "Sleeve follows rigid native body, not a swivelling bogie.");
-                if (baked.Length == 2)
+                if (steel != null)
+                    Check(sleeve.GetComponent<MeshRenderer>().sharedMaterial == steel, "Body binding must preserve the mapped sleeve's stock steel.");
+                else if (baked.Length == 2)
                     Check(sleeve.GetComponent<MeshRenderer>().sharedMaterial == native.GetComponent<MeshRenderer>().sharedMaterial, "Fixed sleeves use the native steam-pipe material.");
                 else Check(sleeve.GetComponent<MeshRenderer>().sharedMaterial.name == "S060 Shay dirty gunmetal", "Baseline finish required.");
                 var mesh = sleeve.sharedMesh; var v = mesh.vertices;
@@ -161,13 +194,16 @@ public static class DocksideSleeveNativeAudit
             Check(car.GetComponentsInChildren<Transform>(true).All(t => !t.name.StartsWith("[Dockside smokebox sleeve ", StringComparison.Ordinal)), "Sleeve objects survive disposal.");
             Check(native.GetComponent<MeshFilter>().sharedMesh == originalBody, "Native neck mesh is not restored.");
             if (baked.Length == 2)
-                foreach (var mesh in baked)
+                for (int i = 0; i < baked.Length; i++)
                 {
-                    var part = new GameObject("[Dockside smokebox sleeve " + (mesh.name.EndsWith("L") ? "L" : "R") + "]"); part.transform.SetParent(front, false);
-                    part.AddComponent<MeshFilter>().sharedMesh = mesh; part.AddComponent<MeshRenderer>();
+                    var part = new GameObject(bakedNames[i]); part.transform.SetParent(front, false);
+                    part.AddComponent<MeshFilter>().sharedMesh = baked[i];
+                    part.AddComponent<MeshRenderer>().sharedMaterial = steel;
                 }
             owner = (IDisposable)bind.Invoke(null, new object[] { car.transform, front, rear, native });
             Check(car.GetComponentsInChildren<MeshFilter>(true).Count(f => f.name.StartsWith("[Dockside smokebox sleeve ", StringComparison.Ordinal)) == 2, "Repeated binding duplicates sleeves.");
+            if (steel != null)
+                Check(bakedNames.All(name => car.transform.Find(name).GetComponent<MeshRenderer>().sharedMaterial == steel), "Repeat binding must retain the native steel finish on both sleeves.");
             owner.Dispose(); owner = null;
             string hash; using (var sha = SHA256.Create()) using (var stream = File.OpenRead(runtime)) hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
             File.WriteAllText(Path.Combine(output, "dockside-sleeve-validation.json"), "{\"passed\":true,\"checks\":" + checks + ",\"runtimeSha256\":\"" + hash + "\",\"actualCandidateDll\":true,\"sameShayDefaultGeometry\":true,\"sleeves\":2,\"nativePivotYawDegrees\":[-15,-12,0,12,15],\"maximumNativeProfileGapMetres\":" + maxNativeFit.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ",\"maximumManifoldProfileGapMetres\":" + maxManifoldFit.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ",\"cleanupAndRebind\":true,\"gameScene\":false}");

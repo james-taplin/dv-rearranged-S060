@@ -16,6 +16,9 @@ namespace RearrangedS060
         public bool spawn062 = false;
         public bool spawnMeyer = false;
         public bool spawnDockside = false;
+        public bool powerBoost = false;
+        // Runtime hook (S060PowerBoost.RefreshAll); kept out of this file so tests compile it alone.
+        internal static Action PowerBoostChanged;
 
         public override void Save(UnityModManager.ModEntry entry) => Save(this, entry);
 
@@ -28,7 +31,7 @@ namespace RearrangedS060
         {
             GUILayout.Label("Each arrangement uses its fitted wheel size. RESTORE STOCK returns the original 0-6-0.");
             GUILayout.Label("0-6-0 Short Wheelbase and 0-8-0 share 1.14 m drivers; stock 0-6-0 retains 1.42 m drivers.");
-            GUILayout.Label("Gauge and cylinder size stay stock; cylinders, pipe connections and steam outlets follow the gear's movement. Brake meshes are hidden.");
+            GUILayout.Label("Gauge and cylinder size stay stock; cylinders, pipe connections and steam outlets follow the gear's movement. Brake parts that would not fit are hidden.");
             GUILayout.Label("The 0-8-0 rear axle stays at the stock rear-driver station.");
             GUILayout.Space(8);
             spawnRandom = GUILayout.Toggle(spawnRandom, "Random arrangements for newly spawned S060s");
@@ -49,6 +52,10 @@ namespace RearrangedS060
             }
             GUILayout.Label("Meyer and Dockside require their installed asset packs; each uses its authored wheel size.");
 #endif
+            GUILayout.Space(8);
+            bool boost = GUILayout.Toggle(powerBoost, "Power boost for converted arrangements (+2.8 bar safety valve, firebox and steam flow x1.2)");
+            GUILayout.Label("The stock 0-6-0 is never boosted. A boosted boiler at working pressure explodes below about 40% body health instead of about 20%. In multiplayer the host's setting decides.");
+            if (boost != powerBoost) { powerBoost = boost; PowerBoostChanged?.Invoke(); }
             if (!spawn060 && !spawn040 && !spawn080 && !spawn0100 && !spawn062 && !spawnMeyer && !spawnDockside) GUILayout.Label("Empty pool: new locomotives remain stock.");
         }
     }

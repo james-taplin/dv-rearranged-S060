@@ -1,0 +1,17 @@
+Rearranged S060 0.4.0 (DRAFT: James to edit before publishing)
+
+New arrangements compared with 0.3.x
+- 0-6-0 Tender, with its own S060 Tender (also in the comms radio spawner)
+- 0-6+6-0T Double Fairlie Compound
+- 0-6-0T Dryope geared
+- 0-6-6-0T Saxon XV HTV sketch
+
+Conventional arrangements
+- Longer bunkers: 0-6-2 1.4x (1,680 kg coal), 0-8-0 1.5x, 0-10-0 1.9x
+
+Requirements
+- DV Car Changer is now required, with Loco Mesh Splitter and Custom Car Loader.
+
+Compatibility
+- Optional ZCouplers support.
+- Optional multiplayer support.

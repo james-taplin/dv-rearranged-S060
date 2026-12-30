@@ -1,7 +1,7 @@
 [b]Rearranged S060 - Installation FAQ[/b]
 
 [b]What do I need?[/b]
-Derail Valley B99, Unity Mod Manager 0.27.3+, Loco Mesh Splitter, and Custom Car Loader (CCL) with its own requirements. CCL 3.1.11 requires DV Language Helper. Dependencies are separate downloads; Rearranged S282 is not required.
+Derail Valley B99, Unity Mod Manager 0.27.3+, Loco Mesh Splitter, DV Car Changer, and Custom Car Loader (CCL) with its own requirements. CCL 3.1.11 requires DV Language Helper. Dependencies are separate downloads; Rearranged S282 is not required.
 
 [b]How do I install it?[/b]
 Close the game, install the dependencies, then drag the current Rearranged S060 release ZIP directly into UMM's Mods tab. Meyer, Dockside and Shay assets are included; no separate pack downloads are needed. After launching, check the dependencies and Rearranged S060 are enabled without errors in the in-game UMM panel.

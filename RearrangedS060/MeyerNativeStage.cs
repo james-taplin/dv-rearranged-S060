@@ -47,6 +47,8 @@ namespace RearrangedS060
             crankRotation = Mathf.Repeat(crankRotation + crankRpm.Value / 60 * delta, 1);
             isReverserForward = reverserControl.Value >= 0;
             cutoff = Mathf.Lerp(minCutoff, maxCutoff, Mathf.Abs(reverserControl.Value));
+            // LP valve events and expansion follow the compound's LP cutoff.
+            if (!highPressure) cutoff = (float)owner.Cycle.LpCutoff(cutoff, maxCutoff);
             condensationExpansionRatio = CondensationExpansionRatio();
             inletMask = 0;
             for (int i = 0; i < numCylinders; i++)
@@ -120,7 +122,7 @@ namespace RearrangedS060
                 ? (float)Math.Max(1, owner.Cycle.Receiver.Pressure / 100000)
                 : (float)Math.Max(1, state.AdmissionPressure * cutoff / 100000);
             exhaustTemperatureReadOut.Value = highPressure
-                ? (float)(owner.Cycle.Receiver.Temperature - 273.15) : (float)state.ExhaustTemperature;
+                ? ReceiverSteamCelsius(owner.Cycle.Receiver) : (float)state.ExhaustTemperature;
             float cock = Mathf.Clamp01(cylinderCockControl.Value);
             float cracked = isCylinderCrackedReadOut.Value > 0 ? 5 : 0;
             float total = cock + cracked;
@@ -193,7 +195,7 @@ namespace RearrangedS060
                 // the next tick. Restore these derived receiver inputs now so a
                 // hot reload does not use the constructor's cold temperature.
                 exhaustPressureReadOut.Value = (float)Math.Max(1, c.Receiver.Pressure / 100000);
-                exhaustTemperatureReadOut.Value = (float)(c.Receiver.Temperature - 273.15);
+                exhaustTemperatureReadOut.Value = ReceiverSteamCelsius(c.Receiver);
             }
             waterInCylindersNormalizedReadOut.Value = water; temperatureInCylinders = temperature;
             cylinderTemperatureReadOut.Value = temperature; waterInCylindersDamageMeter = meter;
@@ -204,6 +206,18 @@ namespace RearrangedS060
             motionPrepared = false;
             if (admissions != null)
                 for (int i = 0; i < numCylinders; i++) cylinderData[i].admissionPressure = admissions[i];
+        }
+
+        // LP reads this as its intake temperature, which sets the native
+        // condensation expansion ratio. The ideal-gas receiver can fall below
+        // saturation (99 C at 2 bar after HP work), where the ratio drops below
+        // 1 and native mean-pressure work turns negative. Steam cannot be
+        // colder than saturation: floor at native SteamTables saturation.
+        internal static float ReceiverSteamCelsius(MeyerCompoundCycle.Vessel receiver)
+        {
+            float bar = (float)Math.Max(1, receiver.Pressure / 100000);
+            float saturation = SteamTables.WaterTempBySpecificEnthalpy(SteamTables.WaterSpecificEnthalpy(bar));
+            return Math.Max((float)(receiver.Temperature - 273.15), saturation);
         }
 
         private float[] SavedAdmissions(JObject data)

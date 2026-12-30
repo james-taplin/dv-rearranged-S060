@@ -204,6 +204,7 @@ public static class S060SlipWorldProbe
             int frameworkTimeEntities=manager.CreateEntityQuery(ComponentType.ReadOnly(timeType)).CalculateEntityCount();
             Check(frameworkTimeEntities==1 && manager.UniversalQuery.CalculateEntityCount()==1,"Only the native WorldTime singleton remains before World disposal");
             S060OwnerProbe.Run(world, simulation, checks);
+            S060OwnerProbe.Run(world, simulation, checks, 3);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             File.WriteAllText(output,new JObject { ["passed"]=true,["unityVersion"]=Application.unityVersion,["checks"]=checks.Count,["labels"]=new JArray(checks),["runtimeSha256"]=CandidateRuntime.Hash,
                 ["playerContext"]=!Application.isEditor,

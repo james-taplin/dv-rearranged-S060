@@ -2,7 +2,7 @@ param(
     [string]$Installer = 'C:\Users\james\Desktop\Tools\UnityModManagerInstaller',
     [string]$Version = '',
     [string]$LegacyArchive = '',
-    [string]$PackageDirectory = ''
+    [string]$PackageRoot = ''
 )
 $ErrorActionPreference = 'Stop'
 # Run in Windows PowerShell/.NET Framework for UMM's WinForms assembly. No form
@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSEdition -ne 'Desktop') { throw 'Use Windows PowerShell for the native installer fixture.' }
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 if (-not $Version) { $Version = (Get-Content (Join-Path $repo 'Info.json') -Raw | ConvertFrom-Json).Version }
-$package = if ($PackageDirectory) { [IO.Path]::GetFullPath($PackageDirectory) } else { Join-Path $repo "build\nexus-$Version-single" }
+$package = if ($PackageRoot) { [IO.Path]::GetFullPath($PackageRoot) } else { Join-Path $repo "build\nexus-$Version-single" }
 $receiptPath = Join-Path $package 'nexus-package-receipt.json'
 $receipt = Get-Content $receiptPath -Raw | ConvertFrom-Json
 foreach ($archive in @($receipt.zip)) {
@@ -104,6 +104,9 @@ try {
     Install-Native $receipt.zip.Path $true $fake
     Verify-Payload $fake
     Check ($mods.Count -eq 1 -and $mods[0].Id -eq 'RearrangedS060') 'Fresh native install must recognize one combined mod.'
+    $installedInfo=Get-Content (Join-Path $fake 'Mods\RearrangedS060\Info.json') -Raw|ConvertFrom-Json
+    Check ($installedInfo.Version -eq $Version) 'Native extraction must retain the requested version label.'
+    if($mods[0].Version -is [version]){Check ($mods[0].Version -eq [version]($Version.Split('-')[0])) 'Native UMM must recognize the numeric version of an indev label.'}
     Check (@(Get-ChildItem (Join-Path $fake 'Mods\RearrangedS060') -Recurse -File -Filter ccl_bundle).Count -eq 2) 'Both native CCL bundles must be nested below the active mod.'
     $settings = Join-Path $fake 'Mods\RearrangedS060\Settings.xml'
     $unrelated = Join-Path $fake 'Mods\OtherMod\sentinel.txt'

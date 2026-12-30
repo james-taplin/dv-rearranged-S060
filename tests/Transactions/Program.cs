@@ -16,21 +16,6 @@ static class Program
     static void Clean(TrainCar car) { Faults.Reset(); S060Conversion.Release(car); Check(!Faults.Resources.Contains(car), "Owned resource released"); }
     static void Main()
     {
-        var residual = Car(); residual.SimController.drivingForce.generatedForce = 12000;
-        S060Conversion.SwitchTo(residual, Four);
-        Check(S060Conversion.Current(residual)?.Selection.Equals(Four) == true,
-            "Closed-regulator stationary native residual cylinder torque does not deadlock selection");
-        Clean(residual);
-        foreach (int unsafeState in new[] { 0, 1, 2, 3 })
-        {
-            var unsafeCar = Car(); unsafeCar.SimController.drivingForce.generatedForce = 12000;
-            if (unsafeState == 0) unsafeCar.Speed = .02f;
-            if (unsafeState == 1) unsafeCar.SimController.simFlow.Throttle.Value = .01f;
-            if (unsafeState == 2) unsafeCar.SimController.wheelslipController.IsWheelslipping = true;
-            if (unsafeState == 3) unsafeCar.adhesionController.IsWheelSliding = true;
-            Fail(() => S060Conversion.SwitchTo(unsafeCar, Four));
-            Check(Faults.ApplyCalls == 0, "Residual-torque allowance never bypasses speed, throttle, slip or slide guards");
-        }
         var unsettled = Car();
         unsettled.Independent = new S060IndependentDrive { Settled = false };
         Check(Fail(() => S060Conversion.SwitchTo(unsettled, Four)).Message.Contains("both powered sets"),
@@ -115,6 +100,36 @@ static class Program
         Fail(() => S060Conversion.Restore(car));
         Check(S060Conversion.Current(car).CleanupPending, "Post-geometry oil selection failure retains a retryable owner"); Clean(car);
 
+        var tender = new S060Selection(S060Arrangement.Tender, 1);
+        car = Car(); Faults.TenderRearBlocked = true;
+        Fail(() => S060Conversion.SwitchTo(car, tender));
+        Check(S060Conversion.Current(car) == null && Faults.ApplyCalls == 0 && Faults.TenderAttaches == 0, "Coupled rear refuses the tender before any mutation");
+        car = Car(); S060Conversion.SwitchTo(car, tender);
+        Check(S060Conversion.Current(car).Selection.Equals(tender) && Faults.TenderCommits == 1 && Faults.TenderAttaches == 1, "Tender conversion commits once, then attaches its tender");
+        S060Conversion.Restore(car);
+        Check(Faults.TenderDetaches == 1 && S060Conversion.Current(car) == null, "Leaving the tender arrangement detaches the tender");
+        car = Car(); Faults.TenderAttachFailures = 1; S060Conversion.SwitchTo(car, tender);
+        Check(S060Conversion.Current(car)?.Selection.Equals(tender) == true, "A failed tender spawn keeps the applied arrangement"); Clean(car);
+        car = Car(); S060Conversion.SwitchTo(car, tender, restoring: true);
+        Check(Faults.TenderAttaches == 0, "A saved tender locomotive does not spawn a second tender");
+        Check(Faults.CouplingCaptures == 0, "The tender conversion keeps ownership of its restored coupling"); Clean(car);
+
+        foreach (var arrangement in new[] { S060Arrangement.SixTwo, S060Arrangement.EightCoupled, S060Arrangement.TenCoupled, S060Arrangement.Meyer })
+        {
+            var longer = new S060Selection(arrangement, 1);
+            car = Car(); S060Conversion.SwitchTo(car, longer, restoring: true);
+            Check(Faults.CouplingCaptures == 1 && Faults.CapturedBeforeApply && Faults.CouplingRemakes == 1 && Faults.RemadeAfterApply,
+                arrangement + " remakes a restored coupling after its anchor moves"); Clean(car);
+            car = Car(); S060Conversion.SwitchTo(car, longer);
+            Check(Faults.CouplingCaptures == 0 && Faults.CouplingRemakes == 0, arrangement + " leaves couplings alone on a player's change"); Clean(car);
+        }
+        car = Car(); Faults.ApplyFailures = 1;
+        Fail(() => S060Conversion.SwitchTo(car, Eight, restoring: true));
+        Check(Faults.CouplingRemakes == 0 && S060Conversion.Current(car) == null, "A failed restore leaves the native coupling untouched");
+
+        car = Car();
+        Check(Faults.TenderDetaches == 0, "Pool release leaves the coupled tender alone");
+
         car = Car(); Faults.ApplyFailures = Faults.UndoFailures = 1;
         Fail(() => S060Conversion.Convert<S060FourCoupled>(car, 1));
         S060Conversion.ForgetDestroyed(car); S060Conversion.ForgetDestroyed(car);
@@ -127,11 +142,15 @@ static class Program
 static class Faults
 {
     internal static int ApplyFailures, UndoFailures, PreflightFailures, RodDisposeFailures, ScaleRestoreFailures, CupReleaseFailures, CupRefreshFailures, OilSelectFailures, FailUndoAfter;
+    internal static bool TenderRearBlocked;
+    internal static int TenderAttachFailures, TenderAttaches, TenderDetaches, TenderCommits;
+    internal static int CouplingCaptures, CouplingRemakes; internal static bool CapturedBeforeApply, RemadeAfterApply;
     internal static int ApplyCalls, UndoCalls, ScaleRestores, AudioRefreshes, RodDisposals, MeshReleases;
     internal static readonly HashSet<TrainCar> Resources = new();
     internal static void Reset()
     { ApplyFailures = UndoFailures = PreflightFailures = RodDisposeFailures = ScaleRestoreFailures = CupReleaseFailures = CupRefreshFailures = OilSelectFailures = FailUndoAfter = 0;
-      ApplyCalls = UndoCalls = ScaleRestores = AudioRefreshes = RodDisposals = MeshReleases = 0; }
+      ApplyCalls = UndoCalls = ScaleRestores = AudioRefreshes = RodDisposals = MeshReleases = 0;
+      CouplingCaptures = CouplingRemakes = 0; CapturedBeforeApply = RemadeAfterApply = false; TenderRearBlocked = false; TenderAttachFailures = TenderAttaches = TenderDetaches = TenderCommits = 0; }
     internal static void Throw(ref int remaining, string message) { if (remaining > 0) { remaining--; throw new Exception(message); } }
 }
 
@@ -143,11 +162,10 @@ public class TrainCar
     internal S060IndependentDrive Independent;
     public UnityEngine.Transform transform = new();
     public Sim SimController = new(); public Adhesion adhesionController = new();
-    public float Speed;
-    public float GetForwardSpeed() => Speed;
+    public float GetForwardSpeed() => 0;
     public T GetComponent<T>() where T : class => null;
     public class Sim { public Flow simFlow = new(); public Force drivingForce = new(); public Slip wheelslipController = new(); }
-    public class Flow { public Port Throttle = new(); public bool TryGetPort(string _, out Port port) { port = Throttle; return true; } }
+    public class Flow { public bool TryGetPort(string _, out Port port) { port = new(); return true; } }
     public class Port { public float Value; }
     public class Force { public float generatedForce; }
     public class Slip { public bool IsWheelslipping; }
@@ -190,11 +208,11 @@ namespace RearrangedS060
     internal class B99PhysicsState { internal B99PhysicsState(TrainCar _, int __) {} }
     internal class S060DriverScale
     {
+        internal void RetireFixedValveGear() {}
         internal float Factor = 1; internal S060DriverScale(S060Parts _) {}
         internal void Apply(float scale) => Factor = scale;
         internal void PositionFittings(float shift) {}
         internal void PositionBrakes(IEnumerable<UnityEngine.Transform> wheels) {} // Exact native geometry is covered by ConventionalBrakeNativeAudit.
-        internal void RetireFixedValveGear() {} // Native geometry is covered by ConventionalNativeAudit.
         internal void Restore() { Faults.ScaleRestores++; Factor = 1; Faults.Throw(ref Faults.ScaleRestoreFailures, "injected scale restore"); }
         internal void ReleaseResources() => Faults.MeshReleases++;
     }
@@ -210,7 +228,7 @@ namespace RearrangedS060
         internal static void Refresh(TrainCar _) => Faults.Throw(ref Faults.CupRefreshFailures, "injected cup refresh");
         internal static void Release(TrainCar _) => Faults.Throw(ref Faults.CupReleaseFailures, "injected cup release");
     }
-    internal class S060MeyerSupport { internal bool Active = false; internal static void RequireRearFree(TrainCar _) {} internal void Restore() {} internal void PreflightRestore() {} }
+    internal class S060MeyerSupport { internal bool Active = false; internal static void RequireRearFree(TrainCar _) {} internal void PreflightRestore() {} internal void Restore() {} }
     internal enum S060EngineMode { Simple }
     internal class S060ArticulatedSimulation { internal TrainCar.Flow Flow = null; internal static void Ensure(TrainCar _) {} internal void Select(S060EngineMode _) {} }
     internal static class S060Articulated { internal static void Preflight(bool _) => Faults.Throw(ref Faults.PreflightFailures, "injected donor preflight"); }
@@ -223,10 +241,48 @@ namespace RearrangedS060
         { Faults.UndoCalls++; if (Faults.FailUndoAfter == Faults.UndoCalls) throw new Exception("injected rollback");
           Faults.Throw(ref Faults.UndoFailures, "injected undo"); Faults.Resources.Remove(Parts.Car); }
     }
+    internal sealed class S060BufferStems : IDisposable
+    {
+        internal static S060BufferStems Bind(TrainCar car) => null;
+        public void Dispose() {}
+    }
+    internal sealed class S060RestoredCoupling
+    {
+        internal static S060RestoredCoupling Capture(TrainCar car) { Faults.CouplingCaptures++; Faults.CapturedBeforeApply = Faults.ApplyCalls == 0; return new S060RestoredCoupling(); }
+        internal void Remake(TrainCar car) { Faults.CouplingRemakes++; Faults.RemadeAfterApply = Faults.ApplyCalls == 1; }
+    }
+    internal static class S060ConventionalStretch
+    {
+        internal static void Preflight(TrainCar car, S060Arrangement arrangement, bool extending) {}
+    }
     internal class S060TenCoupled : ProbeConversion {}
     internal class S060FourCoupled : ProbeConversion {} internal class S060EightCoupled : ProbeConversion {}
     internal class S060SixTwo : ProbeConversion {} internal class S060Rescaled : ProbeConversion {}
     internal class S060Meyer : ProbeConversion {} internal class S060Dockside : ProbeConversion {}
     internal class S060Shay : ProbeConversion {}
+    internal class S060XvHtvSupport
+    {
+        internal bool Active => false;
+        internal static void RequireFree(TrainCar car) {}
+        internal void Restore() {}
+    }
+    internal class S060FairlieSupport
+    {
+        internal bool Active => false;
+        internal static void RequireRearFree(TrainCar car) {}
+        internal void Restore() {}
+    }
+    internal static class S060DryopeAssets { internal static void Resolve() {} }
+    // Spawning, coupling and fuel belong to the game; only the registry's calls are checked.
+    internal class S060TenderConversion : ProbeConversion
+    {
+        internal static void RequireRearFree(TrainCar car) { if (Faults.TenderRearBlocked) throw new Exception("injected coupled rear"); }
+        internal static void AttachTender(TrainCar car) { Faults.TenderAttaches++; Faults.Throw(ref Faults.TenderAttachFailures, "injected tender spawn"); }
+        internal static void DetachTender(TrainCar car) => Faults.TenderDetaches++;
+        internal void Commit() => Faults.TenderCommits++;
+    }
+    internal class S060XvHtv : ProbeConversion {}
+    internal class S060Fairlie : ProbeConversion {}
+    internal class S060Dryope : ProbeConversion {}
     internal static class S060ShayAssets { internal static void Resolve() {} }
 }

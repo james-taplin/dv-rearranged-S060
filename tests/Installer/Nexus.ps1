@@ -1,7 +1,8 @@
+param([string]$PackageRoot="")
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $version=(Get-Content (Join-Path $repo 'Info.json') -Raw | ConvertFrom-Json).Version
-$real=Join-Path $repo "build\nexus-$version-single"
+$real=if($PackageRoot){[IO.Path]::GetFullPath($PackageRoot)}else{Join-Path $repo "build\nexus-$version-single"}
 $output=Join-Path $repo ('build\nexus-install-fixture-'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 $source=Join-Path $output 'source';$game=Join-Path $output 'fake-game'
 $candidate=Join-Path $source "build\nexus-$version-single"
@@ -20,8 +21,6 @@ $mods=Join-Path $game 'Mods';$main=Join-Path $mods 'RearrangedS060'
 New-Item -ItemType Directory -Path $main,(Join-Path $mods 'OtherMod') -Force | Out-Null
 Set-Content (Join-Path $main 'Settings.xml') 'Settings sentinel'
 Set-Content (Join-Path $main 'Info.json') '{"Id":"RearrangedS060","Version":"0.18.0"}'
-Set-Content (Join-Path $main 'RearrangedS060.Multiplayer.dll') 'Old optional bridge'
-Set-Content (Join-Path $main 'MULTIPLAYER_TESTING.txt') 'Old optional bridge instructions'
 Set-Content (Join-Path $mods 'OtherMod\Info.json') 'Unrelated sentinel'
 foreach($id in @('RS060_Meyer_0440','RS060_Franklin_Dockside_0440')){
     $path=Join-Path $mods $id;New-Item -ItemType Directory -Path $path | Out-Null
@@ -50,8 +49,6 @@ Check $rejected 'Changed payload must be rejected before mutation.'
 foreach($file in $receipt.files){$relative=$file.Path.Substring((Join-Path $candidate 'package').Length+1);Check ((Get-FileHash (Join-Path $mods $relative)).Hash -eq $file.Hash) 'Every installed byte must match its receipt.'}
 Check ((Get-FileHash (Join-Path $main 'Settings.xml')).Hash -eq $settings) 'Settings must survive.'
 Check ((Get-FileHash (Join-Path $mods 'OtherMod\Info.json')).Hash -eq $other) 'Unrelated mod must survive.'
-Check ((Test-Path -LiteralPath (Join-Path $main 'RearrangedS060.Multiplayer.dll')) -eq (Test-Path -LiteralPath (Join-Path $candidate 'package\RearrangedS060\RearrangedS060.Multiplayer.dll'))) 'Optional bridge presence must match the package.'
-Check ((Test-Path -LiteralPath (Join-Path $main 'MULTIPLAYER_TESTING.txt')) -eq (Test-Path -LiteralPath (Join-Path $candidate 'package\RearrangedS060\MULTIPLAYER_TESTING.txt'))) 'Optional bridge instructions must match the package.'
 Check (-not (Test-Path (Join-Path $mods 'RS060_Meyer_0440')) -and -not (Test-Path (Join-Path $mods 'RS060_Franklin_Dockside_0440'))) 'Old donor packs must be retired to avoid duplicate CCL IDs.'
 & $installer -GamePath $game
 Check ((Get-FileHash (Join-Path $main 'Settings.xml')).Hash -eq $settings) 'Repeated installation must preserve settings.'

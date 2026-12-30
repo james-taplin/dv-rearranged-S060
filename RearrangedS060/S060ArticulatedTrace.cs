@@ -104,8 +104,11 @@ namespace RearrangedS060
         }
         private void Open(TrainCar car)
         {
-            string directory = Path.Combine(Main.ModPath, "diagnostics");
+            // Keep only the latest captures. Files from earlier versions sit in
+            // the parent folder and are left alone.
+            string directory = Path.Combine(Main.ModPath, "diagnostics", "recent");
             Directory.CreateDirectory(directory);
+            Prune(directory);
             string safeId = string.Join("_", car.ID.Split(Path.GetInvalidFileNameChars()));
             string path = Path.Combine(directory, "articulated-" + safeId + "-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + "-" + (++captureNumber).ToString("D3") + ".jsonl");
             writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read), new UTF8Encoding(false));
@@ -116,6 +119,17 @@ namespace RearrangedS060
                 ["limits"] = "New window per changed arrangement; 2 Hz for first 3 seconds, then while articulated regulator open; maximum 120 samples or 180 seconds since first regulator-open sample",
                 ["units"] = "bar absolute, newtons, Nm, RPM, kg; positions metres in current shifted Unity world, angular velocity rad/s; null means unavailable/non-finite" });
             Main.Logger.Log("S060 articulated driving trace started: " + path);
+        }
+        private const int RetainedCaptures = 20;
+        private static void Prune(string directory)
+        {
+            try
+            {
+                foreach (var old in new DirectoryInfo(directory).GetFiles("articulated-*.jsonl")
+                    .OrderByDescending(f => f.LastWriteTimeUtc).Skip(RetainedCaptures - 1))
+                    old.Delete();
+            }
+            catch (Exception error) { Main.Logger.Log("S060 old diagnostics could not be cleared: " + error.Message); }
         }
         private void Failed(Exception error)
         {

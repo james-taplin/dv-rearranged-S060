@@ -34,6 +34,9 @@ $NativeEvidence = Get-FreshEvidence (Join-Path $repo "build\radio-$($config.Vers
 $started = [DateTime]::UtcNow
 & (Join-Path $repo 'Test.IndependentSlip.ps1')
 $IndependentEvidence = Join-Path (Get-FreshEvidence (Join-Path $repo "build\independent-slip-$($config.Version)") 'native-*' 'independent-slip-validation.json' $started) 'independent-slip-validation.json'
+if(-not $SkipAuthoring){ & (Join-Path $repo 'Fairlie\Build.CarChanger.ps1') -SkipRuntimeBuild }
+& (Join-Path $repo 'Fairlie\Test.Model.ps1')
+& (Join-Path $repo 'Fairlie\Test.MeyerCarChanger.ps1')
 & (Join-Path $repo 'Build.Radio.ps1') -DocksideEvidence $DocksideEvidence -NativeEvidence $NativeEvidence -IndependentEvidence $IndependentEvidence
 & (Join-Path $repo 'Package.Articulated.ps1') -MeyerEvidence $MeyerEvidence -DocksideEvidence $DocksideEvidence
 & (Join-Path $repo 'Package.Nexus.ps1')

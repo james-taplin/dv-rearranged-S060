@@ -1,60 +1,62 @@
-REARRANGED S060 0.3.4
+Rearranged S060 0.9.0 (beta)
 
-Change the S060 wheel arrangement through WHEEL REARRANGER on the comms radio.
-You can also use the arrangement menu in Unity Mod Manager.
+Give the S060 a different wheel arrangement, from a small 0-4-0 to a Double Fairlie. Pick one with WHEEL REARRANGER on the comms radio or in Unity Mod Manager. It stays the same locomotive, with its cab, livery and save.
 
-Choose stock 0-6-0, 0-4-0, short-wheelbase 0-6-0, 0-6-2, 0-8-0 or 0-10-0 Tank.
-The mod also includes Meyer, Franklin Dockside and two-truck Shay arrangements.
-The original locomotive keeps its cab, paint, identity, damage and saved state.
+This is a beta. Please back up your save.
 
-The Meyer and Dockside powered groups can slip separately.
-The Shay uses a three-cylinder engine and 4.3:1 gearing to drive both trucks.
-The Meyer adds rear water tanks, a coal hopper and a heavy pinned connection.
-The 0-4-0 adds two air reservoirs and their fittings.
+ARRANGEMENTS
 
-The ZIP includes all Meyer, Dockside and Shay parts.
-The spawner hides the separate Meyer and Dockside asset entries.
-Install it directly with Unity Mod Manager. No separate asset-pack installation is necessary.
+- 0-6-0 - Stock locomotive, 1.42 m drivers
+- 0-4-0 - Stock-sized drivers
+- 0-6-0 Short Wheelbase - 1.14 m drivers
+- 0-8-0 - 1.14 m drivers, longer bunker, 1,800 kg coal
+- 0-10-0 Tank - 1.00 m drivers, longest bunker, 2,280 kg coal
+- 0-6-2 - Trailing axle, longer bunker, 1,680 kg coal
+- 0-6-0 Tender - Stock drive with its own S060 Tender
+- 0-4+4-0T Meyer Compound - Two swivelling powered units, 8,800 L water, 3,500 kg coal
+- 0-4-4-0T Franklin Dockside - Two simple-expansion units under one tank engine
+- Two-truck Shay - Three-cylinder geared engine
+- 0-6-0T Dryope - Geared
+- 0-6+6-0T Double Fairlie Compound - Two powered units, second boiler, double water and coal
+- 0-6-6-0T Saxon XV HTV - Compound with two engine groups on rigid frames
+
+NEW IN 0.9.0
+
+- 0-6-0 Tender, Dryope, Double Fairlie and Saxon XV HTV
+- Longer bunkers with more coal on the 0-6-2, 0-8-0 and 0-10-0
+- A second cab gauge for the low-pressure cylinders on the Meyer, Fairlie and Saxon
+- The Meyer, Fairlie and Saxon draw 1.5 litres of tank water per litre fed to the boiler (the stock S060 draws 2)
+- DV Car Changer is now required
+
+SERVICING
+
+Refill at the usual S060 coal and water points. On the Fairlie, use the right-hand water hatch; the front bunker covers the left one. The 0-6-0 Tender takes coal at its tender.
 
 REQUIREMENTS
 
-Derail Valley B99 for Windows
-Unity Mod Manager 0.27.3 or later
-Loco Mesh Splitter
-Custom Car Loader and its requirements, including DV Language Helper
+Derail Valley B99, Unity Mod Manager 0.27.3 or newer, and:
+Loco Mesh Splitter: https://www.nexusmods.com/derailvalley/mods/867
+Custom Car Loader: https://www.nexusmods.com/derailvalley/mods/324 (and its own requirements)
+DV Car Changer: https://github.com/WhistleWiz/dv-car-changer (new requirement)
 
-Rearranged S282 is not required.
+DV Multiplayer and ZCouplers are optional. Rearranged S282 is not required.
 
-Loco Mesh Splitter:
-https://www.nexusmods.com/derailvalley/mods/867
+INSTALLING
 
-Custom Car Loader:
-https://www.nexusmods.com/derailvalley/mods/324
+Close the game and drag RearrangedS060-0.9.0-UMM.zip into Unity Mod Manager.
 
-INSTALLATION
+CHANGING ARRANGEMENT
 
-1. Close Derail Valley.
-2. Install the requirements.
-3. Remove separate RS060_Meyer_0440 or RS060_Franklin_Dockside_0440 entries from UMM, if present.
-4. Keep Rearranged S060 and its Settings.xml file.
-5. Drag RearrangedS060-0.3.4-UMM.zip into the UMM Mods tab.
-6. Make sure that version 0.3.4 is enabled.
-7. Start the game.
+Stop, close the regulator, and uncouple the rear (both ends for the Saxon), including the air hoses. Leave clear track where the engine will get longer.
 
-USE
+KNOWN ISSUES
 
-Before you change the arrangement, stop the S060.
-Close the regulator.
-Before you select or leave Meyer, disconnect the rear coupler.
-Before you select or leave Meyer, disconnect the rear brake hose.
-Keep the track clear behind the locomotive.
-Select WHEEL REARRANGER.
-Point the radio at the S060.
-Select the required arrangement.
+- After a derailment, engines with two independently driven groups (Meyer, Dockside, Fairlie, Saxon) go back to the game's shared wheelslip. Save and reload after rerailing to get independent slip back.
+- Change arrangement on plain track, not on a switch. The powered units can otherwise be placed on the wrong branch.
+- On the tightest curves the Saxon's wheels can overlap its rigid frames.
+- Brake parts that would not fit a layout are hidden.
+- Multiplayer support is optional and has had little real-world testing. Everyone needs the same version.
 
-The Meyer holds 8,800 litres of water and 3,500 kilograms of coal.
-When you leave Meyer, the mod keeps up to 4,500 litres of water and 1,200 kilograms of coal.
-The mod discards the excess.
-Changes to the arrangement do not repair damage.
+REPORTING A PROBLEM
 
-The ZIP contains installation instructions, the release history, credits and the license.
+Say which arrangement you used and what you did just before it, and attach %USERPROFILE%\AppData\LocalLow\Altfuture\Derail Valley\Player.log.

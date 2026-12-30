@@ -1,0 +1,43 @@
+Compound loss probe (Meyer production stages vs native stock, 16 bar, full regulator):
+     temps: HP condensation ratio 1.93, LP 1.29; LP intake 140 C, HP exhaust 81 C, receiver 81 C; stock ratio 1.93
+  30 km/h rev 0.25: STOCK 37.5 kN, 1.05 kg/s, chest 15.50 bar abs, admission 12.36, cutoff 0.262
+     Meyer 50.8 kN (1.36x), boiler 1.15 kg/s | HP cut 0.262: chest 15.92, adm 12.37, back 3.72, req 21.6 kNm, out 21.6 kNm, exhaust 1.15 kg/s
+           receiver 3.74 | LP cut 0.500: in 1.16 kg/s, chest 3.73, adm 3.03, req 14.6 kNm, out 14.6 kNm, exhaust 1.16 kg/s | stock torque 26.7 kNm
+     temps: HP condensation ratio 1.93, LP 1.13; LP intake 123 C, HP exhaust 95 C, receiver 95 C; stock ratio 1.93
+  50 km/h rev 0.25: STOCK 18.8 kN, 1.05 kg/s, chest 15.66 bar abs, admission 7.22, cutoff 0.262
+     Meyer 20.1 kN (1.07x), boiler 1.15 kg/s | HP cut 0.262: chest 15.92, adm 7.23, back 2.15, req 11.4 kNm, out 11.4 kNm, exhaust 1.15 kg/s
+           receiver 2.17 | LP cut 0.500: in 1.15 kg/s, chest 2.16, adm 1.77, req 2.9 kNm, out 2.9 kNm, exhaust 1.15 kg/s | stock torque 13.4 kNm
+     temps: HP condensation ratio 1.93, LP 1.32; LP intake 143 C, HP exhaust 134 C, receiver 136 C; stock ratio 1.93
+  50 km/h rev 0.5: STOCK 36.5 kN, 1.90 kg/s, chest 15.22 bar abs, admission 7.22, cutoff 0.475
+     Meyer 42.0 kN (1.15x), boiler 2.09 kg/s | HP cut 0.475: chest 15.85, adm 7.23, back 4.03, req 14.1 kNm, out 12.7 kNm, exhaust 2.09 kg/s
+           receiver 4.08 | LP cut 0.500: in 2.09 kg/s, chest 4.02, adm 3.30, req 17.2 kNm, out 17.2 kNm, exhaust 2.09 kg/s | stock torque 26.0 kNm
+     temps: HP condensation ratio 1.93, LP 1.33; LP intake 145 C, HP exhaust 84 C, receiver 83 C; stock ratio 1.93
+  15 km/h rev 0.25: STOCK 43.7 kN, 0.61 kg/s, chest 15.68 bar abs, admission 14.04, cutoff 0.262
+     Meyer 60.2 kN (1.38x), boiler 0.66 kg/s | HP cut 0.262: chest 15.95, adm 14.18, back 4.29, req 25.2 kNm, out 24.1 kNm, exhaust 0.66 kg/s
+           receiver 4.28 | LP cut 0.500: in 0.66 kg/s, chest 4.32, adm 3.47, req 18.8 kNm, out 18.8 kNm, exhaust 0.66 kg/s | stock torque 31.1 kNm
+     temps: HP condensation ratio 1.93, LP 1.34; LP intake 145 C, HP exhaust 99 C, receiver 98 C; stock ratio 1.93
+  5 km/h rev 0.25: STOCK 44.4 kN, 0.20 kg/s, chest 15.89 bar abs, admission 14.23, cutoff 0.262
+     Meyer 55.0 kN (1.24x), boiler 0.22 kg/s | HP cut 0.262: chest 15.98, adm 14.18, back 4.32, req 25.2 kNm, out 21.0 kNm, exhaust 0.22 kg/s
+           receiver 4.32 | LP cut 0.500: in 0.22 kg/s, chest 4.32, adm 3.47, req 18.9 kNm, out 18.1 kNm, exhaust 0.22 kg/s | stock torque 31.6 kNm
+Compound loss probe (XvHtv production stages vs native stock, 16 bar, full regulator):
+     temps: HP condensation ratio 1.93, LP 1.18; LP intake 129 C, HP exhaust 82 C, receiver 79 C; stock ratio 1.93
+  30 km/h rev 0.25: STOCK 37.5 kN, 1.05 kg/s, chest 15.50 bar abs, admission 12.36, cutoff 0.262
+     XvHtv 43.1 kN (1.15x), boiler 1.19 kg/s | HP cut 0.262: chest 15.92, adm 9.74, back 2.63, req 17.7 kNm, out 17.7 kNm, exhaust 1.19 kg/s
+           receiver 2.63 | LP cut 0.419: in 1.19 kg/s, chest 2.81, adm 2.39, req 6.7 kNm, out 6.7 kNm, exhaust 1.19 kg/s | stock torque 26.7 kNm
+     temps: HP condensation ratio 1.93, LP 1.05; LP intake 113 C, HP exhaust 102 C, receiver 96 C; stock ratio 1.93
+  50 km/h rev 0.25: STOCK 18.8 kN, 1.05 kg/s, chest 15.66 bar abs, admission 7.22, cutoff 0.262
+     XvHtv 16.0 kN (0.85x), boiler 1.19 kg/s | HP cut 0.262: chest 15.92, adm 5.69, back 1.54, req 9.1 kNm, out 9.1 kNm, exhaust 1.19 kg/s
+           receiver 1.56 | LP cut 0.419: in 1.19 kg/s, chest 1.63, adm 1.39, req 0.0 kNm, out 0.0 kNm, exhaust 1.19 kg/s | stock torque 13.4 kNm
+     temps: HP condensation ratio 1.93, LP 1.17; LP intake 127 C, HP exhaust 113 C, receiver 107 C; stock ratio 1.93
+  50 km/h rev 0.5: STOCK 36.5 kN, 1.90 kg/s, chest 15.22 bar abs, admission 7.22, cutoff 0.475
+     XvHtv 39.2 kN (1.08x), boiler 2.16 kg/s | HP cut 0.475: chest 15.86, adm 5.69, back 2.52, req 14.4 kNm, out 14.2 kNm, exhaust 2.16 kg/s
+           receiver 2.52 | LP cut 0.475: in 2.16 kg/s, chest 2.72, adm 2.28, req 8.1 kNm, out 8.1 kNm, exhaust 2.16 kg/s | stock torque 26.0 kNm
+     temps: HP condensation ratio 1.93, LP 1.30; LP intake 142 C, HP exhaust 73 C, receiver 72 C; stock ratio 1.93
+  15 km/h rev 0.25: STOCK 43.7 kN, 0.61 kg/s, chest 15.68 bar abs, admission 14.04, cutoff 0.262
+     XvHtv 79.9 kN (1.83x), boiler 0.86 kg/s | HP cut 0.262: chest 15.94, adm 14.31, back 3.92, req 27.4 kNm, out 27.4 kNm, exhaust 0.86 kg/s
+           receiver 3.92 | LP cut 0.419: in 0.86 kg/s, chest 4.15, adm 3.51, req 17.9 kNm, out 17.9 kNm, exhaust 0.86 kg/s | stock torque 31.1 kNm
+     temps: HP condensation ratio 1.93, LP 1.31; LP intake 143 C, HP exhaust 94 C, receiver 93 C; stock ratio 1.93
+  5 km/h rev 0.25: STOCK 44.4 kN, 0.20 kg/s, chest 15.89 bar abs, admission 14.23, cutoff 0.262
+     XvHtv 71.0 kN (1.60x), boiler 0.29 kg/s | HP cut 0.262: chest 15.98, adm 14.31, back 4.05, req 27.2 kNm, out 22.9 kNm, exhaust 0.29 kg/s
+           receiver 4.05 | LP cut 0.419: in 0.29 kg/s, chest 4.16, adm 3.51, req 19.3 kNm, out 17.3 kNm, exhaust 0.29 kg/s | stock torque 31.6 kNm
+585103 checks passed; power matrix written. No Unity scene or driving executed.

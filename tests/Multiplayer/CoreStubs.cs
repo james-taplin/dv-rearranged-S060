@@ -30,7 +30,8 @@ namespace UnityModManagerNet
     {
         public class ModEntry{public bool Active;}
         public static ModEntry CurrentMod;
-        public static ModEntry FindMod(string id)=>CurrentMod;
+        public static int Lookups;
+        public static ModEntry FindMod(string id){Lookups++;return CurrentMod;}
         public class ModSettings{public virtual void Save(ModEntry entry){}public static void Save<T>(T value,ModEntry entry){}}
     }
 }
@@ -46,6 +47,8 @@ public sealed class TrainCar:UnityEngine.Component
     public Entity entity=new();
     public Controller SimController=new();
     public bool BogiesReady=true,Moving,isExploded,derailed;
+    public Bogie[] Bogies={new Bogie(),new Bogie()};
+    public sealed class Bogie{public bool HasDerailed;}
     public float GetForwardSpeed()=>Moving?1f:0f;
     public bool NormalLivery=true,uniqueCar,Restored;
     public bool AreBogiesFullyInitialized()=>BogiesReady;

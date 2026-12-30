@@ -6,6 +6,7 @@ using System.Runtime.Serialization;
 
 internal static class NativeSlipKernel
 {
+    internal static readonly Newtonsoft.Json.Linq.JArray Adhesion = new Newtonsoft.Json.Linq.JArray();
     internal static int CheckThresholds()
     {
         string managed = @"B:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed";
@@ -96,6 +97,7 @@ internal static class NativeSlipKernel
                     calculate.Invoke(job, args);
                     float perAxle = (float)args[1].GetType().GetField("wheelslipForceLimitPerAxle").GetValue(args[1]);
                     float total = perAxle * axles, expected = .26f * mass * 9.81f * sand * (wetness == 0 ? 1 : .5f);
+                    Adhesion.Add(new Newtonsoft.Json.Linq.JObject { ["massKg"]=mass,["axles"]=axles,["wetness"]=wetness,["sandMultiplier"]=sand,["nativeGripN"]=total });
                     Check(Math.Abs(total - expected) < .1f, "Actual native adhesion kernel must preserve mass, wetness and sanding grip");
                     if (wetness == 0 && sand == 1)
                     { if (previousDryGrip > 0) Check(Math.Abs(previousDryGrip - total) < .1f, "Four powered axles cannot invent extra native grip over three"); previousDryGrip = total; }

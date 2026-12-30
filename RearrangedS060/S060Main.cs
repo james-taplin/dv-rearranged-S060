@@ -26,6 +26,7 @@ namespace RearrangedS060
                 S060Lifecycle.Register(harmony);
 #if B99_S060_ARTICULATED
                 harmony.CreateClassProcessor(typeof(S060DonorVisibility)).Patch();
+                S060TenderPaint.Register(harmony);
                 S060ArticulatedSimulation.Register(harmony);
                 S060IndependentDrive.Register(harmony);
                 S060GroupSlipEffects.Register(harmony);
@@ -34,10 +35,13 @@ namespace RearrangedS060
                 S060StockCocks.Register(harmony);
                 S060WheelCondition.Register(harmony);
                 S060MeyerSupport.Register(harmony);
+                S060FairlieSupport.Register(harmony);
+                S060XvHtvSupport.Register(harmony);
 #endif
 #if B99_MEYER
                 MeyerRuntime.Register(harmony);
 #endif
+                S060Settings.PowerBoostChanged = S060PowerBoost.RefreshAll;
                 S060MultiplayerSync.Initialize();
                 entry.OnUpdate = (mod, dt) => S060MultiplayerSync.Tick();
                 entry.OnGUI = mod => S060OptionsWindow.Draw();
@@ -45,7 +49,7 @@ namespace RearrangedS060
                 // Conversions and per-car state must not outlive their patches.
                 entry.OnUnload = mod => { Logger.Log("Restart the game to unload Rearranged S060."); return false; };
                 S060RadioRegistration.AttachExisting();
-                Logger.Log("S060 radio/settings build loaded: fitted layouts and per-car saves. Articulated choices require the matching Meyer/Dockside asset packs.");
+                Logger.Log("S060 radio and settings loaded: fitted layouts and per-car saves.");
                 return true;
             }
             catch (Exception ex)

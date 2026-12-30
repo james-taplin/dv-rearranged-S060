@@ -138,8 +138,16 @@ public static class ConventionalNativeAudit
                 float b=-wheels[i].GetComponent<MeshFilter>().sharedMesh.bounds.min.z*factor;
                 Check(wheels[i].position.z-wheels[i-1].position.z-a-b>.015f,"Actual adjacent flange envelopes need running clearance.");
             }
-            Check(Mathf.Abs(wheels[0].position.z-(ten?-2f:-1.3978f))<.00001f,"Actual rearmost wheel must use the fitted station.");
-            Check(wheels[0].position.z-.7582f*factor>-2.7f,"Rear flange must stay forward of cab entry.");
+            // 0.4.0 keeps the stock cylinder station and sets the driver group
+            // back (410 mm 0-8-0, 460 mm 0-10-0), so read the fitted rear
+            // station from the runtime layout rather than the pre-0.4.0 constants.
+            var eight=runtime.GetType("RearrangedS060.S060EightLayout",true);
+            float sourceRear=ten?(float)runtime.GetType("RearrangedS060.S060TenLayout",true).GetField("SourceRear",All).GetValue(null)
+                :(float)eight.GetField("NativeAddedRear",All).GetValue(null);
+            float station=ten?(float)runtime.GetType("RearrangedS060.S060TenLayout",true).GetMethod("Position",All).Invoke(null,new object[]{sourceRear})
+                :(float)eight.GetMethod("Position",All).Invoke(null,new object[]{sourceRear,factor});
+            Check(Mathf.Abs(wheels[0].position.z-station)<.00001f,"Actual rearmost wheel must use the fitted station: "+wheels[0].position.z+" vs "+station);
+            Check(wheels[0].position.z-.7582f*factor>-3.47f,"Rear flange must clear the rear coupler band.");
             Check(wheels.Last().position.z+.7582f*factor<3.47f,"Front flange must clear the coupler band.");
             for(int i=0;i<cylinders.Count;i++)
             {
@@ -563,15 +571,16 @@ public static class ConventionalNativeAudit
         stub.localPosition=new Vector3(0,0,-6.165f);
         foreach(var name in new[]{"[Attached rear platform]","[Meyer rear pannier L]","[Meyer rear pannier R]","[Period rear chassis]"})new GameObject(name).transform.SetParent(stub,false);
         var type=runtime.GetType("RearrangedS060.S060MeyerBodywork",true);
+        PrepareCarChanger(root,body.GetComponentInChildren<Renderer>().sharedMaterial);
         var owner=type.GetMethod("Build",All,null,new[]{typeof(Transform),typeof(Transform),typeof(Transform)},null).Invoke(null,new object[]{root.transform,body,stub});
         var parts=((Transform)type.GetProperty("Root",All).GetValue(owner,null)).GetComponentsInChildren<MeshFilter>(true);
         var upperNames=new[]{"Meyer R2 paintwork","Meyer R2 ironwork","Meyer R2 buffer beam","Meyer R2 hopper tarpaulin"};
         var upperParts=parts.Where(f=>upperNames.Contains(f.name)).ToArray();
-        Check(parts.Length==8&&upperParts.Length==4&&parts.All(f=>f.sharedMesh!=null&&f.sharedMesh.vertexCount>0),"Meyer builds four upper meshes, fixed bearers, short drawgear, loco fork and heavy link");
-        Check(stub.GetComponentsInChildren<MeshFilter>(true).Count(f=>f.name=="Meyer bogie drawgear pin")==1,"Rear pin and fork belong to the moving unit");
+        Check(parts.Length==10&&upperParts.Length==4&&parts.All(f=>f.sharedMesh!=null&&f.sharedMesh.vertexCount>0),"Meyer Car Changer bodywork supplies its ten authored meshes, four of them upper: "+string.Join(", ",parts.Select(f=>f.name).ToArray()));
+        Check(parts.Count(f=>f.name=="Meyer bogie drawgear pin"&&f.transform.parent.name=="Rear unit visuals")==1,"Rear pin and fork belong to the moving unit");
         var oldNames=new[]{"[Attached rear platform]","[Meyer rear pannier L]","[Meyer rear pannier R]","[Period rear chassis]"};
         Check(stub.Cast<Transform>().Where(t=>oldNames.Contains(t.name)).Count()==4&&stub.Cast<Transform>().Where(t=>oldNames.Contains(t.name)).All(t=>!t.gameObject.activeSelf),"Meyer retires the original bogie-borne deck, panniers and bunker box");
-        Check(stub.GetComponentsInChildren<MeshFilter>(true).Count(f=>f.name=="Meyer rear plate frame and spring saddles"&&f.gameObject.activeSelf)==1,"New rear underframe belongs to the moving unit");
+        Check(parts.Count(f=>f.name=="Meyer rear plate frame and spring saddles"&&f.transform.parent.name=="Rear unit visuals"&&f.gameObject.activeSelf)==1,"New rear underframe belongs to the moving unit");
         // Preserve this original upper-body envelope check. The two new lower
         // frames are covered by the measured 27-pose underframe/contact suite.
         var verts=upperParts.SelectMany(f=>f.sharedMesh.vertices.Select(v=>root.transform.InverseTransformPoint(f.transform.TransformPoint(v)))).ToArray();
@@ -600,6 +609,17 @@ public static class ConventionalNativeAudit
             RenderWide(root,"meyer-r2-rear",new Vector3(9,4.5f,-12),new Vector3(0,1.9f,-4.5f),3.6f);
         }
         finally{bundle.Unload(true);type.GetMethod("Dispose").Invoke(owner,null);Object.DestroyImmediate(root);}
+    }
+    // Same inactive native car as the Car Changer and inward-pipe audits.
+    private static void PrepareCarChanger(GameObject host,Material exploded)
+    {
+        host.SetActive(false);
+        var car=host.AddComponent(Assembly.LoadFrom(Path.Combine(Environment.GetEnvironmentVariable("S060_AUDIT_MANAGED"),"Assembly-CSharp.dll")).GetType("TrainCar",true));
+        var helper=typeof(CarChangerBodyworkNativeAudit);
+        helper.GetField("cc",All).SetValue(null,Assembly.LoadFrom(Path.Combine(Environment.GetEnvironmentVariable("S060_AUDIT_MODS"),"DVCarChanger/CarChanger.Game.dll")));
+        helper.GetMethod("SetupLivery",All).Invoke(null,new object[]{car,exploded});
+        helper.GetMethod("PrepareNativeExplosionManager",All).Invoke(null,new object[]{host});
+        runtime.GetType("RearrangedS060.Main",true).GetProperty("ModPath",All).GetSetMethod(true).Invoke(null,new object[]{Environment.GetEnvironmentVariable("S060_CC_AUDIT_MOD_PATH")});
     }
     private static void RenderWide(GameObject body,string name,Vector3 from,Vector3 at,float size)
     {
@@ -659,6 +679,6 @@ public static class ConventionalNativeAudit
     private static Assembly Resolve(object sender,ResolveEventArgs args)
     {
         string name=new AssemblyName(args.Name).Name;var found=AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a=>a.GetName().Name==name);if(found!=null)return found;
-        string managed=Environment.GetEnvironmentVariable("S060_AUDIT_MANAGED");foreach(var dir in new[]{managed,Path.Combine(managed,"UnityModManager")}){string p=Path.Combine(dir,name+".dll");if(File.Exists(p))return Assembly.LoadFrom(p);}return null;
+        string managed=Environment.GetEnvironmentVariable("S060_AUDIT_MANAGED"),mods=Environment.GetEnvironmentVariable("S060_AUDIT_MODS");foreach(var dir in new[]{managed,Path.Combine(managed,"UnityModManager"),Path.Combine(mods,"DVCarChanger"),Path.Combine(mods,"DVLangHelper")}){string p=Path.Combine(dir,name+".dll");if(File.Exists(p))return Assembly.LoadFrom(p);}return null;
     }
 }

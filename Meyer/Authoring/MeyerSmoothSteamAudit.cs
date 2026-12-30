@@ -64,9 +64,19 @@ public static class MeyerSmoothSteamAudit
                     foreach (var renderer in front.Find("[Round cylinders " + side + "]").GetComponentsInChildren<Renderer>(true))
                         renderer.enabled = renderer.name == "Cylinder saddle";
                 equipment = (IDisposable)runtime.GetType("RearrangedS060.S060MeyerFrontEquipment", true).GetMethod("Bind", All, null, new[] { typeof(Transform), typeof(Transform) }, null).Invoke(null, new object[] { root.transform, root.transform });
-                bodywork = Environment.GetEnvironmentVariable("S060_DRAWGEAR_FIT_SOURCE")=="1"
-                    ? S060MeyerBodywork.Build(root.transform,root.transform,rear)
-                    : (IDisposable)runtime.GetType("RearrangedS060.S060MeyerBodywork", true).GetMethod("Build", All, null, new[] { typeof(Transform), typeof(Transform), typeof(Transform) }, null).Invoke(null, new object[] { root.transform, root.transform, rear });
+                // The 0.4 presentation adapter needs a native car for materials. Keep that
+                // fixture inactive; the geometry scene remains a separate active root.
+                AppDomain.CurrentDomain.AssemblyResolve += DryopeAuthoring.Resolve;
+                var ccHost=new GameObject("Inactive native car for Meyer CC geometry");ccHost.SetActive(false);native.Add(ccHost);
+                var game=Assembly.LoadFrom(Path.Combine(Environment.GetEnvironmentVariable("S060_AUDIT_MANAGED"),"Assembly-CSharp.dll"));
+                var nativeCar=ccHost.AddComponent(game.GetType("TrainCar",true));
+                var cc=Assembly.LoadFrom(Path.Combine(Environment.GetEnvironmentVariable("S060_AUDIT_MODS"),"DVCarChanger/CarChanger.Game.dll"));
+                var helper=typeof(CarChangerBodyworkNativeAudit);helper.GetField("cc",All).SetValue(null,cc);
+                helper.GetMethod("SetupLivery",All).Invoke(null,new object[]{nativeCar,stockBody.Key.GetComponent<Renderer>().sharedMaterial});
+                helper.GetMethod("PrepareNativeExplosionManager",All).Invoke(null,new object[]{ccHost});
+                runtime.GetType("RearrangedS060.Main",true).GetProperty("ModPath",All).GetSetMethod(true).Invoke(null,new object[]{Environment.GetEnvironmentVariable("S060_CC_AUDIT_MOD_PATH")});
+                bodywork = (IDisposable)runtime.GetType("RearrangedS060.S060MeyerBodywork", true).GetMethod("Build", All, null, new[] { typeof(Transform), typeof(Transform), typeof(Transform) }, null).Invoke(null, new object[] { ccHost.transform, root.transform, rear });
+                ((Transform)bodywork.GetType().GetProperty("Root",All).GetValue(bodywork,null)).SetParent(root.transform,true);
             }
             // Removed proxy readers do not evaluate the donor Animator. Pose
             // both real clips explicitly before any gear contact or preview.
@@ -189,6 +199,7 @@ public static class MeyerSmoothSteamAudit
             {
                 front.parent.localPosition=frontHome+Vector3.up*(-heave*.02f);rear.parent.localPosition=rearHome+Vector3.up*(heave*.02f);
                 front.parent.localRotation=Quaternion.Euler(heave,fy,-heave);rear.parent.localRotation=Quaternion.Euler(-heave,ry,heave);update.Invoke(pipeOwner,null);fittingReturn?.UpdateGeometry();poses++;
+                File.WriteAllText(Path.Combine(output,"pose-progress.txt"),"Starting pose "+poses+" of 27 at "+DateTime.UtcNow.ToString("o"));
                 bodywork.GetType().GetMethod("UpdateGeometry",All).Invoke(bodywork,null);
                 checks+=underframe.ValidatePose(pipes);
                 checks+=detailAudit.Pose(lpBody.Find("Rear articulated bend").GetComponent<MeshFilter>());
@@ -260,11 +271,8 @@ public static class MeyerSmoothSteamAudit
             pipeOwner.Dispose();owners.Remove(pipeOwner);foreach(var h in rendererHomes)Check(h.Key.enabled==h.Value,"Original renderer visibility restored.");foreach(var h in source)Check(h.Key.sharedMesh==h.Value,"Exact original mesh identity restored.");
             for(int i=owners.Count-1;i>=0;i--)owners[i]?.Dispose();owners.Clear();detailAudit.CheckRestored();Check(underframe.Removed,"Added fixed and swivelling underframes removed on restoration.");Object.DestroyImmediate(root);root=null;
             foreach(var o in native)if(o!=null)Object.DestroyImmediate(o);native.Clear();bundle.Unload(true);bundle=null;
-            var report=new Report{passed=true,checks=checks,poses=poses,runtimeSha256=Hash(Environment.GetEnvironmentVariable("S060_EXHAUST_AUDIT_RUNTIME")),singleRearTrunk=true,sourceRoutePreview=fittingReturn!=null||Environment.GetEnvironmentVariable("S060_DRAWGEAR_FIT_SOURCE")=="1",inwardMeyerConnected=true,docksideLegacyUnchanged=false,cabEntryClear=true,liveMaterialsAndCleanup=true,noPipeBodyContacts=true,hpDiameter=.170f,frontValveEmbed=originalCoupling.frontEmbed,rearValveEmbed=originalCoupling.rearEmbed};
-            File.WriteAllText(Path.Combine(output,"meyer-articulation-validation.json"),JsonUtility.ToJson(report,true));
             typeof(InwardPipeRuntimeAudit).GetMethod("Validate",All).Invoke(null,new object[]{runtime,Environment.GetEnvironmentVariable("S060_DOCKSIDE_AUDIT_BUNDLE"),false});
-            report.docksideLegacyUnchanged=true;
-            File.WriteAllText(Path.Combine(output,"smooth-steam-validation.json"),JsonUtility.ToJson(report,true));
+            File.WriteAllText(Path.Combine(output,"smooth-steam-validation.json"),JsonUtility.ToJson(new Report{passed=true,checks=checks,poses=poses,runtimeSha256=Hash(Environment.GetEnvironmentVariable("S060_EXHAUST_AUDIT_RUNTIME")),singleRearTrunk=true,sourceRoutePreview=fittingReturn!=null,inwardMeyerConnected=true,docksideLegacyUnchanged=true,cabEntryClear=true,liveMaterialsAndCleanup=true,noPipeBodyContacts=true,hpDiameter=.170f,frontValveEmbed=originalCoupling.frontEmbed,rearValveEmbed=originalCoupling.rearEmbed},true));
             EditorApplication.Exit(0);
         }
         catch(Exception ex){File.WriteAllText(Path.Combine(output,"error.txt"),ex.ToString());Debug.LogException(ex);EditorApplication.Exit(1);}

@@ -29,7 +29,9 @@ namespace RearrangedS060
         private readonly List<IDisposable> contactBindings = new List<IDisposable>();
         private bool disposed;
 
-        internal static S060MeyerCollision Create(Transform collisionRoot, Transform rearFrame, Collider materialSource)
+        internal static S060MeyerCollision Create(Transform collisionRoot, Transform rearFrame, Collider materialSource) => CreateCore(collisionRoot,rearFrame,materialSource,false);
+        internal static S060MeyerCollision CreateFairlie(Transform collisionRoot,Transform frame,Collider materialSource) => CreateCore(collisionRoot,frame,materialSource,true);
+        private static S060MeyerCollision CreateCore(Transform collisionRoot, Transform rearFrame, Collider materialSource, bool fairlie)
         {
             if (collisionRoot == null || rearFrame == null)
                 throw new ArgumentNullException("Meyer rear collision requires native collision and rear-frame roots.");
@@ -44,6 +46,13 @@ namespace RearrangedS060
                 owner.nativeCollisionRoot = collisionRoot;
                 owner.nativeCollider = materialSource;
                 owner.carBody = collisionRoot.GetComponentInParent<Rigidbody>();
+                if (fairlie)
+                {
+                    owner.Box("Fairlie power-bogie frame",new Vector3(0,1.24f,.70f),new Vector3(1.18f,.24f,5.40f),materialSource);
+                    foreach(int side in new[]{-1,1}) owner.Box("Fairlie cylinders",new Vector3(side*1.075f,.712128f,3.0f),new Vector3(.68f,.68f,.80f),materialSource);
+                }
+                else
+                {
                 owner.Box("Rear deck", new Vector3(0, 1.55f, MeyerPlan.DeckCentreZ),
                     new Vector3(2.35f, .10f, MeyerPlan.DeckLength), materialSource);
                 owner.Box("Rear buffer beam", new Vector3(0, 1.05f, MeyerPlan.RearBeamCentreZ),
@@ -51,6 +60,7 @@ namespace RearrangedS060
                 foreach (int side in new[] { -1, 1 })
                     owner.Box("Rear pannier " + side, new Vector3(side * (float)MeyerPlan.TankCentreX, (float)MeyerPlan.TankCentreY, 0),
                         new Vector3((float)MeyerPlan.TankWidth, (float)MeyerPlan.TankHeight, (float)MeyerPlan.TankLength), materialSource);
+                }
                 owner.BindFrame(rearFrame);
                 return owner;
             }

@@ -1,4 +1,4 @@
-param([string]$OutputDirectory = (Join-Path $PSScriptRoot 'build\multiplayer-0.3.6'))
+param([string]$OutputDirectory = (Join-Path $PSScriptRoot 'build\integration-0.4.5\multiplayer'))
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
@@ -8,4 +8,3 @@ foreach ($suite in @('Bridge','Core','Ports')) {
     if ($LASTEXITCODE -ne 0) { throw "$suite multiplayer fixture failed." }
 }
 Write-Output 'Managed multiplayer checks passed. Real peer testing belongs to James.'
-

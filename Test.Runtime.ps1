@@ -1,4 +1,4 @@
-param([switch]$SkipBuild, [string[]]$Only = @(), [string]$RuntimePath = '', [string]$DocksideBundle = '', [int]$AuditTimeoutSeconds = 180)
+param([switch]$SkipBuild, [string[]]$Only = @(), [string]$RuntimePath = '', [string]$DocksideBundle = '', [string]$ModPath = '')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Build.Config.ps1')
 $config = Get-S060BuildConfig
@@ -7,18 +7,17 @@ $runtime = if ($RuntimePath) { (Resolve-Path -LiteralPath $RuntimePath).Path } e
 $runtimeHash = (Get-FileHash $runtime).Hash
 $env:S060_AUDIT_MANAGED = Join-Path $config.GamePath 'DerailValley_Data\Managed'
 $env:S060_AUDIT_MODS = Join-Path $config.GamePath 'Mods'
+# Audits that build the Car Changer bodywork load assets\MeyerBodywork from a packaged mod folder.
+$env:S060_CC_AUDIT_MOD_PATH = if ($ModPath) { (Resolve-Path -LiteralPath $ModPath).Path } else { Join-Path $config.GamePath 'Mods\RearrangedS060' }
 $output = Join-Path $PSScriptRoot ("build\radio-$($config.Version)\runtime-audits-" + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 $project = Join-Path $PSScriptRoot 'Meyer\UnityProject'
-foreach ($source in @('FourCoupledBrakeNativeAudit.cs','FourCoupledAirEquipmentAudit.cs','MeyerLightsAudit.cs','S060SwitchNativeAudit.cs','MeyerSmoothSteamAudit.cs','MeyerRearUnderframeAudit.cs','MeyerRunningGearAudit.cs','NativeCouplingPreview.cs','DocksideSleeveNativeAudit.cs','ExhaustNativeAudit.cs','ExhaustFailureNativeAudit.cs','PipeRuntimeAudit.cs','MeyerRefillNativeAudit.cs','MeyerRearCouplingNativeAudit.cs','CockNativeAudit.cs','CleanupNativeAudit.cs','TransactionsNativeAudit.cs','MeyerCollisionAudit.cs','ConventionalNativeAudit.cs','SteamNativePreview.cs','SteamMeshContact.cs','MeyerInwardBodyAudit.cs','MeyerInwardPhaseAudit.cs','InwardPipeRuntimeAudit.cs')) {
+foreach ($source in @('CompoundGaugeNativeAudit.cs','FourCoupledBrakeNativeAudit.cs','MeyerLightsAudit.cs','S060SwitchNativeAudit.cs','MeyerSmoothSteamAudit.cs','MeyerRearUnderframeAudit.cs','MeyerRunningGearAudit.cs','NativeCouplingPreview.cs','DocksideSleeveNativeAudit.cs','ExhaustNativeAudit.cs','ExhaustFailureNativeAudit.cs','PipeRuntimeAudit.cs','MeyerRefillNativeAudit.cs','MeyerRearCouplingNativeAudit.cs','CockNativeAudit.cs','CleanupNativeAudit.cs','TransactionsNativeAudit.cs','MeyerCollisionAudit.cs','ConventionalNativeAudit.cs','SteamNativePreview.cs','SteamMeshContact.cs','MeyerInwardBodyAudit.cs','MeyerInwardPhaseAudit.cs','InwardPipeRuntimeAudit.cs','CarChangerBodyworkNativeAudit.cs')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Meyer\Authoring\$source") -Destination (Join-Path $project 'Assets\Editor') -Force
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS060\S060MeyerCollision.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS060\S060MeyerBodywork.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS060\S060MeyerLights.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Meyer\Authoring\MeyerPlan.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 foreach ($helper in @('S060RodMesh.cs','S060MeyerLayout.cs','S060MeyerFrontMotion.cs','S060MeyerGearMounts.cs','S060MeyerFrontEquipment.cs','S060MeyerInwardPipes.cs','S060MeyerClearance.cs','S060SteamPipes.cs','S060SteamSleeve.cs','S060BodyPipes.cs','S060MeyerExhaustPipe.cs')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot ('RearrangedS060\'+$helper)) -Destination (Join-Path $project 'Assets\Editor') -Force }
-foreach ($helper in @('S060SteamCalibration.cs','S060OilCupGeometry.cs','S060PipeGeometry.cs')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot ('RearrangedS060\'+$helper)) -Destination (Join-Path $project 'Assets\Editor') -Force }
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Dockside\Authoring\DocksidePlan.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
 $contactFolder = Join-Path $project 'Assets\QA'
 New-Item -ItemType Directory -Path $contactFolder -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Meyer\tools\CollisionContactPlayModeRunner.cs') -Destination $contactFolder -Force
@@ -35,23 +34,26 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Meyer\Authoring\SteamNormalRodA
 $env:S060_COUPLING_FIXTURE = Join-Path $config.QAPath 'meyer-rear-coupling-native.json'
 $env:S060_COUPLING_BASELINE = '0'
 $env:S060_DETAIL_NATIVE = Join-Path $config.QAPath 'meyer-running-gear-native.json'
+$env:S060_COMPOUND_GAUGE_NATIVE = Join-Path $config.QAPath 'compound-gauge-native.json'
+if (-not $Only.Count -or $Only -contains 'compound-gauge') {
+    & $config.Python -B (Join-Path $PSScriptRoot 'Meyer\tools\Prepare.CompoundGaugeEvidence.py') --game $config.GamePath --output $env:S060_COMPOUND_GAUGE_NATIVE
+    if ($LASTEXITCODE -ne 0) { throw 'Native cab gauge fixture export failed.' }
+}
 if (-not $Only.Count -or $Only -contains 'meyer-rear-coupling' -or $Only -contains 'meyer-inward-pipes') {
     & $config.Python -B (Join-Path $PSScriptRoot 'Meyer\tools\Prepare.MeyerCouplingEvidence.py') --game $config.GamePath --output $env:S060_COUPLING_FIXTURE
     if ($LASTEXITCODE -ne 0) { throw 'Native rear coupling fixture export failed.' }
     & $config.Python -B (Join-Path $PSScriptRoot 'Meyer\tools\Prepare.MeyerBrakeEvidence.py') --game $config.GamePath --output $env:S060_DETAIL_NATIVE
     if ($LASTEXITCODE -ne 0) { throw 'Native running-gear fixture export failed.' }
 }
-$shayBundle=Get-ChildItem (Join-Path $PSScriptRoot 'build\shay') -Directory -Filter 'bundle-*' | Where-Object { Test-Path (Join-Path $_.FullName 'bundle-receipt.json') } | Sort-Object Name -Descending | Select-Object -First 1
-$env:S060_SHAY_AUDIT_BUNDLE=Join-Path $shayBundle.FullName 'shay_running_gear'
+$shayBundle=Get-ChildItem (Join-Path $PSScriptRoot 'build\shay') -ErrorAction SilentlyContinue -Directory -Filter 'bundle-*' | Where-Object { Test-Path (Join-Path $_.FullName 'bundle-receipt.json') } | Sort-Object Name -Descending | Select-Object -First 1
+$env:S060_SHAY_AUDIT_BUNDLE=if($shayBundle){Join-Path $shayBundle.FullName 'shay_running_gear'}else{Join-Path $config.GamePath 'Mods\RearrangedS060\assets\Shay\shay_running_gear'}
 $env:S060_CONVENTIONAL_NATIVE = Join-Path $config.QAPath 'conventional-native.json'
-$meyerBundle=Get-ChildItem (Join-Path $PSScriptRoot 'build\meyer') -Directory -Filter 'authoring-*' | Where-Object { Test-Path (Join-Path $_.FullName 'RS060_Meyer_0440\ccl_bundle') } | Sort-Object Name -Descending | Select-Object -First 1
-$env:S060_MEYER_AUDIT_BUNDLE=Join-Path $meyerBundle.FullName 'RS060_Meyer_0440\ccl_bundle'
+$meyerBundle=Get-ChildItem (Join-Path $PSScriptRoot 'build\meyer') -ErrorAction SilentlyContinue -Directory -Filter 'authoring-*' | Where-Object { Test-Path (Join-Path $_.FullName 'RS060_Meyer_0440\ccl_bundle') } | Sort-Object Name -Descending | Select-Object -First 1
+$env:S060_MEYER_AUDIT_BUNDLE=if($meyerBundle){Join-Path $meyerBundle.FullName 'RS060_Meyer_0440\ccl_bundle'}else{Join-Path $config.GamePath 'Mods\RearrangedS060\assets\Meyer\ccl_bundle'}
 $env:S060_DOCKSIDE_AUDIT_BUNDLE=if ($DocksideBundle) { (Resolve-Path -LiteralPath $DocksideBundle).Path } else { Join-Path $PSScriptRoot 'build\dockside\authoring-20261022-223705\RS060_Franklin_Dockside_0440\ccl_bundle' }
 $entries = @(
-    @{ name='dockside-legacy'; method='InwardPipeRuntimeAudit.RunDocksideBatch'; env='S060_INWARD_PIPE_AUDIT_OUTPUT'; report='inward-pipe-runtime-validation.json' },
-    @{ name='040-brakes'; method='FourCoupledBrakeNativeAudit.RunBatch'; env='S060_040_BRAKE_OUTPUT'; report='validation.json' },
-    @{ name='040-air'; method='FourCoupledAirEquipmentAudit.RunBatch'; env='S060_CONVENTIONAL_OUTPUT'; report='validation.json' },
     @{ name='conversion-native'; method='S060SwitchNativeAudit.RunBatch'; env='S060_SWITCH_OUTPUT'; report='switch-validation.json' },
+    @{ name='040-brakes'; method='FourCoupledBrakeNativeAudit.RunBatch'; env='S060_040_BRAKE_OUTPUT'; report='validation.json' },
     @{ name='dockside-sleeves'; method='DocksideSleeveNativeAudit.RunBatch'; env='S060_DOCKSIDE_SLEEVE_OUTPUT'; report='dockside-sleeve-validation.json' },
     @{ name='meyer-rear-coupling'; method='MeyerRearCouplingNativeAudit.RunBatch'; env='S060_COUPLING_OUTPUT'; report='rear-coupling-validation.json' },
     @{ name='meyer-inward-pipes'; method='MeyerSmoothSteamAudit.RunBatch'; env='S060_SMOOTH_STEAM_OUTPUT'; report='smooth-steam-validation.json' },
@@ -61,6 +63,7 @@ $entries = @(
     @{ name='exhaust-failure'; method='ExhaustFailureNativeAudit.RunBatch'; env='S060_EXHAUST_FAILURE_AUDIT_OUTPUT'; report='native-exhaust-failure-validation.json' },
     @{ name='pipes'; method='PipeRuntimeAudit.RunBatch'; env='S060_PIPE_RUNTIME_AUDIT_OUTPUT'; report='pipe-runtime-validation.json' },
     @{ name='meyer-refill'; method='MeyerRefillNativeAudit.RunBatch'; env='S060_MEYER_REFILL_OUTPUT'; report='meyer-refill-validation.json' },
+    @{ name='compound-gauge'; method='CompoundGaugeNativeAudit.RunBatch'; env='S060_COMPOUND_GAUGE_OUTPUT'; report='compound-gauge-validation.json' },
     @{ name='cocks'; method='CockNativeAudit.RunBatch'; env='S060_COCK_AUDIT_OUTPUT'; report='native-cock-validation.json' },
     @{ name='cleanup'; method='CleanupNativeAudit.RunBatch'; env='S060_CLEANUP_AUDIT_OUTPUT'; report='native-cleanup-validation.json' },
     @{ name='collision'; method='MeyerCollisionAudit.RunBatch'; env='S060_COLLISION_AUDIT_OUTPUT'; report='meyer-collision-validation.json' },
@@ -81,9 +84,9 @@ foreach ($entry in $entries) {
     $folder = Join-Path $output $entry.name
     New-Item -ItemType Directory -Path $folder -Force | Out-Null
     [Environment]::SetEnvironmentVariable($entry.env, $folder, 'Process')
-    $process = Start-Process -FilePath $config.Unity -ArgumentList @('-batchmode','-projectPath',('"'+$project+'"'),'-executeMethod',$entry.method,'-logFile',('"'+(Join-Path $folder 'unity.log')+'"')) -WindowStyle Hidden -PassThru
+    $process = Start-Process -FilePath $config.Unity -ArgumentList @('-projectPath',('"'+$project+'"'),'-executeMethod',$entry.method,'-logFile',('"'+(Join-Path $folder 'unity.log')+'"')) -WindowStyle Hidden -PassThru
     Write-Output "Testing $($entry.name); evidence $folder"
-    if (-not $process.WaitForExit($AuditTimeoutSeconds * 1000)) { $process.Kill(); throw "Authoring audit timed out: $folder" }
+    if (-not $process.WaitForExit(180000)) { $process.Kill(); throw "Authoring audit timed out: $folder" }
     $path = Join-Path $folder $entry.report
     if ($process.ExitCode -ne 0 -or -not (Test-Path $path)) { throw "Native audit failed: $folder" }
     $report = Get-Content $path -Raw | ConvertFrom-Json

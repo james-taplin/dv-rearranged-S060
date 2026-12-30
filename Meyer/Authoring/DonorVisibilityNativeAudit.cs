@@ -94,6 +94,19 @@ public static class DonorVisibilityNativeAudit
                 Check(Visible().Cast<object>().SequenceEqual(new[] { other }), "Exact donor IDs only; unrelated locomotive remains visible.");
                 Check(Visible().Cast<object>().SequenceEqual(new[] { other }), "Repeated list construction must keep donor flags stable.");
 
+                // The S060 Tender is the one packaged CCL car the radio must offer.
+                string tenderName;
+                var tender = Donor(assets, "Tender", out tenderName);
+                var tenderKind = Asset(things.GetType("DV.ThingTypes.TrainCarKind", true)); Set(tenderKind, "id", "Tender");
+                Set(Get(tender, "parentType"), "kind", tenderKind);
+                Check((string)Get(tender, "id") == "RearrangedS060_ShortTender" && tenderName == "S060 Tender", "The packaged tender must be named S060 Tender.");
+                foreach (var donor in donors) Set(donor, "isHidden", false);
+                Registry(donors[0], donors[1], tender);
+                var offered = Visible().Cast<object>().ToArray();
+                Check(offered.SequenceEqual(new[] { tender }), "The radio must offer S060 Tender and neither donor.");
+                var packs = Directory.GetFiles(Path.Combine(assets, "assets"), "ccl_bundle", SearchOption.AllDirectories);
+                Check(packs.Length == 3, "Every packaged CCL car must be covered by this check.");
+
                 Registry(donors[0], donors[1], stock);
                 Check(Visible().Cast<object>().SequenceEqual(new[] { stock }), "Stock S060 remains selectable alongside hidden donors.");
                 var preflight = runtime.GetType("RearrangedS060.S060Articulated", true).GetMethod("Preflight", All);
@@ -141,13 +154,15 @@ public static class DonorVisibilityNativeAudit
             AppDomain.CurrentDomain.AssemblyResolve -= resolver;
         }
     }
-    static object Donor(string root, string name)
+    static object Donor(string root, string name) { string title; return Donor(root, name, out title); }
+    static object Donor(string root, string name, out string title)
     {
         var bundle = AssetBundle.LoadFromFile(Path.Combine(root, "assets", name, "ccl_bundle"));
         if (bundle == null) throw new InvalidOperationException("Donor bundle unavailable: " + name);
         try
         {
             var car = bundle.LoadAllAssets<CustomCarPack>().Single().Cars.Single().liveries.Single();
+            title = car.NameTranslations.Items.Single().Value;
             return Livery(car.id, car.prefab);
         }
         finally { bundle.Unload(false); } // Match CCL's sequential import and retained prefabs.

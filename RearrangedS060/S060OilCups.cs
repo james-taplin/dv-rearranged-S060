@@ -49,8 +49,8 @@ namespace RearrangedS060
             var owner = car.GetComponent<S060OilCups>() ?? car.gameObject.AddComponent<S060OilCups>();
             if (owner.car != car)
             {
-                if (owner.car != null) owner.car.ExternalInteractableLoaded -= owner.ExternalLoaded;
-                owner.car = car; car.ExternalInteractableLoaded += owner.ExternalLoaded;
+                if (owner.car != null) owner.car.ExternalInteractableLoaded -= owner.OnExternalLoaded;
+                owner.car = car; car.ExternalInteractableLoaded += owner.OnExternalLoaded;
             }
             owner.Refresh();
         }
@@ -61,13 +61,15 @@ namespace RearrangedS060
             var owner = car != null ? car.GetComponent<S060OilCups>() : null;
             if (owner == null) return;
             owner.Cancel(); owner.Clear();
-            if (owner.car != null) owner.car.ExternalInteractableLoaded -= owner.ExternalLoaded;
+            if (owner.car != null) owner.car.ExternalInteractableLoaded -= owner.OnExternalLoaded;
             owner.car = null; owner.external = null;
         }
         private void OnDestroy()
-        { Cancel(); Clear(); if (car != null) car.ExternalInteractableLoaded -= ExternalLoaded; }
+        { Cancel(); Clear(); if (car != null) car.ExternalInteractableLoaded -= OnExternalLoaded; }
         private void OnEnable() { if (car != null) Refresh(); }
         private void OnDisable() => Cancel();
+        private readonly S060EventGuard events = new S060EventGuard("oil cups");
+        private void OnExternalLoaded(GameObject value) => events.Run(ExternalLoaded, value, "loading external controls");
         private void ExternalLoaded(GameObject value) { external = value; Refresh(); }
         private void Cancel() { if (pending != null) StopCoroutine(pending); pending = null; }
         private void Refresh()
@@ -104,7 +106,7 @@ namespace RearrangedS060
         {
             var result = new List<Site>();
             var body = car.transform.Find("LocoS060_Body");
-            var articulated = car.GetComponentsInChildren<Transform>(false).Where(t => t.name.StartsWith("[S060 Meyer ", StringComparison.Ordinal) || t.name.StartsWith("[S060 Dockside ", StringComparison.Ordinal)).ToArray();
+            var articulated = car.GetComponentsInChildren<Transform>(false).Where(t => t.name.StartsWith("[S060 Meyer ", StringComparison.Ordinal) || t.name.StartsWith("[S060 Dockside ", StringComparison.Ordinal) || t.name.StartsWith("[S060 Fairlie ", StringComparison.Ordinal)).ToArray();
             if (articulated.Length != 0)
             {
                 if (articulated.Length != 2) throw new InvalidOperationException("Two articulated engine frames required for oil cups.");
@@ -119,7 +121,7 @@ namespace RearrangedS060
                             var wheel = axle.Cast<Transform>().Single(t => t.name.Contains("driver " + suffix));
                             bool main = axle == axles[0];
                             float rodX = (left ? -1 : 1) * (main ? S060OilCupGeometry.MainRodPlaneX : S060OilCupGeometry.CouplingRodPlaneX);
-                            bool meyer = frame.name.StartsWith("[S060 Meyer", StringComparison.Ordinal);
+                            bool meyer = frame.name.StartsWith("[S060 Meyer", StringComparison.Ordinal) || frame.name.StartsWith("[S060 Fairlie", StringComparison.Ordinal);
                             result.Add(new Site { Frame = frame, Wheel = wheel, Left = PhysicalLeft(car.transform, frame, wheel, rodX), FrontUnit = frame == frontFrame, Main = main, Native = frame == frontFrame && main,
                                 X = rodX, Lift = meyer ? (main ? .17f : .15f) : (main ? .12f : .11f), Boss = meyer ? (main ? .135675f : .114063f) : .067f });
                         }
@@ -150,6 +152,8 @@ namespace RearrangedS060
             stemMaterial = stemMaterialSource.sharedMaterial;
             interactables = new S060OilCupInteractables(car, external);
             var readers = interactables.NativeReaders();
+            if (S060Conversion.Current(car) is S060XvHtv xv) { BuildFixedSeats(xv.OilSeats(), readers); return; }
+            if (S060Conversion.Current(car) is S060Dryope dryope) { BuildFixedSeats(dryope.OilSeats(), readers); return; }
             if (S060Conversion.Current(car) is S060Shay shay) { BuildShay(shay, readers); return; }
             var arrangement = (S060Conversion.Current(car)?.Selection ?? S060Selection.Stock).Arrangement;
             var sites = Sites();
@@ -195,18 +199,23 @@ namespace RearrangedS060
         }
         private void BuildShay(S060Shay shay, OilingPointPortFeederReader[] readers)
         {
-            // R2 (James, 2026-10-28): six upright cups on the six native circuits, extras dormant.
-            // Seats are plain unrotated children of yaw-only frames, so no cup can lie sideways.
-            foreach(var seat in S060ShaySeats.Build(shay))
+            BuildFixedSeats(S060ShaySeats.Build(shay), readers);
+        }
+        private void BuildFixedSeats(Dictionary<int,Transform> seats, OilingPointPortFeederReader[] readers)
+        {
+            foreach(var seat in seats)
             {
-                var cup=S060OilCupInteractables.Consumer(readers[seat.Key]);
+                bool native=seat.Key<S060OilingTopology.NativePoints;
+                int donor=S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,true).Contains(seat.Key)?2:5;
+                var cup=native?S060OilCupInteractables.Consumer(readers[seat.Key]):interactables.Clone(readers[donor],seat.Key,donor);
+                if(!native)interactables.Register(cup);
                 var mount=NewMount(new Site{Frame=seat.Value},cup,cup.syncTag);mount.Fixed=seat.Value;mount.FixedPoint=Vector3.zero;
                 mount.CupOrientation=Quaternion.identity;
-                mount.Original=car.GetComponentsInChildren<PositionSyncProvider>(true).Single(p=>p.syncTag==cup.syncTag&&!p.name.StartsWith("[S060 oil",StringComparison.Ordinal));
+                if(native)mount.Original=car.GetComponentsInChildren<PositionSyncProvider>(true).Single(p=>p.syncTag==cup.syncTag&&!p.name.StartsWith("[S060 oil",StringComparison.Ordinal));
                 mount.OriginalRotation=cup.transform.localRotation;
             }
-            CupCount=S060OilingTopology.NativePoints;LateUpdate();ServicingReady=true;
-            Main.Logger.Log("S060 Shay oiling: six upright cups (three line-shaft bearings, two off-side truck frames, one crank bearing) on the native circuits.");
+            CupCount=seats.Count;LateUpdate();ServicingReady=true;
+            Main.Logger.Log("S060 fixed-seat oiling: "+CupCount+" upright cups on selected circuits.");
         }
 
         // A native cup moved onto a crank boss, standing as upright as the native big end.

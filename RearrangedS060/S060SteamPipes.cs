@@ -122,10 +122,15 @@ namespace RearrangedS060
                         if (!dockside) manifold.Mount = body.InverseTransformPoint(nativeShell.TransformPoint(owner.oldBranches.BoilerSocket(side)));
                     }
                     var live = nativeShell.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == "s060_body")?.sharedMaterial;
-                    if (dockside) owner.AddBoilerSleeves(live ?? front.GetComponentInChildren<MeshRenderer>().sharedMaterial, nativeShell);
+                    if (dockside) owner.AddBoilerSleeves(live ?? front.GetComponentInChildren<MeshRenderer>().sharedMaterial);
                     if (live != null)
                         foreach (var renderer in front.GetComponentsInChildren<MeshRenderer>(true).Concat(rear.GetComponentsInChildren<MeshRenderer>(true)))
+                        {
+#if !UNITY_EDITOR
+                            if (S060NativeSteel.UsesMappedMesh(renderer.GetComponent<MeshFilter>())) continue;
+#endif
                             if (renderer.sharedMaterial != null && renderer.sharedMaterial.name.StartsWith("LocoS060", StringComparison.Ordinal)) renderer.sharedMaterial = live;
+                        }
                 }
                 if (front.Find("[Native S060 cylinders]") != null)
                     owner.meyerExhaust = S060MeyerExhaustPipe.Bind(body, rear, nativeShell);
@@ -133,7 +138,7 @@ namespace RearrangedS060
             }
             catch { owner.Dispose(); throw; }
         }
-        private void AddBoilerSleeves(Material template, Transform nativeShell)
+        private void AddBoilerSleeves(Material template)
         {
             foreach (var manifold in fronts)
             {
@@ -145,6 +150,10 @@ namespace RearrangedS060
                 // rebuild or destroy the shared sleeve mesh at runtime.
                 boilerSleeves.Add(part.gameObject); part.SetParent(body, false);
                 part.localPosition = Vector3.zero; part.localRotation = Quaternion.identity; part.localScale = Vector3.one;
+#if !UNITY_EDITOR
+                // The donor's baked sleeve can already carry the native rod atlas UVs.
+                if (S060NativeSteel.UsesMappedMesh(part.GetComponent<MeshFilter>())) continue;
+#endif
                 part.GetComponent<MeshRenderer>().sharedMaterial = template;
             }
         }

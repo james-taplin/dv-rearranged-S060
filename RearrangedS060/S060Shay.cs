@@ -19,7 +19,7 @@ namespace RearrangedS060
             ValidateMotion(Motion);
             var prefab=bundle.LoadAsset<GameObject>("assets/shayintegration/s060shay.prefab")
                 ?? throw new InvalidOperationException("Shay running-gear prefab is unavailable.");
-            S060StereoShaders.Apply(prefab);
+            S060NativeSteel.ApplyToPrefab(prefab); S060StereoShaders.Apply(prefab);
             return prefab;
         }
         internal static TextAsset Motion => bundle.LoadAllAssets<TextAsset>().Single();
@@ -201,8 +201,8 @@ namespace RearrangedS060
     {
         private static Material gunmetal, steel;
         private static Texture2D grime;
-        internal static Material Gunmetal(Material template)=>Live(gunmetal)?gunmetal:gunmetal=Make(template,"S060 Shay dirty gunmetal",new Color(.21f,.215f,.22f),.55f,.28f);
-        internal static Material Steel(Material template)=>Live(steel)?steel:steel=Make(template,"S060 Shay oily steel",new Color(.34f,.34f,.33f),.75f,.42f);
+        internal static Material Gunmetal(Material template)=>S060NativeSteel.Material??(Live(gunmetal)?gunmetal:gunmetal=Make(template,"S060 Shay dirty gunmetal",new Color(.21f,.215f,.22f),.55f,.28f));
+        internal static Material Steel(Material template)=>S060NativeSteel.Material??(Live(steel)?steel:steel=Make(template,"S060 Shay oily steel",new Color(.34f,.34f,.33f),.75f,.42f));
         private static bool Live(Material m)=>m!=null&&m.shader!=null&&m.shader.isSupported;
         private static Material Make(Material template,string name,Color color,float metallic,float gloss)
         {

@@ -24,6 +24,13 @@ internal static class Program
 
     private static void Main()
     {
+        const string own = "RearrangedS060_ShortTender", legacy = "RearrangedS282_ShortenedTender";
+        Assert(S060TenderIdentity.Livery == own && S060TenderIdentity.Accepts(own), "New tender spawn and fuel");
+        Assert(S060TenderIdentity.Accepts(legacy), "Saved short tender fuel and detach");
+        Assert(!S060TenderIdentity.Accepts(null) && !S060TenderIdentity.Accepts("LocoS282B"), "Other tenders excluded");
+        Assert(S060TenderIdentity.PaintPair("LocoS060", own), "Match S060 tender");
+        Assert(!S060TenderIdentity.PaintPair("LocoS060", legacy), "Leave legacy paint alone");
+        Assert(!S060TenderIdentity.PaintPair("LocoS282A", own) && !S060TenderIdentity.PaintPair(own, "LocoS060"), "Exclude wrong engine and reversed pair");
         var eight = new S060Selection(S060Arrangement.EightCoupled, .8f);
         var four = new S060Selection(S060Arrangement.FourCoupled, .9f);
         foreach (float scale in new[] { .55f, .8f, 1f, 1.15f })
@@ -177,8 +184,12 @@ internal static class Program
                 "short six/eight/ten-coupled layouts keep full native adhesive mass without an extra-axle grip bonus");
         Assert(ConventionalPhysics.RatedDriverWeightFraction(3, 4) == S060TrailingLayout.DriverWeightFraction,
             "0-6-2 retains its explicit conservative three-quarter driver share");
-        Assert(S060TrailingLayout.CentreZ - .773f / 2f > -3.470f, "nominal pony wheel clears measured coupler box band");
-        Assert(-1.3978f - S060TrailingLayout.CentreZ > (1.533f + .773f) / 2f, "nominal pony wheel clears rear driver flanges");
+        Assert(S060TrailingLayout.AxleHeight + S060TrailingLayout.RimRadius < .825f,
+            "pony rim remains below the measured rear coupler box");
+        Assert(-1.3978f - S060TrailingLayout.CentreZ > 1.533f / 2f + S060TrailingLayout.RimRadius,
+            "pony clears rear driver flanges");
+        Assert(S060TrailingLayout.MountBottomY > S060TrailingLayout.AxleHeight + S060TrailingLayout.RimRadius,
+            "pony frame mount stays above the wheel's swept rim");
         Assert(new S060Selection(S060Arrangement.EightCoupled, 1f).Scale == .8f, "0-8-0 uses its fixed fitted drivers");
         Assert(Math.Abs(S060Selection.StockDiameter * .8f - 1.1394048f) < .00001f, "short 0-6-0/0-8-0 have 1.14 metre tread diameter");
         var shortSix = S060Selection.ForConversion(S060Arrangement.SixCoupled, 1f);
@@ -190,13 +201,13 @@ internal static class Program
         {
             float fitted = S060EightLayout.FitScale(requested);
             Assert(fitted == .8f, "0-8-0 always uses its authored size, independent of legacy slider values");
-            Assert(Math.Abs(S060EightLayout.Position(S060EightLayout.NativeAddedRear, fitted) - S060EightLayout.NativeRear) < .00001f,
-                "fourth axle never extends behind the stock rear-driver station");
+            Assert(S060EightLayout.Position(S060EightLayout.NativeAddedRear, fitted) < S060EightLayout.NativeRear,
+                "fourth axle follows the aft correction to the cylinder station");
             Assert(S060EightLayout.Position(S060EightLayout.NativeGearFront, fitted) < S060EightLayout.BodyFront,
                 "moving gear remains inside the measured body front");
             var cylinderOffset = S060PipeGeometry.CylinderOffset(fitted, S060EightLayout.ForwardOffset(fitted));
-            Assert(3.6917117f + cylinderOffset.z < S060EightLayout.BodyFront,
-                "translated full-size native cylinder/branch geometry clears the body front");
+            Assert(Math.Abs(cylinderOffset.z) < .00001f,
+                "full-size cylinder keeps its native longitudinal station");
         }
         Assert(state.Load(JToken.Parse("{\"version\":1,\"arrangement\":2,\"driverScale\":1.0}")) && state.Pending.Value.Scale == .8f,
             "old full-size 0-8-0 saves migrate to the fitted layout");
@@ -247,10 +258,77 @@ internal static class Program
         Assert(tenReload.Load(tenSave) && tenReload.WheelStates.SequenceEqual(fifth), "five independent wheel conditions survive save/reload");
         Assert(S060WheelSlots.Map(new[] { 0, 1, 2, -1, -1 }).SequenceEqual(new[] { 0, 1, 2, 3, 4 }), "added fourth and fifth wheels keep separate stable condition identities");
         Assert(S060Selection.PickInitial(true,false,false,false,1f,new Random(5),false,false,false,true).Equals(ten), "ten-only random pool selects fitted 0-10-0");
-        Assert(Math.Abs(S060TenLayout.Position(S060TenLayout.SourceRear) - S060TenLayout.Rear) < .00001f, "fifth axle fits its authored rear station");
+        Assert(S060TenLayout.Position(S060TenLayout.SourceRear) < -2f, "fifth axle follows the aft correction to the cylinder station");
         Assert(S060TenLayout.Position(S060EightLayout.NativeFront) + .7582f * S060TenLayout.Scale < S060EightLayout.CouplerInnerFace - .1f, "front wheel flange clears native coupler band");
-        Assert(3.6917117f + S060PipeGeometry.CylinderOffset(S060TenLayout.Scale, S060TenLayout.ForwardOffset).z < S060EightLayout.BodyFront - .05f, "full-size moved cylinders clear the body nose");
-        Assert(S060TenLayout.Rear - .7582f * S060TenLayout.Scale > -2.7f, "rear flange stays forward of the cab entry station");
+        Assert(Math.Abs(S060PipeGeometry.CylinderOffset(S060TenLayout.Scale, S060TenLayout.ForwardOffset).z) < .00001f, "full-size 0-10-0 cylinder keeps its native longitudinal station");
+#endif
+#if B99_S060_ARTICULATED
+        var fairlie = new S060Selection(S060Arrangement.Fairlie, 1f);
+        Assert((int)S060Arrangement.Fairlie == 8 && fairlie.FixedSize && fairlie.Name.Contains("0-6+6-0"), "Fairlie appends its own fixed-size arrangement identity");
+        Invalid(() => new S060Selection(S060Arrangement.Fairlie,.8f), "Fairlie rejects unauthored wheel scaling");
+        var fs=new S060SavedState();fs.RecordApplied(fairlie);fs.RecordWheelStates(new[]{0,1,2,0,1,2});var fairliePayload=fs.Save();
+        Assert((int)fairliePayload["version"]==6,"Fairlie uses a distinct save schema");
+        var fr=new S060SavedState();Assert(fr.Load(fairliePayload)&&fr.Pending.Value.Equals(fairlie)&&fr.WheelStates.SequenceEqual(new[]{0,1,2,0,1,2}),"Fairlie selection and all six wheel conditions round-trip");
+        foreach(int old in new[]{1,2,3,4,5}){var invalid=(JObject)fairliePayload.DeepClone();invalid["version"]=old;Assert(!fr.Load(invalid)&&JToken.DeepEquals(invalid,fr.Save()),"Old schema cannot reinterpret Fairlie data");}
+        Assert(S060WheelSlots.Map(new[]{-1,-1,-1,-1,-1,-1}).Distinct().Count()==6,"Six new physical axles have distinct damage slots");
+        Assert(S060WheelSlots.SavedCount(3,new[]{0,0,0,0,0,2})==6,"Dormant sixth-wheel damage survives selecting stock");
+        fs.RecordApplied(S060Selection.Stock);Assert((int)fs.Save()["version"]==5,"Leaving Fairlie retains six dormant wheel states without changing stock identity");
+#endif
+#if B99_S060_ARTICULATED
+        var dryope=new S060Selection(S060Arrangement.Dryope,1);
+        Assert((int)S060Arrangement.Dryope==9 && (int)S060Arrangement.Fairlie==8 && Math.Abs(dryope.DriverDiameter-1.2f)<.000001f,"Dryope appends stable fixed-size identity");
+        Invalid(()=>new S060Selection(S060Arrangement.Dryope,.8f),"Dryope rejects generic scaling");
+        var ds=new S060SavedState();ds.RecordApplied(dryope);ds.RecordWheelStates(new[]{1,2,1,2,1,2});var dp=ds.Save();
+        var dr=new S060SavedState();Assert((int)dp["version"]==7&&dr.Load(dp)&&dr.Pending.Value.Equals(dryope)&&dr.WheelStates.SequenceEqual(new[]{1,2,1,2,1,2}),"Dryope preserves all active and dormant wheel damage");
+        ds.RecordApplied(S060Selection.Stock);Assert(dr.Load(ds.Save())&&dr.WheelStates[5]==2,"Leaving Dryope retains dormant Fairlie damage");
+        // A derailed or refused Fairlie/Saxon is saved while still on stock gear.
+        foreach(var waiting in new[]{S060Arrangement.Fairlie,S060Arrangement.XvHtv})
+        {
+            var choice=new S060Selection(waiting,1f);var first=new S060SavedState();first.RecordApplied(choice);
+            var pendingCar=new S060SavedState();Assert(pendingCar.Load(first.Save())&&pendingCar.Pending.Value.Equals(choice),waiting+" save loads as a pending restore");
+            pendingCar.RecordWheelStates(new[]{0,1,2,0});var resaved=pendingCar.Save();
+            var again=new S060SavedState();Assert(((JArray)resaved["wheelStates"]).Count==6&&again.Load(resaved)&&again.Pending.Value.Equals(choice)&&again.WheelStates.SequenceEqual(new[]{0,1,2,0,0,0}),waiting+" still waiting to convert survives another save");
+            resaved["wheelStates"]=new JArray(0,1,2,0);var recovered=new S060SavedState();
+            Assert(recovered.Load(resaved)&&recovered.Pending.Value.Equals(choice)&&recovered.WheelStates.SequenceEqual(new[]{0,1,2,0,0,0}),waiting+" save written short by 0.4.0 is recovered");
+            resaved["wheelStates"]=new JArray(0,1,2);Assert(!new S060SavedState().Load(resaved),waiting+" still rejects an invalid wheel list");
+        }
+        var xv=new S060Selection(S060Arrangement.XvHtv,1f);
+        Assert((int)S060Arrangement.XvHtv==10&&xv.FixedSize&&Math.Abs(xv.DriverDiameter-1.134f)<1e-6,"XV HTV appends a stable fixed 1.134 m identity");
+        Invalid(()=>new S060Selection(S060Arrangement.XvHtv,.8f),"XV HTV rejects unauthored wheel scaling");
+        var xs=new S060SavedState();xs.RecordApplied(xv);var xp=xs.Save();var xr=new S060SavedState();
+        Assert((int)xp["version"]==8&&xr.Load(xp)&&xr.Pending.Value.Equals(xv)&&xr.WheelStates.Length==6,"XV HTV schema eight includes all six wheel states before first capture");
+        xs.RecordWheelStates(new[]{2,1,0,1,2,0});xp=xs.Save();Assert(xr.Load(xp)&&xr.WheelStates.SequenceEqual(new[]{2,1,0,1,2,0}),"XV HTV wheel damage round trip");
+        for(int version=1;version<8;version++){var old=(JObject)xp.DeepClone();old["version"]=version;Assert(!xr.Load(old)&&JToken.DeepEquals(old,xr.Save()),"Old schemas cannot reinterpret XV HTV");}
+        xs.RecordApplied(S060Selection.Stock);Assert(xr.Load(xs.Save())&&xr.WheelStates.SequenceEqual(new[]{2,1,0,1,2,0}),"Leaving XV HTV retains dormant wheel damage");
+        var tender = new S060Selection(S060Arrangement.Tender, 1f);
+        Assert((int)tender.Arrangement == 11 && tender.FixedSize && tender.DriverDiameter == S060Selection.StockDiameter,
+            "Tender uses the stock drivers and appends a stable arrangement ID");
+        Invalid(() => new S060Selection(S060Arrangement.Tender, .8f), "Tender rejects generic wheel scaling");
+        var tenderSaved = new S060SavedState();
+        tenderSaved.RecordApplied(tender);
+        var tenderRestored = new S060SavedState();
+        var tenderDamage = new[] { 0, 1, 2, 0, 1, 2 };
+        Assert(tenderRestored.Load(tenderSaved.Save()) && tenderRestored.Pending.Value.Equals(tender),
+            "Tender selection loads before native wheel damage is captured");
+        tenderSaved.RecordWheelStates(tenderDamage);
+        var tenderPayload = tenderSaved.Save();
+        Assert((int)tenderPayload["version"] == 9 && tenderRestored.Load(tenderPayload) &&
+            tenderRestored.Pending.Value.Equals(tender) && tenderRestored.WheelStates.SequenceEqual(tenderDamage),
+            "Tender preserves the arrangement and dormant damage from previous conversions");
+        var oldTenderPayload = (JObject)tenderPayload.DeepClone();
+        oldTenderPayload["version"] = 8;
+        Assert(!tenderRestored.Load(oldTenderPayload) && JToken.DeepEquals(tenderRestored.Save(), oldTenderPayload),
+            "Older schemas do not reinterpret the tender identity");
+        Assert(S060OilingTopology.DrivenAxles(S060Arrangement.Tender)==3&&S060OilingTopology.SideCircuits(S060Arrangement.Tender,true).Length==3,
+            "Tender oils its three native driven axles");
+        foreach (S060Arrangement each in Enum.GetValues(typeof(S060Arrangement)))
+            Assert(S060OilingTopology.DrivenAxles(each)>0,"Every arrangement has an oiling topology: "+each);
+        Assert(S060NetworkSelection.Decode(S060NetworkSelection.Encode(tender)).Equals(tender)&&
+            S060NetworkSelection.Encode(tender)!=S060NetworkSelection.ShortWheelbase,"Tender has its own multiplayer wire ID");
+        var shortWire=S060Selection.ForConversion(S060Arrangement.SixCoupled,1f);
+        Assert(S060NetworkSelection.Decode(S060NetworkSelection.Encode(shortWire)).Equals(shortWire),"Short wheelbase keeps wire ID 11");
+        var circuits=S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,true).Concat(S060OilingTopology.SideCircuits(S060Arrangement.XvHtv,false)).ToArray();
+        Assert(circuits.Length==12&&circuits.Distinct().Count()==12&&S060OilingTopology.ActiveMask(xv).Count(v=>v)==12,"XV HTV has twelve distinct existing oil circuits");
 #endif
         Console.WriteLine(checks + " functional behavior checks passed (no Unity/game execution).");
     }

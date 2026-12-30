@@ -9,7 +9,7 @@ using LocoSim.Implementations;
 using Newtonsoft.Json.Linq;
 using RearrangedS060;
 
-internal static class NativeProbe
+internal static partial class NativeProbe
 {
     private static int checks;
     private static readonly BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
@@ -17,6 +17,7 @@ internal static class NativeProbe
     private static readonly JArray envelope = new JArray();
     private static readonly JObject meyerStarting = new JObject();
     private static readonly JArray shayOperating = new JArray();
+    private static readonly System.Collections.Generic.List<double> dryopeFiveKphForces = new System.Collections.Generic.List<double>();
     private static void Check(bool value, string text) { if (!value) throw new Exception(text); checks++; }
     private static string Name(string field) => Regex.Replace(field.Replace("ReadOut", ""), "([a-z])([A-Z])", "$1_$2").ToUpperInvariant();
     private static T Def<T>(string id) where T : ReciprocatingSteamEngineDefinition
@@ -30,9 +31,10 @@ internal static class NativeProbe
         }
         return def;
     }
-    private static S060EngineBank Bank()
+    private static S060EngineBank Bank(MeyerCompoundCycle meyerCycle = null, Action<S060EngineSlotDefinition> tweak = null)
     {
-        var bank = new S060EngineBank { Compound = new MeyerCycleOwner { Cycle = S060SteamCalibration.Meyer.CreateCycle() } };
+        var bank = new S060EngineBank { Compound = new MeyerCycleOwner { Cycle = meyerCycle ?? S060SteamCalibration.Meyer.CreateCycle() } };
+        bank.XvCompound = new MeyerCycleOwner { Cycle = S060SteamCalibration.XvHtv.CreateCycle() };
         foreach (bool front in new[] { false, true })
         {
             string id = front ? "rs060FrontEngine" : "steamEngine";
@@ -43,20 +45,28 @@ internal static class NativeProbe
             def.Dockside.steamChestVolume = S060SteamCalibration.Dockside.ChestLitres; def.Dockside.throttleMaxFlow = S060SteamCalibration.Dockside.MaxFlow;
             if(!front)
             {
+                def.Dryope=Def<ReciprocatingSteamEngineDefinition>(id);def.Dryope.numCylinders=2;def.Dryope.cylinderBore=S060SteamCalibration.Dryope.Bore;def.Dryope.pistonStroke=S060SteamCalibration.Dryope.Stroke;def.Dryope.steamChestVolume=S060SteamCalibration.Dryope.ChestLitres;def.Dryope.throttleMaxFlow=S060SteamCalibration.Dryope.MaxFlow;
                 def.Shay=Def<ReciprocatingSteamEngineDefinition>(id);def.Shay.numCylinders=3;def.Shay.cylinderBore=S060SteamCalibration.Shay.Bore;
                 def.Shay.pistonStroke=S060SteamCalibration.Shay.Stroke;def.Shay.steamChestVolume=S060SteamCalibration.Shay.ChestLitres;def.Shay.throttleMaxFlow=S060SteamCalibration.Shay.MaxFlow;
             }
             def.Meyer = Def<MeyerStageDefinition>(id); def.Meyer.Owner = bank.Compound; def.Meyer.HighPressure = !front;
+            def.XvHtv = Def<MeyerStageDefinition>(id); def.XvHtv.Owner = bank.XvCompound; def.XvHtv.HighPressure = !front;
+            def.XvHtv.cylinderBore = (float)(front ? S060SteamCalibration.XvHtv.LpBore : S060SteamCalibration.XvHtv.HpBore);
+            def.XvHtv.pistonStroke = (float)S060SteamCalibration.XvHtv.Stroke;
+            def.XvHtv.steamChestVolume = front ? S060SteamCalibration.XvHtv.LpChestLitres : S060SteamCalibration.XvHtv.HpChestLitres;
+            def.XvHtv.throttleMaxFlow = front ? S060SteamCalibration.XvHtv.LpFlow : S060SteamCalibration.XvHtv.HpFlow;
             def.Meyer.cylinderBore = (float)(front ? S060SteamCalibration.Meyer.LpBore : S060SteamCalibration.Meyer.HpBore);
             def.Meyer.pistonStroke = (float)S060SteamCalibration.Meyer.Stroke;
             def.Meyer.steamChestVolume = front ? S060SteamCalibration.Meyer.LpChestLitres : S060SteamCalibration.Meyer.HpChestLitres;
             def.Meyer.throttleMaxFlow = (float)(front ? S060SteamCalibration.Meyer.LpFlow : S060SteamCalibration.Meyer.HpFlow);
+            tweak?.Invoke(def);
             def.InstantiateImplementation();
         }
         return bank;
     }
     private static Port Input(string id, float value) => new Port("cab", new PortDefinition(PortType.EXTERNAL_IN, PortValueType.GENERIC, id), value);
     private static Port throttle, cocks, rpm;
+    private static readonly System.Collections.Generic.Dictionary<S060EngineBank,ConfigurableMultiplier> DryopeGears=new System.Collections.Generic.Dictionary<S060EngineBank,ConfigurableMultiplier>();
     private static readonly System.Collections.Generic.Dictionary<S060EngineBank,ConfigurableMultiplier> Gears=new System.Collections.Generic.Dictionary<S060EngineBank,ConfigurableMultiplier>();
     private static void Connect(S060EngineBank bank)
     {
@@ -71,6 +81,7 @@ internal static class NativeProbe
         multiplier.mulReadOut=new PortDefinition(PortType.OUT,PortValueType.RPM,"OUT");
         var gear=new ConfigurableMultiplier(multiplier);gear.aReader.SetPortReference(rpm);gear.bReader.SetPortReference(Input("ratio",S060ShayEngine.Ratio));
         gear.Tick(0);bank.ShayRpm=gear.mulReadOut;Gears[bank]=gear;
+        var dryope=new ConfigurableMultiplier(multiplier);dryope.aReader.SetPortReference(rpm);dryope.bReader.SetPortReference(Input("dryopeRatio",2));dryope.Tick(0);bank.DryopeRpm=dryope.mulReadOut;DryopeGears[bank]=dryope;
         foreach (var slot in new[] { bank.Rear, bank.Front })
         {
             foreach (var reference in slot.GetAllPortReferences()) reference.SetPortReference(values[S060EngineState.Suffix(reference.id)]);
@@ -78,12 +89,75 @@ internal static class NativeProbe
         }
     }
     private static void Tick(S060EngineBank bank, int count)
-    { for (int i = 0; i < count; i++) { Gears[bank].Tick(.02f);bank.Rear.Tick(.02f); bank.Front.Tick(.02f); } }
+    { for (int i = 0; i < count; i++) { Gears[bank].Tick(.02f);DryopeGears[bank].Tick(.02f);bank.Rear.Tick(.02f); bank.Front.Tick(.02f); } }
+    private static void DryopeChecks()
+    {
+        foreach(float speed in new[]{-260f,-130f,-65f,0f,65f,130f,260f})
+        {
+            var b=Bank();Connect(b);b.Select(S060EngineMode.Dryope);cocks.Value=1;
+            rpm.Value=speed;Tick(b,200);
+            var e=(S060DryopeEngine)b.Main.Selected;
+            Check(e.numCylinders==2 && Math.Abs(e.crankRpm.Value-speed*2)<.001,"Dryope two-cylinder engine receives native geared wheel RPM in either direction, including wheelspin");
+            Check(Math.Abs(b.Main.torqueOut.Value-e.torqueOut.Value*2*.92)<.02,"Dryope traction torque has one reduction and one loss factor");
+            Check(b.Auxiliary.Selected==null&&b.Auxiliary.torqueOut.Value==0&&b.Auxiliary.intakeFlowReadOut.Value==0,"Dryope has one coupled driving group and one steam consumer");
+            Check(e.GearTurns>=0&&e.GearTurns<2&&Math.Abs(e.GearTurns-Math.Floor(e.GearTurns)-e.crankRotation)<.00001,"Dryope signed gear phase matches native engine");
+            var saved=b.Main.GetSaveStateData();var a=b.Auxiliary.GetSaveStateData();var clone=Bank();Connect(clone);clone.Main.SetSaveStateData(saved);clone.Auxiliary.SetSaveStateData(a);
+            Check(((S060DryopeEngine)clone.Main.Selected).GearTurns==e.GearTurns,"Dryope save reload retains whole crank revolution and wheel phase");
+            var corrupt=(JObject)saved.DeepClone();corrupt["4"]["gearTurns"]=3.0;
+            bool rejected=false;try{clone.Main.SetSaveStateData(corrupt);}catch{rejected=true;}
+            Check(rejected&&JToken.DeepEquals(saved,clone.Main.GetSaveStateData()),"Invalid gear phase rolls back the complete engine slot");
+        }
+        var timing=Bank();Connect(timing);timing.Select(S060EngineMode.Dryope);rpm.Value=30;cocks.Value=1;Tick(timing,100);
+        int events=0;var chuff=timing.Main.Selected.GetAllPorts().Single(p=>S060EngineState.Suffix(p.id)=="CHUFF_EVENT");
+        Action<float> onChuff=value=>events++;chuff.ValueUpdatedInternally+=onChuff;Tick(timing,500);chuff.ValueUpdatedInternally-=onChuff;
+        Check(events==40,"Two double-acting cylinders emit four native exhaust events per crank revolution at geared RPM");
+        var old=Bank();Connect(old);var oldSave=old.Main.GetSaveStateData();oldSave.Remove("4");old.Main.SetSaveStateData(oldSave);
+        Check(old.Mode==S060EngineMode.Simple,"Pre-Dryope save accepts missing dormant engine circuit");
+        old.Main.Selected.isCylinderCrackedReadOut.Value=1;old.Select(S060EngineMode.Dryope);
+        Check(old.Main.Selected.isCylinderCrackedReadOut.Value==1,"Selecting Dryope does not repair cylinder damage");
+        old.Select(S060EngineMode.Simple);Check(old.Main.Selected.isCylinderCrackedReadOut.Value==1,"Leaving Dryope preserves cylinder damage");
+    }
     private static void Main(string[] args)
     {
         var json = JObject.Parse(File.ReadAllText(args[0])); calibration = json["MonoBehaviour"] as JObject ?? json;
         Check((bool?)json["source"]?["nativeDefinition"] == true && (string)json["source"]?["prefabPath"] == "LocoS060/[sim]/steamEngine", "Calibration must come from the exact stock S060 prefab, not an authored donor");
         Check(calibration.Value<int>("numCylinders") == 2 && Math.Abs(calibration.Value<double>("cylinderBore") - .42) < .000001 && Math.Abs(calibration.Value<double>("pistonStroke") - .61) < .000001, "Stock S060 engine dimensions are measured native values");
+        if (args.Length > 3 && args[1] == "--matrix")
+        {
+            // Power matrix only: the envelope first, then the matrix, whose stock
+            // full-gear rows must equal the envelope's native Stock060 points.
+            TractionEnvelope();
+            PowerMatrix(args[2], args[3]);
+            BoostedPowerMatrix(Path.ChangeExtension(args[2], ".boosted.csv"));
+            {
+                var c = S060SteamCalibration.Meyer.CreateCycle();
+                double hp = c.Hp.MaximumIntake, lp = c.Lp.MaximumIntake;
+                c.IntakeScale = S060PowerBoostLimits.MaximumScale;
+                Check(Math.Abs(c.Hp.MaximumIntake - hp * 1.2) < 1e-9 && Math.Abs(c.Lp.MaximumIntake - lp * 1.2) < 1e-9, "Power boost scales both compound stage intakes");
+                bool scaleRefused = false; try { c.IntakeScale = 1.3; } catch (ArgumentOutOfRangeException) { scaleRefused = true; }
+                Check(scaleRefused && c.IntakeScale == S060PowerBoostLimits.MaximumScale, "Compound intake scale refuses values above the boost");
+                c.IntakeScale = 1; Check(c.Hp.MaximumIntake == hp && c.Lp.MaximumIntake == lp, "Compound intake scale restores the calibrated flows exactly");
+            }
+            foreach (float speed in new[] { 5f, 15f, 30f })
+            {
+                double envelopeKn = Point("Stock060", speed).Value<double>("meanForceN") / 1000;
+                var row = File.ReadLines(args[2]).Skip(1).Select(l => l.Split(','))
+                    .Single(r => r[0] == "Stock 0-6-0" && r[2] == speed.ToString("F0") && r[3] == "1.00");
+                Check(Math.Abs(double.Parse(row[9], System.Globalization.CultureInfo.InvariantCulture) - envelopeKn) < .051,
+                    "Power matrix stock row reproduces the native traction envelope at " + speed + " km/h");
+            }
+            var cross = CycleCrossCheck(args[2]);
+            File.WriteAllLines(Path.ChangeExtension(args[2], ".cross-check.csv"), new[] { "speedKmh,reverser,nativeKN,nativeKgS,cycleKN,cycleKgS,cycleOverNative" }
+                .Concat(cross.Select(r => string.Join(",", r))));
+            var stage = ProductionStageCrossCheck(args[2]);
+            File.WriteAllLines(Path.ChangeExtension(args[2], ".stage-cross-check.csv"), new[] { "speedKmh,reverser,nativeKN,nativeKgS,stageKN,stageKgS,stageOverNative" }
+                .Concat(stage.Select(r => string.Join(",", r))));
+            CompoundLossProbe();
+            Console.WriteLine(checks + " checks passed; power matrix written. No Unity scene or driving executed.");
+            return;
+        }
+        DryopeChecks();
+        XvHtvChecks();
         var bank = Bank(); Connect(bank); Tick(bank, 100);
         SemanticMapping(bank);
         CalibrationPrecision();
@@ -154,10 +228,21 @@ internal static class NativeProbe
         TractionEnvelope();
         AuthoredAcceptance();
         ShayOperatingCurve();
-        if (args.Length > 1) File.WriteAllText(args[1], new JObject { ["nativeCalibration"] = json, ["envelope"] = envelope, ["meyerStarting"] = meyerStarting, ["shayOperating"] = shayOperating,
-            ["limitations"] = "Prescribed road speed, fixed supply 16 bar absolute/200 C plus Shay 13-bar speed sensitivity and one Dockside 13-bar point, full regulator/cutoff; no boiler, train, ECS adhesion, gradient or brakes simulated. Grade budgets use declared dry coefficient .20 and rolling allowance .002 of weight, not measured route resistance. Engine steam flow excludes the native boiler water-consumption multiplier." }.ToString());
-        CockCycles();
         checks += NativeSlipKernel.CheckThresholds();
+        var dryopeUsable=new JArray();
+        foreach(var gripCase in NativeSlipKernel.Adhesion.OfType<JObject>().Where(p=>p.Value<int>("axles")==3))
+        {
+            double grip=gripCase.Value<double>("nativeGripN"), usable=dryopeFiveKphForces.Average(f=>Math.Min(f,grip));
+            var row=(JObject)gripCase.DeepClone();row["speedKmh"]=5;row["boilerBarAbs"]=16;row["meanGripLimitedForceN"]=usable;row["wheelPowerKw"]=usable*5/3.6/1000;dryopeUsable.Add(row);
+            if(row.Value<float>("wetness")==0 && row.Value<float>("sandMultiplier")>1)
+                Check(usable>=145000&&usable<=155000,"Dryope delivers about 150 kN at 5 km/h within native dry/sanded adhesion");
+            Console.WriteLine($"Dryope 5 km/h native grip budget: {row["massKg"]} kg / wet {row["wetness"]} / sand {row["sandMultiplier"]}: {usable:F1} N usable reference mean.");
+        }
+        Check(Point("Dryope",5).Value<double>("meanForceN")>=145000&&Point("Dryope",5).Value<double>("meanForceN")<=155000,"Dryope requested warm 5 km/h effort band");
+        if (args.Length > 1) File.WriteAllText(args[1], new JObject { ["nativeCalibration"] = json, ["envelope"] = envelope, ["meyerStarting"] = meyerStarting, ["shayOperating"] = shayOperating,
+            ["dryopeUsableFiveKph"] = dryopeUsable, ["xvHtv"] = xvHtv,
+            ["limitations"] = "Prescribed road speed, fixed supply 16 bar absolute/200 C plus 13-bar sensitivity points, full regulator/cutoff. Dryope usable-force budgets clip each native engine sample against actual native adhesion-kernel limits for the declared mass/wetness/sand inputs; they do not simulate dynamic ECS slip or a train. No sustained boiler, gradient or brake simulation. Earlier grade budgets use declared dry coefficient .20 and rolling allowance .002 of weight. Engine steam flow excludes the native boiler water-consumption multiplier." }.ToString());
+        CockCycles();
         ShayChecks();
         Console.WriteLine(checks + " production engine-bank checks passed against actual B99 engines. No Unity scene or driving executed.");
     }
@@ -241,7 +326,7 @@ internal static class NativeProbe
     private static void CalibrationPrecision()
     {
         Check(S060SteamCalibration.Meyer.HpBore == .42 && S060SteamCalibration.Meyer.LpBore == .594 && S060SteamCalibration.Meyer.Stroke == .6707097 &&
-            S060SteamCalibration.Meyer.HpChest == .2 && S060SteamCalibration.Meyer.LpChest == .4 && S060SteamCalibration.Meyer.HpFlow == 2 && S060SteamCalibration.Meyer.LpFlow == 4, "Shared cycle dimensions retain the original double constants exactly");
+            S060SteamCalibration.Meyer.HpChest == .2 && S060SteamCalibration.Meyer.LpChest == .4 && S060SteamCalibration.Meyer.HpFlow == 2.2 && S060SteamCalibration.Meyer.LpFlow == 4, "Shared cycle dimensions retain the original double constants exactly");
         Check(S060SteamCalibration.Meyer.NativeHpBore == .42f && S060SteamCalibration.Meyer.NativeLpBore == .594f &&
             S060SteamCalibration.Meyer.NativeStroke == 2 * .33535485f && S060SteamCalibration.Meyer.HpChestLitres == 200f && S060SteamCalibration.Meyer.LpChestLitres == 400f, "Shared proxy/native dimensions retain the original float constants exactly");
         Check(BitConverter.SingleToInt32Bits(S060SteamCalibration.Dockside.Stroke) == BitConverter.SingleToInt32Bits(.47091934f) &&
@@ -717,11 +802,12 @@ internal static class NativeProbe
             (name:"062", mode:S060EngineMode.Simple, radius:S060Selection.StockDiameter / 2, powered:3, total:4, share:S060TrailingLayout.DriverWeightFraction),
             (name:"Meyer", mode:S060EngineMode.Meyer, radius:S060Selection.StockDiameter / 2, powered:4, total:4, share:1f),
             (name:"Dockside", mode:S060EngineMode.Dockside, radius:S060SteamCalibration.Dockside.DriverRadius, powered:4, total:4, share:1f),
+            (name:"Dryope", mode:S060EngineMode.Dryope, radius:S060Selection.DryopeRollingRadius, powered:3, total:3, share:1f),
             (name:"Shay", mode:S060EngineMode.Shay, radius:S060Selection.ShayRollingRadius, powered:4, total:4, share:1f) })
         foreach (float speed in new[] { .1f, 1f, 5f, 10f, 15f, 20f, 30f })
         foreach (float pressure in new[] { 16f, 13f })
         {
-            if (pressure == 13 && !(profile.name == "Shay" || (profile.name == "Dockside" && speed == 15))) continue;
+            if (pressure == 13 && !(profile.name == "Shay" || (profile.name == "Dryope" && speed == 5) || (profile.name == "Dockside" && speed == 15))) continue;
             var mode = profile.mode;
             var bank = Bank(); Connect(bank); bank.Select(mode);
             float radius = profile.radius;
@@ -739,6 +825,7 @@ internal static class NativeProbe
             {
                 Tick(bank, 1);
                 double force = (bank.Rear.torqueOut.Value + bank.Front.torqueOut.Value) / radius;
+                if(profile.name=="Dryope"&&speed==5&&pressure==16)dryopeFiveKphForces.Add(force);
                 minimum = Math.Min(minimum, force); maximum = Math.Max(maximum, force); sum += force;
                 steam += bank.Main.intakeFlowReadOut.Value + bank.Auxiliary.intakeFlowReadOut.Value;
             }

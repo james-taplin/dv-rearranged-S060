@@ -9,11 +9,11 @@ namespace RearrangedS060
         internal const string HighPressureId = MainId, LowPressureId = AuxiliaryId;
         internal static string SlotId(bool auxiliary) => auxiliary ? AuxiliaryId : MainId;
         internal static string PhysicalFrontId(S060EngineMode mode) =>
-            mode == S060EngineMode.Dockside ? AuxiliaryId : MainId;
+            mode == S060EngineMode.Dockside || mode == S060EngineMode.XvHtv ? AuxiliaryId : MainId;
         internal static string PhysicalRearId(S060EngineMode mode) =>
-            mode == S060EngineMode.Meyer ? AuxiliaryId : mode == S060EngineMode.Dockside ? MainId : null;
+            mode == S060EngineMode.Meyer ? AuxiliaryId : mode == S060EngineMode.Dockside || mode == S060EngineMode.XvHtv ? MainId : null;
         internal static string ExhaustId(S060EngineMode mode) =>
-            mode == S060EngineMode.Meyer ? LowPressureId : MainId;
+            mode == S060EngineMode.Meyer || mode == S060EngineMode.XvHtv ? LowPressureId : MainId;
         internal static string AdditionalExhaustId(S060EngineMode mode) =>
             mode == S060EngineMode.Dockside ? AuxiliaryId : null;
     }

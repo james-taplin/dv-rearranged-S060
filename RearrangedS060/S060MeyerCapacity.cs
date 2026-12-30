@@ -20,18 +20,62 @@ namespace RearrangedS060
     internal sealed class S060MeyerCapacity : IDisposable
     {
         internal const float Water = 8800f, Coal = 3500f;
+        // Tank litres drawn per litre fed to the boiler on the Meyer, Fairlie and
+        // Saxon (James, 29 Dec 2026). The native S060 draws 2; other layouts keep it.
+        internal const float TankLitresPerBoilerLitre = 1.5f;
+        private static readonly FieldInfo WaterRateField = AccessTools.Field(typeof(Boiler), "waterConsumptionMultiplier");
+        private Boiler boiler;
+        private float originalWaterRate;
         private static readonly FieldInfo CapacityField = AccessTools.Field(typeof(ResourceContainer), nameof(ResourceContainer.capacity));
         private readonly List<(ResourceContainer container, float original)> changed = new List<(ResourceContainer, float)>();
         private SimulationFlow flow;
         private GameObject servicingRoot;
 
-        internal static S060MeyerCapacity Apply(SimulationFlow flow, bool restoring, GameObject servicingRoot)
+        internal static S060MeyerCapacity Apply(SimulationFlow flow, bool restoring, GameObject servicingRoot) =>
+            ApplyFor(flow, restoring, servicingRoot, Water, Coal).SetWaterRate();
+
+        internal static S060MeyerCapacity ScaleCoal(SimulationFlow flow, bool restoring, GameObject servicingRoot, float factor)
+        {
+            var coal = flow?.OrderedSimComps.OfType<ResourceContainer>().SingleOrDefault(c => c.id == "coal")
+                ?? throw new InvalidOperationException("Native S060 coal container is missing.");
+            return ApplyFor(flow, restoring, servicingRoot, ("coal", coal.capacity * factor));
+        }
+
+        // Fairlie: twice the fitted loco's own water and coal (two tank sets,
+        // two bunkers).
+        internal static S060MeyerCapacity ScaleStores(SimulationFlow flow, bool restoring, GameObject servicingRoot, float factor)
+        {
+            float Scaled(string id) => (flow?.OrderedSimComps.OfType<ResourceContainer>().SingleOrDefault(c => c.id == id)
+                ?? throw new InvalidOperationException("Native S060 " + id + " container is missing.")).capacity * factor;
+            return ApplyFor(flow, restoring, servicingRoot, ("water", Scaled("water")), ("coal", Scaled("coal"))).SetWaterRate();
+        }
+
+        // The Saxon's own boiler owner (S060XvHtvPlant) sets the same rate.
+        private S060MeyerCapacity SetWaterRate()
+        {
+            try
+            {
+                if (WaterRateField == null) throw new InvalidOperationException("Native boiler water rate field is unavailable.");
+                var found = flow.OrderedSimComps.OfType<Boiler>().Single();
+                originalWaterRate = (float)WaterRateField.GetValue(found);
+                boiler = found;
+                WaterRateField.SetValue(boiler, TankLitresPerBoilerLitre);
+                return this;
+            }
+            catch { Dispose(); throw; }
+        }
+
+        internal static S060MeyerCapacity ApplyFor(SimulationFlow flow, bool restoring, GameObject servicingRoot, float water, float coal) =>
+            ApplyFor(flow, restoring, servicingRoot, ("water", water), ("coal", coal));
+
+        private static S060MeyerCapacity ApplyFor(SimulationFlow flow, bool restoring, GameObject servicingRoot,
+            params (string id, float capacity)[] capacities)
         {
             if (CapacityField == null) throw new InvalidOperationException("Native resource capacity field is unavailable.");
             var owner = new S060MeyerCapacity { flow = flow, servicingRoot = servicingRoot };
             try
             {
-                foreach (var (id, capacity) in new[] { ("water", Water), ("coal", Coal) })
+                foreach (var (id, capacity) in capacities)
                 {
                     var container = flow.OrderedSimComps.OfType<ResourceContainer>().SingleOrDefault(c => c.id == id)
                         ?? throw new InvalidOperationException("Native S060 " + id + " container is missing.");
@@ -90,11 +134,12 @@ namespace RearrangedS060
 
         public void Dispose()
         {
+            if (boiler != null) { WaterRateField.SetValue(boiler, originalWaterRate); boiler = null; }
             foreach (var (container, original) in changed)
             {
                 float amount = container.amountReadOut.Value;
                 if (amount > original)
-                    Main.Logger.Log("S060 Meyer removed: " + container.id + " above the stock capacity (" + (amount - original).ToString("0") + ") was not kept.");
+                    Main.Logger?.Log("S060 capacity restored: " + container.id + " above the stock capacity (" + (amount - original).ToString("0") + ") was not kept.");
                 Set(container, original, amount);
             }
             RefreshMass();

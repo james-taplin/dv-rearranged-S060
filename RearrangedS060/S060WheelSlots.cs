@@ -8,8 +8,8 @@ namespace RearrangedS060
         // native wheels retain their keys; newly authored units use free keys.
         internal static int[] Map(int[] originalIndexes)
         {
-            if (originalIndexes == null || originalIndexes.Length > 5) throw new ArgumentException("Invalid S060 wheel count.");
-            var used = new bool[5]; var result = (int[])originalIndexes.Clone();
+            if (originalIndexes == null || originalIndexes.Length > 6) throw new ArgumentException("Invalid S060 wheel count.");
+            var used = new bool[6]; var result = (int[])originalIndexes.Clone();
             foreach (int id in result)
             {
                 if (id == -1) continue;
@@ -25,6 +25,22 @@ namespace RearrangedS060
             }
             return result;
         }
-        internal static bool Valid(int[] states) => states != null && (states.Length == 4 || states.Length == 5) && Array.TrueForAll(states, value => value >= 0 && value <= 2);
+        internal static bool Valid(int[] states) => states != null && (states.Length == 4 || states.Length == 5 || states.Length == 6) && Array.TrueForAll(states, value => value >= 0 && value <= 2);
+
+        internal static int[] Pad(int[] states)
+        {
+            var result = new int[6];
+            if (states != null) Array.Copy(states, result, states.Length);
+            return result;
+        }
+
+        // Dormant damaged wheels must survive changing to a smaller layout.
+        // Healthy unused slots can continue to use the older, shorter schema.
+        internal static int SavedCount(int activeWheels, int[] states)
+        {
+            if (states == null || states.Length != 6 || activeWheels < 0 || activeWheels > 6)
+                throw new ArgumentException("Invalid wheel-condition capacity.");
+            return activeWheels == 6 || states[5] != 0 ? 6 : activeWheels == 5 || states[4] != 0 ? 5 : 4;
+        }
     }
 }

@@ -9,7 +9,7 @@ namespace RearrangedS060
     // Meyer R2 (docs/meyer/R2-PLAN.md): the rear tanks, coal hopper and rear end are
     // rigid bodywork on the S060 body, not on the swivelling rear engine unit. The
     // unit sweeps to 1.61 m, so everything sits on a running plate at 1.62-1.66 m,
-    // continuous with the S060's own. Built procedurally in car space; paint comes
+    // continuous with the S060's own. Exported into the DVCC visual assembly in car space; paint comes
     // from the S060 atlas (sampled faces), so liveries follow; nothing is shipped.
     internal sealed class S060MeyerBodywork : IDisposable
     {
@@ -24,6 +24,7 @@ namespace RearrangedS060
         private readonly List<(GameObject part, bool active)> hidden = new List<(GameObject, bool)>();
         internal Transform Root { get; private set; }
         private S060MeyerDrawgear drawgear;
+        private S060CarChangerBodywork carChanger;
         internal void UpdateGeometry() => drawgear?.UpdateGeometry();
 
         internal sealed class Builder
@@ -115,6 +116,29 @@ namespace RearrangedS060
 
         // Visual bodywork only (also used by the native Editor audit's render).
         internal static S060MeyerBodywork Build(Transform car, Transform body, Transform liveRearFrame)
+        {
+            var owner = new S060MeyerBodywork();
+            try
+            {
+                foreach (var name in new[] { "[Attached rear platform]", "[Meyer rear pannier L]", "[Meyer rear pannier R]", "[Period rear chassis]" })
+                {
+                    var part = liveRearFrame.Find(name);
+                    if (part == null) throw new InvalidOperationException("Meyer rear-unit bodywork missing: " + name);
+                    owner.hidden.Add((part.gameObject,part.gameObject.activeSelf)); part.gameObject.SetActive(false);
+                }
+                owner.carChanger = S060CarChangerBodywork.Attach(car.GetComponent<TrainCar>(),body);
+                owner.Root = owner.carChanger.Root;
+                var moving = owner.Root.Find("Rear unit visuals");
+                owner.drawgear = owner.Root.gameObject.AddComponent<S060MeyerDrawgear>();
+                owner.drawgear.Bind(car,liveRearFrame,owner.Root.Find("Meyer loco drawgear pin"),
+                    moving.Find("Meyer bogie drawgear pin"),owner.Root.Find("Meyer heavy articulated drawbar"),moving);
+                return owner;
+            }
+            catch { owner.Dispose(); throw; }
+        }
+
+        // Exact 0.3.2 procedural geometry is retained solely as the offline export source.
+        internal static S060MeyerBodywork BuildAuthored(Transform car, Transform body, Transform liveRearFrame)
         {
             var owner = new S060MeyerBodywork();
             try
@@ -470,6 +494,7 @@ namespace RearrangedS060
 
         public void Dispose()
         {
+            carChanger?.Dispose(); carChanger=null;
             foreach (var h in hidden) if (h.part != null) h.part.SetActive(h.active); hidden.Clear();
             foreach (var go in owned) if (go != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(go); else UnityEngine.Object.DestroyImmediate(go); } owned.Clear();
             foreach (var m in meshes) if (m != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(m); else UnityEngine.Object.DestroyImmediate(m); } meshes.Clear();
@@ -485,12 +510,13 @@ namespace RearrangedS060
     {
         internal const float Length = .675f;
         internal static readonly Vector3 RearPin = new Vector3(0,1.09f,1.32f);
-        private Transform car,rear,frontPin,rearPin,link;
-        internal void Bind(Transform car,Transform rear,Transform frontPin,Transform rearPin,Transform link)
-        {this.car=car;this.rear=rear;this.frontPin=frontPin;this.rearPin=rearPin;this.link=link;UpdateGeometry();}
+        private Transform car,rear,frontPin,rearPin,link,rearVisuals;
+        internal void Bind(Transform car,Transform rear,Transform frontPin,Transform rearPin,Transform link,Transform rearVisuals=null)
+        {this.rearVisuals=rearVisuals;this.car=car;this.rear=rear;this.frontPin=frontPin;this.rearPin=rearPin;this.link=link;UpdateGeometry();}
         internal void UpdateGeometry()
         {
             if(car==null||rear==null)return;
+            if(rearVisuals!=null)rearVisuals.SetPositionAndRotation(rear.position,rear.rotation);
             var end=car.InverseTransformPoint(rearPin.position);
             float dy=end.y-1.09f;
             var start=new Vector3(0,1.09f,end.z+Mathf.Sqrt(Mathf.Max(.001f,Length*Length-end.x*end.x-dy*dy)));

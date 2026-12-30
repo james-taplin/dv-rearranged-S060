@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DV;
 using DV.PointSet;
 using HarmonyLib;
 using UnityEngine;
@@ -29,6 +28,21 @@ namespace RearrangedS060
         private float logicLength;
         private Vector3 rearAnchor;
         private S060MeyerCollision collision;
+        private float dryMass; private Vector3 centreOfMass; private bool massApplied;
+
+        // Added dry mass of the Meyer over the stock S060 (James, 9 Dec 2026).
+        // The Meyer is fictional, so this is a component estimate on S282's
+        // BodyMassFormula allowances, not a weighing record:
+        //   fourth driven wheelset and rods      2,500 kg (2,300 + 200)
+        //   second engine unit                   6,500 kg (cylinders, motion, valve gear)
+        //   two swivelling bogie frames          2,400 kg (2 x 1,200)
+        //   frame 4.8 m longer (-3.47 -> -8.27)  3,360 kg (700 kg/m)
+        //   new side/well tanks and hopper       2,700 kg (about 45 m2 of 6 mm plate, plus 25% bracing)
+        // Water and coal are not included: native resources carry the 8,800 L
+        // and 3,500 kg stores (S060MeyerCapacity) and the boiler's contents.
+        internal const float AddedDryMass = 17460f;
+        // Mass-weighted centre of the items above, mostly on the rear unit.
+        internal static readonly Vector3 AddedMassCentre = new Vector3(0f, 1.3f, -5.67f);
         internal bool Active { get; private set; }
         internal void BindCollisionFrame(Transform frame)
         {
@@ -92,7 +106,13 @@ namespace RearrangedS060
             {
                 foreach (var target in targets)
                     Relocate(target.bogie, new Vector3(0, target.bogie.startingLocalPosition.y, target.z), target.bogie.startingLocalRotation, null);
+                using var zCouplers = S060ZCouplers.Follow(car.rearCoupler);
                 MoveRearCoupling();
+                dryMass = car.massController.CarMass; centreOfMass = car.rb.centerOfMass;
+                HarmonyLib.AccessTools.PropertySetter(typeof(TrainMassController), "CarMass").Invoke(car.massController, new object[] { dryMass + AddedDryMass });
+                car.rb.centerOfMass = (centreOfMass * dryMass + AddedMassCentre * AddedDryMass) / (dryMass + AddedDryMass);
+                massApplied = true;
+                car.massController.UpdateTrainCarMass();
                 // SetupTrainCar reparents collision out of [colliders] into
                 // the live rigidbody root; use its cached native reference.
                 var root = car.carColliders?.collisionRoot;
@@ -160,6 +180,7 @@ namespace RearrangedS060
             // Native visibility enable restores this cached local pose after
             // DV has reparented the chain into the interior.
             chain.originalLocalPosition = chain.transform.localPosition;
+            S060ChainReset.Follow(visual);
         }
         private static void CheckTrack(Bogie bogie, Vector3 position)
         {
@@ -171,7 +192,7 @@ namespace RearrangedS060
         {
             foreach (var home in homes) if (home.Bogie != null) CheckTrack(home.Bogie, home.Start);
         }
-        private static (RailTrack track, PointSetTraveller point) TrackPose(Vector3 world, ICollection<RailTrack> allTracks = null)
+        internal static (RailTrack track, PointSetTraveller point) TrackPose(Vector3 world, ICollection<RailTrack> allTracks = null)
         {
             // GetClosest's second argument excludes track ENDS, not distant
             // tracks. Excluding two metres could move a stopped bogie over a
@@ -215,6 +236,7 @@ namespace RearrangedS060
         internal void Restore()
         {
             if (!Active) return;
+            using var zCouplers = S060ZCouplers.Follow(car?.rearCoupler);
             var errors = new List<Exception>();
             try { ReleaseCollision(); }
             catch (Exception ex) { errors.Add(ex); }
@@ -227,10 +249,17 @@ namespace RearrangedS060
                 catch (Exception ex) { errors.Add(ex); }
             foreach (var home in capsules) if (home.collider != null) { home.collider.center = home.centre; home.collider.height = home.height; }
             capsules.Clear();
-            foreach (var home in couplingVisuals) if (home.part != null) home.part.localPosition = home.position;
+            foreach (var home in couplingVisuals) if (home.part != null) { home.part.localPosition = home.position; S060ChainReset.Follow(home.part); }
             couplingVisuals.Clear();
             foreach (var home in chainHomes) if (home.chain != null) home.chain.originalLocalPosition = home.position;
             chainHomes.Clear();
+            if (car != null && massApplied)
+                try
+                {
+                    HarmonyLib.AccessTools.PropertySetter(typeof(TrainMassController), "CarMass").Invoke(car.massController, new object[] { dryMass });
+                    car.rb.centerOfMass = centreOfMass; car.massController.UpdateTrainCarMass(); massApplied = false;
+                }
+                catch (Exception ex) { errors.Add(ex); }
             if (car != null)
             {
                 car.RearCouplerAnchor.localPosition = rearAnchor; car._bounds = bounds; car._interCouplerDistance = interCoupler;
