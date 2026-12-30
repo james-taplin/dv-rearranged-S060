@@ -2,7 +2,9 @@
 
 Package `build/release-0.9.0-r4` from `135c6f3f`: 16 files, 8,297,500 bytes, SHA-256
 `C58AD86D27A37A5E18F05F2F7BFB8D510AD08D1509CCFB936AB56CED06FFAB59`. It includes the
-LP gauge below. **Packaged, not installed. Not tagged, pushed or published.**
+LP gauge below. **Installed 30 December 2026** over r3 at James's request, after a full
+verified backup (`build/install-20261230-r4/install-receipt.json`). Not tagged, pushed
+or published.
 
 Fault fixed: with DV Multiplayer enabled but `RearrangedS060.Multiplayer` unable to
 start, the core's startup lock also withdrew simulation authority. Every S060
@@ -52,7 +54,7 @@ removal, missing glass. Also passed on that build: conversion-native 61, Car
 Changer 48, Saxon 45974, functional 272, transactions 65, transitions 100, Meyer 89,
 multiplayer 219 + 72 + 32. The full package run is still due on the next build.
 
-Packaged in r4 above. The installed copy is still r3 from `499ebd4a`.
+Packaged and installed in r4 above.
 
 S282 note: its LP needle keeps CHEST's +/-135 sweep on a print drawn for +/-120
 (`WheelRearranger.CompoundGauges.cs`), so it reads low below 4 bar and high above.
