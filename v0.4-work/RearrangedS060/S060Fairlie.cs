@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DV;
 using DV.Simulation.Brake;
 using DV.Wheels;
 using LocoSim.Implementations.Wheels;
@@ -145,10 +144,10 @@ namespace RearrangedS060
     internal sealed class S060FairlieServices : MonoBehaviour
     {
         private sealed class Joint { internal Transform Frame,Chest,Collar,First;internal S060MeyerExhaustPipe.Bend Bend; internal int Side; internal Vector3 Boiler; }
-        private S060FairlieModel model;private Transform car;private readonly List<Joint> joints=new List<Joint>();
+        private Transform car;private readonly List<Joint> joints=new List<Joint>();
         internal void Bind(S060FairlieModel model,Transform car,Transform front,Transform rear,Material[] materials)
         {
-            this.model=model;this.car=car;
+            this.car=car;
             var root=S060FairlieModel.Group(model.BodyRoot.transform,"[Fairlie compound steam connections]").transform;
             // James requested the long receiver/exhaust routes be internal and
             // unmodelled. Their unchanged simulation does not need visual pipes.

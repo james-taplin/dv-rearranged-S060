@@ -10,6 +10,10 @@ New arrangements for the S060:
 The 0-6-2, 0-8-0 and 0-10-0 have longer bunkers that hold more coal, and there is optional support for
 ZCouplers and DV Multiplayer.
 
+The Meyer, Fairlie and Saxon have a second cab gauge for the low-pressure
+cylinders, and draw 1.5 litres of tank water for each litre fed to the boiler
+(the stock S060 draws 2).
+
 **DV Car Changer is now required**, along with Loco Mesh Splitter and Custom Car
 Loader.
 

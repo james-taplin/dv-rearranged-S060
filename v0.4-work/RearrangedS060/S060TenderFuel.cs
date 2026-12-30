@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using DV.HUD;
 using DV.PitStops;
-using DV.Simulation.Cars;
 using HarmonyLib;
 using LocoSim.Implementations;
 using LocoSim.Resources;

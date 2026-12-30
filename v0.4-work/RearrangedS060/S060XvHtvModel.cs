@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using Object=UnityEngine.Object;
 
 namespace RearrangedS060
 {
@@ -138,7 +137,6 @@ namespace RearrangedS060
                 }
             }
         }
-        private void Beam(Transform p,string name,float halfWidth,float halfHeight)=>Box(p,name,new Vector3(-halfWidth,-halfHeight,0),new Vector3(halfWidth,halfHeight,1));
         private void Box(Transform p,string name,Vector3 lo,Vector3 hi){var b=new S060MeyerBodywork.Builder();b.Box(lo,hi);Draw(p,name,b);}
         // Flat top under the bunker floor; the underside falls from the beam's
         // bottom edge to the main frames' bottom.

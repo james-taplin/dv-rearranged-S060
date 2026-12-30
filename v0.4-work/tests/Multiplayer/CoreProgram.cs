@@ -38,8 +38,9 @@ static class Program
         multiplayer.Active=true;S060MultiplayerSync.Tick();
         Check(S060MultiplayerSync.IsClient&&!S060MultiplayerSync.IsConfirmedClient&&S060MultiplayerSync.MayRestoreSaved,"Bridge-startup lock still restores single-player saves");
         Check(S060MultiplayerSync.DeferAutomatic(null)&&!S060MultiplayerSync.BeforeSwitch(null),"Bridge-startup lock keeps automatic and player changes locked");
+        Check(S060MultiplayerSync.IsSimulationAuthority,"Bridge-startup lock keeps every S060 engine running");
         // The adapter DLL is absent here, so every attempt fails and keeps the lock.
-        for(int i=0;i<20;i++)AfterRetryDelay();Check(S060MultiplayerSync.IsClient,"Exhausted bridge attempts keep the startup lock");
+        for(int i=0;i<20;i++)AfterRetryDelay();Check(S060MultiplayerSync.IsClient&&S060MultiplayerSync.IsSimulationAuthority,"Exhausted bridge attempts keep the lock but not the engines");
         multiplayer.Active=false;S060MultiplayerSync.Tick();Check(!S060MultiplayerSync.InSession&&S060MultiplayerSync.IsSimulationAuthority,"Disabling MP after failed startup unlocks single player");
         multiplayer.Active=true;S060MultiplayerSync.Tick();Check(S060MultiplayerSync.IsClient,"Re-enabled MP is attempted again");
         Check(UnityModManager.Lookups==1,"Toggling MP needs no further search: "+UnityModManager.Lookups);

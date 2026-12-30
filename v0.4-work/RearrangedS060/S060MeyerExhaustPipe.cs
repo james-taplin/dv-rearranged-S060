@@ -125,11 +125,6 @@ namespace RearrangedS060
         { var go = new GameObject(name); objects.Add(go); go.transform.SetParent(parent, false); return go.transform; }
         private Transform Marker(Transform parent, string name, Vector3 position)
         { var part = Group(parent, name); part.localPosition = position; return part; }
-        private Transform Ball(Transform parent, string name, Vector3 position, float radius)
-        {
-            var part = Render(parent, name, JointMesh(radius));
-            part.localPosition = position; return part;
-        }
         internal static Mesh JointMesh(float radius)
         {
             // Build the joint as lathe rings rather than importing a model or
@@ -139,8 +134,6 @@ namespace RearrangedS060
             { float angle = Mathf.PI * i / (rings - 1); centres[i] = new Vector3(0, 0, -radius * Mathf.Cos(angle)); radii[i] = Mathf.Max(.001f, radius * Mathf.Sin(angle)); }
             var mesh = Tube(centres, radii); mesh.RecalculateNormals(); return mesh;
         }
-        private Transform Pipe(Transform parent, string name, float radius, Vector3[] points, bool rounded = true)
-            => Render(parent, name, PathMesh(points, radius, rounded));
         internal static Mesh PathMesh(Vector3[] points, float radius, bool rounded = true)
         {
             var centres = rounded ? Rounded(points) : points;

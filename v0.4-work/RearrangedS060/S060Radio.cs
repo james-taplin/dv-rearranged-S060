@@ -1,5 +1,4 @@
 #if B99_S060_FUNCTIONAL
-using System;
 using System.Collections.Generic;
 using DV;
 using HarmonyLib;

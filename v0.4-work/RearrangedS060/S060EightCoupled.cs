@@ -9,7 +9,6 @@ namespace RearrangedS060
     // ten-coupled variant adds a fifth axle to the shared longer-bunker fit.
     internal class S060EightCoupled : S060Conversion
     {
-        internal const float Driver4Z = S060Parts.Driver1Z - S060EightLayout.NativePitch;
         protected virtual int DriverCount => 4;
         private S060ConventionalStretch stretch;
         private S060MeyerCapacity coalCapacity;

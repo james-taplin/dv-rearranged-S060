@@ -74,19 +74,6 @@ namespace RearrangedS060
             if(root!=null){root.SetActive(false);if(!Application.isPlaying){Object.DestroyImmediate(root);field.SetValue(receiver,null);}}
             Invoke(receiver,"Clear");
         }
-        internal static void UnapplyFittings(object owner,GameObject root)
-        {
-            // Native helper fields own their ChangeObjects. Clear the leases
-            // synchronously before native Unapply restores originals/events.
-            foreach(var field in owner.GetType().GetFields(All))
-            {
-                var value=field.GetValue(owner);
-                if(value is ChangeObject change){Clear(change);field.SetValue(owner,null);}
-                else if(value!=null&&field.FieldType.FullName=="CarChanger.Game.LocoResourceReceiverHelper")
-                {ClearReceiver(value);field.SetValue(owner,null);}
-            }
-            Invoke(owner,"Unapply",root);
-        }
         internal void Bind(TrainCar car,Transform body)
         {
             this.car=car;
@@ -155,31 +142,6 @@ namespace RearrangedS060
             if(explosion==null)return;var handler=explosion;explosion=null;
             if((bool)typeof(ExplosionModelHandler).GetField("usingExplodedModel",All).GetValue(handler))handler.RevertToUnexplodedModel();
             handler.gameObject.SetActive(false);DestroyOwned(handler.gameObject);
-        }
-        // All templates contain render geometry only. Original native controls,
-        // simulation readers and resource managers are never cloned.
-        internal static GameObject RenderTemplate(Transform source,Transform datum,Transform parent,string name,MaterialHolder materials=null,bool damaged=false)
-        {
-            if(source==null)throw new InvalidOperationException("Native render donor missing: "+name);
-            var root=new GameObject(name);root.transform.SetParent(parent,false);
-            foreach(var f in source.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var r=f.GetComponent<MeshRenderer>();if(r==null||f.sharedMesh==null)continue;
-                var go=new GameObject(f.name);go.transform.SetParent(root.transform,false);
-                SetMatrix(go.transform,datum.worldToLocalMatrix*f.transform.localToWorldMatrix);
-                go.AddComponent<MeshFilter>().sharedMesh=f.sharedMesh;var copy=go.AddComponent<MeshRenderer>();copy.sharedMaterials=r.sharedMaterials;
-                if(materials!=null)
-                {
-                    bool glass=f.name.IndexOf("glass",StringComparison.OrdinalIgnoreCase)>=0;
-                    var kind=glass?(damaged?SourceMaterial.BrokenWindows:SourceMaterial.Windows):(damaged?SourceMaterial.BodyExploded:SourceMaterial.Body);
-                    if(glass&&damaged&&materials.WindowsBroken==null)materials.WindowsBroken=r.sharedMaterial;
-                    if(glass&&!damaged&&materials.Windows==null)materials.Windows=r.sharedMaterial;
-                    go.AddComponent<UseDefaultMaterial>().Material=kind;
-                    if(glass)
-                    {var window=go.AddComponent<WindowSetup>();window.Renderers=new[]{copy};var b=r.bounds;window.Size=new Vector2(Mathf.Max(.1f,b.size.x,b.size.z),Mathf.Max(.1f,b.size.y));}
-                }
-            }
-            return root;
         }
         internal static void SetMatrix(Transform t,Matrix4x4 m)
         {t.localPosition=m.GetColumn(3);t.localRotation=Quaternion.LookRotation(m.GetColumn(2),m.GetColumn(1));t.localScale=m.lossyScale;}

@@ -1,4 +1,4 @@
-0.9.0 beta - 29 December 2026
+0.9.0 beta - 30 December 2026
 
 First public release of the 0.4 development work: 0-6-0 Tender, Dryope, Double
 Fairlie and Saxon XV HTV, plus longer bunkers on the 0-6-2, 0-8-0 and 0-10-0.
@@ -25,6 +25,9 @@ Fixes since the 21 December build
 - A 0-6-2, 0-8-0 or 0-10-0 saved while coupled at the rear keeps the right gap
   to the next vehicle after loading.
 - The check for DV Multiplayer runs once at startup instead of every frame.
+- If DV Multiplayer is enabled but this mod's multiplayer support cannot start,
+  S060s keep their power. Changing arrangement stays locked and the mod menu
+  says why.
 - The mod keeps only its 20 latest driving diagnostics, in diagnostics\recent.
   Older files in the diagnostics folder are left alone and can be deleted.
 

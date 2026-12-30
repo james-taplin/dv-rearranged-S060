@@ -34,8 +34,6 @@ namespace RearrangedS060
 #endif
 
         public float DriverRadius => originalForceRadius;
-        public PoweredWheel[] OriginalPowered => (PoweredWheel[])originalPowered.Clone();
-        public int OriginalTotalAxles => originalShared.numOfAxles;
 
         // expectedPoweredAxles guards against selecting a locomotive whose drivetrain
         // another mod has already altered: the S060 ships with 3, the S282 with 4.
@@ -120,7 +118,7 @@ namespace RearrangedS060
             }
             car.numberOfAxles = totalAxles;
             SetTractionAvailable(powered.Length != 0);
-            RefreshForceLimit(totalAxles, powered.Length);
+            RefreshForceLimit(powered.Length);
         }
 
         public void Restore()
@@ -144,7 +142,7 @@ namespace RearrangedS060
             }
             car.numberOfAxles = originalShared.numOfAxles;
             SetTractionAvailable(true);
-            RefreshForceLimit(originalShared.numOfAxles, originalPowered.Length);
+            RefreshForceLimit(originalPowered.Length);
         }
 
         private void SetTractionAvailable(bool powered)
@@ -159,7 +157,7 @@ namespace RearrangedS060
             sim.wheelslipController.engineBrakingActivePort = powered ? originalEngineBrakingPort : null;
         }
 
-        private void RefreshForceLimit(int totalAxles, int poweredAxles)
+        private void RefreshForceLimit(int poweredAxles)
         {
             // Copy_TrainCar_Data refreshes the input on the next native ECS tick. Clear
             // the previous arrangement's output now so no stale grip limit is reused.

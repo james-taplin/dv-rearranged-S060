@@ -220,9 +220,6 @@ namespace RearrangedS060
 
         private static double BoilerIntakeMass(double source, double destination, double capacity, double dt) =>
             source <= Math.Max(Atmosphere, destination) ? 0 : capacity * dt;
-        // HP exhaust receiver to LP chest: unchanged tapered transfer.
-        private static double IntakeMass(double source, double destination, double capacity, double dt) =>
-            source <= Math.Max(Atmosphere, destination) ? 0 : capacity * Math.Sqrt((source - Math.Max(Atmosphere, destination)) / source) * dt;
         // Native SteamTables.SteamSpecificVolume / SteamSpecificVolumeToPressure (bar abs, L/kg).
         private static double NativeSpecificVolume(double bar) => 1720 * Math.Pow(bar, -.951);
         private static double NativePressure(double litresPerKg) => Math.Pow(litresPerKg / 1720, -1.0515248);

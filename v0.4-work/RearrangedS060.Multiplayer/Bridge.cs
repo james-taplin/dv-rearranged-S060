@@ -204,7 +204,7 @@ namespace RearrangedS060.Multiplayer
             connected.Add(player.PlayerId);
             if (!verified.Contains(player.PlayerId))
             {
-                // The native mod check compares IDs only; an older S282 with the
+                // The native mod check compares IDs only; an older S060 with the
                 // same ID cannot safely join a world with different physics.
                 if (!pendingKicks.ContainsKey(player.PlayerId))
                     pendingKicks[player.PlayerId] = new PendingKick
@@ -451,10 +451,17 @@ namespace RearrangedS060.Multiplayer
 
     internal sealed class Runner : MonoBehaviour
     {
+        private string lastError;
         private void Update()
         {
             try { Bridge.Tick(); }
-            catch (Exception ex) { Main.Logger.LogException("Multiplayer handshake", ex); }
+            catch (Exception ex)
+            {
+                // A lasting fault must not write the same trace every frame.
+                if (ex.Message == lastError) return;
+                lastError = ex.Message;
+                Main.Logger.LogException("Multiplayer handshake", ex);
+            }
         }
     }
 }

@@ -50,8 +50,6 @@ namespace RearrangedS060
             var swap=copy.gameObject.AddComponent<SwapMaterialOnExplosion>();swap.DefaultMaterial=SourceMaterial.BodyExploded;swap.AffectedGameObjects=new[]{copy.gameObject};
             return copy;
         }
-        internal void RefreshPaint()
-        { if(PaintRefresh!=null)PaintRefresh();else RefreshNativePaint(); }
         internal void RefreshNativePaint()
         { foreach(var p in paint)if(p.renderer!=null&&p.source!=null)p.renderer.sharedMaterials=p.source.sharedMaterials; }
         private struct SectionVertex

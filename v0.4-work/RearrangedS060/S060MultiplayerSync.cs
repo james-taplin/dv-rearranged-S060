@@ -6,7 +6,6 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
-using DV.Utils;
 using LocoMeshSplitter.MeshLoaders;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -51,7 +50,10 @@ namespace RearrangedS060
         internal static long SessionEpoch => sessionEpoch;
         internal static bool IsHost => role == Role.Host;
         internal static bool IsClient => role == Role.Client || role == Role.Blocked;
-        internal static bool IsSimulationAuthority => role == Role.Offline || role == Role.Host;
+        // While the bridge cannot start no host is known, and every S060 engine runs
+        // only under this authority. Treating that lock as a guest would leave all
+        // S060s, stock included, without power in plain single player.
+        internal static bool IsSimulationAuthority => !IsConfirmedClient;
         internal static bool ApplyingRemote => applyingCar != null;
         internal static bool InSession => role != Role.Offline;
         internal static Action<string> BroadcastState;

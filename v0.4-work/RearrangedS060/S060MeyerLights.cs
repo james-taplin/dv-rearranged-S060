@@ -33,7 +33,6 @@ namespace RearrangedS060
         // beaded top, so the open back is never seen from above (James, 2026-10-28).
         internal const float UpperHousingTopY = MeyerPlan.BulkheadTop - .03f;
         internal static S060MeyerLights Bind(Transform car, Transform body, Transform rearFrame, Vector3 rearOffset, bool bodyMounted = false) => BindCore(car,body,rearFrame,rearOffset,bodyMounted,0,false);
-        internal static S060MeyerLights BindFairlie(Transform car,Transform body,Transform rearFrame,Vector3 rearOffset) => BindCore(car,body,rearFrame,rearOffset,true,-.85f,true);
         internal static S060MeyerLights BindFairlieDrawgear(Transform car,Transform body,Transform rearFrame,Vector3 rearOffset) => BindCore(car,body,rearFrame,rearOffset,true,-.85f,true,false);
         private static S060MeyerLights BindCore(Transform car, Transform body, Transform rearFrame, Vector3 rearOffset, bool bodyMounted, float endShift, bool followCoupler, bool lamps = true)
         {

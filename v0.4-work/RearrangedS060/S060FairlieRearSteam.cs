@@ -1,7 +1,6 @@
 #if B99_S060_ARTICULATED
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
