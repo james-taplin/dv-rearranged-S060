@@ -19,6 +19,7 @@ namespace RearrangedS060
         private S060CarChangerBodywork appearance;
         private S060IndependentDrive independent;
         private S060MeyerCapacity capacity;
+        private S060CompoundGauges gauges;
         private S060XvHtvBunker bunker;
         private S060XvHtvPresentation presentation;
         private S060XvHtvSkin skin;
@@ -68,6 +69,7 @@ namespace RearrangedS060
             capacity=S060MeyerCapacity.ApplyFor(simulation.Flow,IsRestoring,Parts.Car.gameObject,S060XvHtvPlan.Water,S060XvHtvPlan.Coal);
             bunker=S060XvHtvBunker.Attach(Parts.Car);
             simulation.Select(S060EngineMode.XvHtv);
+            gauges=S060CompoundGauges.Attach(Parts.Car,simulation.Flow);
             var groups=new S060IndependentDrive.Definition[2];
             for(int group=0;group<2;group++)
             {
@@ -109,6 +111,7 @@ namespace RearrangedS060
             if(skin!=null&&Attempt(()=>{skin.Dispose();S060FairlieCarChanger.DestroyOwned(skin);}))skin=null;
             if(model!=null&&Attempt(model.Dispose))model=null;
             foreach(var go in physical.ToArray())if(Attempt(()=>{if(go!=null){go.SetActive(false);S060FairlieCarChanger.DestroyOwned(go);}}))physical.Remove(go);
+            if(gauges!=null&&Attempt(gauges.Release))gauges=null;
             if(capacity!=null&&Attempt(capacity.Dispose))capacity=null;
             if(bunker!=null&&Attempt(()=>{bunker.Dispose();S060FairlieCarChanger.DestroyOwned(bunker);}))bunker=null;
             if(simulation!=null)Attempt(()=>simulation.Select(S060EngineMode.Simple));Attempt(Physics.Restore);

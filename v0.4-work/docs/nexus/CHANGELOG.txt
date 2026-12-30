@@ -11,6 +11,9 @@ The Meyer, Fairlie and Saxon now draw 1.5 litres of tank water for each litre fe
 to the boiler. The stock S060 draws 2. Meyer and Fairlie tanks last longer than
 before; the Saxon, which drew 1, uses more.
 
+The Meyer, Fairlie and Saxon cabs have a second gauge above CHEST showing the
+low-pressure cylinders' steam (0-8 bar). CHEST shows the high-pressure cylinders.
+
 Fixes since the 21 December build
 
 - A Fairlie or Saxon that was derailed when the game loaded could turn back into

@@ -11,7 +11,7 @@ $env:S060_AUDIT_MODS = Join-Path $config.GamePath 'Mods'
 $env:S060_CC_AUDIT_MOD_PATH = if ($ModPath) { (Resolve-Path -LiteralPath $ModPath).Path } else { Join-Path $config.GamePath 'Mods\RearrangedS060' }
 $output = Join-Path $PSScriptRoot ("build\radio-$($config.Version)\runtime-audits-" + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 $project = Join-Path $PSScriptRoot 'Meyer\UnityProject'
-foreach ($source in @('FourCoupledBrakeNativeAudit.cs','MeyerLightsAudit.cs','S060SwitchNativeAudit.cs','MeyerSmoothSteamAudit.cs','MeyerRearUnderframeAudit.cs','MeyerRunningGearAudit.cs','NativeCouplingPreview.cs','DocksideSleeveNativeAudit.cs','ExhaustNativeAudit.cs','ExhaustFailureNativeAudit.cs','PipeRuntimeAudit.cs','MeyerRefillNativeAudit.cs','MeyerRearCouplingNativeAudit.cs','CockNativeAudit.cs','CleanupNativeAudit.cs','TransactionsNativeAudit.cs','MeyerCollisionAudit.cs','ConventionalNativeAudit.cs','SteamNativePreview.cs','SteamMeshContact.cs','MeyerInwardBodyAudit.cs','MeyerInwardPhaseAudit.cs','InwardPipeRuntimeAudit.cs','CarChangerBodyworkNativeAudit.cs')) {
+foreach ($source in @('CompoundGaugeNativeAudit.cs','FourCoupledBrakeNativeAudit.cs','MeyerLightsAudit.cs','S060SwitchNativeAudit.cs','MeyerSmoothSteamAudit.cs','MeyerRearUnderframeAudit.cs','MeyerRunningGearAudit.cs','NativeCouplingPreview.cs','DocksideSleeveNativeAudit.cs','ExhaustNativeAudit.cs','ExhaustFailureNativeAudit.cs','PipeRuntimeAudit.cs','MeyerRefillNativeAudit.cs','MeyerRearCouplingNativeAudit.cs','CockNativeAudit.cs','CleanupNativeAudit.cs','TransactionsNativeAudit.cs','MeyerCollisionAudit.cs','ConventionalNativeAudit.cs','SteamNativePreview.cs','SteamMeshContact.cs','MeyerInwardBodyAudit.cs','MeyerInwardPhaseAudit.cs','InwardPipeRuntimeAudit.cs','CarChangerBodyworkNativeAudit.cs')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Meyer\Authoring\$source") -Destination (Join-Path $project 'Assets\Editor') -Force
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS060\S060MeyerCollision.cs') -Destination (Join-Path $project 'Assets\Editor') -Force
@@ -34,6 +34,11 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Meyer\Authoring\SteamNormalRodA
 $env:S060_COUPLING_FIXTURE = Join-Path $config.QAPath 'meyer-rear-coupling-native.json'
 $env:S060_COUPLING_BASELINE = '0'
 $env:S060_DETAIL_NATIVE = Join-Path $config.QAPath 'meyer-running-gear-native.json'
+$env:S060_COMPOUND_GAUGE_NATIVE = Join-Path $config.QAPath 'compound-gauge-native.json'
+if (-not $Only.Count -or $Only -contains 'compound-gauge') {
+    & $config.Python -B (Join-Path $PSScriptRoot 'Meyer\tools\Prepare.CompoundGaugeEvidence.py') --game $config.GamePath --output $env:S060_COMPOUND_GAUGE_NATIVE
+    if ($LASTEXITCODE -ne 0) { throw 'Native cab gauge fixture export failed.' }
+}
 if (-not $Only.Count -or $Only -contains 'meyer-rear-coupling' -or $Only -contains 'meyer-inward-pipes') {
     & $config.Python -B (Join-Path $PSScriptRoot 'Meyer\tools\Prepare.MeyerCouplingEvidence.py') --game $config.GamePath --output $env:S060_COUPLING_FIXTURE
     if ($LASTEXITCODE -ne 0) { throw 'Native rear coupling fixture export failed.' }
@@ -58,6 +63,7 @@ $entries = @(
     @{ name='exhaust-failure'; method='ExhaustFailureNativeAudit.RunBatch'; env='S060_EXHAUST_FAILURE_AUDIT_OUTPUT'; report='native-exhaust-failure-validation.json' },
     @{ name='pipes'; method='PipeRuntimeAudit.RunBatch'; env='S060_PIPE_RUNTIME_AUDIT_OUTPUT'; report='pipe-runtime-validation.json' },
     @{ name='meyer-refill'; method='MeyerRefillNativeAudit.RunBatch'; env='S060_MEYER_REFILL_OUTPUT'; report='meyer-refill-validation.json' },
+    @{ name='compound-gauge'; method='CompoundGaugeNativeAudit.RunBatch'; env='S060_COMPOUND_GAUGE_OUTPUT'; report='compound-gauge-validation.json' },
     @{ name='cocks'; method='CockNativeAudit.RunBatch'; env='S060_COCK_AUDIT_OUTPUT'; report='native-cock-validation.json' },
     @{ name='cleanup'; method='CleanupNativeAudit.RunBatch'; env='S060_CLEANUP_AUDIT_OUTPUT'; report='native-cleanup-validation.json' },
     @{ name='collision'; method='MeyerCollisionAudit.RunBatch'; env='S060_COLLISION_AUDIT_OUTPUT'; report='meyer-collision-validation.json' },

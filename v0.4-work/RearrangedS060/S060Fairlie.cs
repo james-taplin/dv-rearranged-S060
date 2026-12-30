@@ -24,6 +24,7 @@ namespace RearrangedS060
         private S060FairlieServices services;
         private S060FairlieCab cab;
         private S060MeyerCapacity stores;
+        private S060CompoundGauges gauges;
         private S060FairlieCarChanger appearance;
         private S060MeyerCollision frontCollision;
         private BrakesOverheatingController brakeHeat;
@@ -94,6 +95,7 @@ namespace RearrangedS060
             // dimensions. Only the primary boiler/firebox is simulated.
             simulation.Select(S060EngineMode.Meyer);
             stores=S060MeyerCapacity.ScaleStores(simulation.Flow,IsRestoring,Parts.Car.gameObject,2f);
+            gauges=S060CompoundGauges.Attach(Parts.Car,simulation.Flow);
             var groups=new S060IndependentDrive.Definition[2];
             for(int i=0;i<2;i++)
             {
@@ -110,6 +112,7 @@ namespace RearrangedS060
         {
             var errors=new List<Exception>();bool Attempt(Action action){try{action();return true;}catch(Exception ex){errors.Add(ex);return false;}}
             if(independent!=null&&Attempt(()=>{independent.Release();Object.Destroy(independent);}))independent=null;
+            if(gauges!=null&&Attempt(gauges.Release))gauges=null;
             if(stores!=null&&Attempt(stores.Dispose))stores=null;
             if(cab!=null&&Attempt(()=>{cab.Dispose();Object.Destroy(cab);}))cab=null;
             if(appearance!=null&&Attempt(()=>{appearance.Dispose();Object.Destroy(appearance);}))appearance=null;

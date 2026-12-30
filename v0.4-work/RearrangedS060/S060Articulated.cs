@@ -42,6 +42,7 @@ namespace RearrangedS060
         private S060MeyerBodywork bodywork;
         private S060IndependentDrive independentDrive;
         private S060MeyerCapacity capacity;
+        private S060CompoundGauges gauges;
 
         internal static Transform[] Preflight(bool meyer) => ResolveFrames(meyer, out _);
         private static Transform[] ResolveFrames(bool meyer, out Transform donorRoot)
@@ -164,6 +165,7 @@ namespace RearrangedS060
             simulation.Select(IsMeyer ? S060EngineMode.Meyer : S060EngineMode.Dockside);
             if (IsMeyer) capacity = S060MeyerCapacity.Apply(simulation.Flow, IsRestoring,
                 Parts.Car.gameObject);
+            if (IsMeyer) gauges = S060CompoundGauges.Attach(Parts.Car, simulation.Flow);
             // The native engine phases already drive each unit's absolute
             // animation/effects. Give those same engines their own wheel RPM,
             // grip and physical contact allocation after all fitting succeeds.
@@ -216,6 +218,7 @@ namespace RearrangedS060
             foreach (var owner in presentation.ToArray())
                 if (Attempt(owner.Dispose)) presentation.Remove(owner);
             if (stockCocks != null && Attempt(stockCocks.Dispose)) stockCocks = null;
+            if (gauges != null && Attempt(gauges.Release)) gauges = null;
             if (capacity != null && Attempt(capacity.Dispose)) capacity = null;
             if (simulation != null) Attempt(() => simulation.Select(S060EngineMode.Simple));
             Attempt(Physics.Restore);

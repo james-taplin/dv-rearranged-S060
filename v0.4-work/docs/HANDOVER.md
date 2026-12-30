@@ -1,3 +1,34 @@
+## LP chest gauge on the compounds - 30 December 2026
+
+James asked for the S282 compounds' LP gauge, with brass housing and glass, above
+CHEST. `S060CompoundGauges` adds it to the Meyer, Fairlie and Saxon only. CHEST is
+untouched: `steamEngine` is already the HP stage on all three.
+
+Every visible part is copied from the loaded native cab: the 0-8 bar main
+reservoir face, CHEST's needle and lagging reader, its brass body (one joined piece
+of `s060_cab`) and its glass (`s060_gauge_glass` on the locomotive). A short pipe
+carries CHEST's copper riser up 0.106 m. The needle takes the copied print's own
+1-9 bar absolute range and +/-120 degree sweep, not CHEST's +/-135. It reads
+`rs060FrontEngine.STEAM_CHEST_PRESSURE`, which DV Multiplayer's public source sends
+from host to guests with every other port.
+
+Highest LP pressure in the production cycle: Meyer/Fairlie 6.2 bar g, Saxon 5.0 at
+a 14 bar g boiler; 8.2 and 6.6 with the boiler at 18. The dial suits both.
+Regulator travel stays about 9 cm clear, measured on the installed meshes.
+
+New audit `compound-gauge` (31 checks) runs the production owner on installed cab
+meshes and writes pictures: placement, clearance, readings, repaint, cab reload,
+removal, missing glass. Also passed on that build: conversion-native 61, Car
+Changer 48, Saxon 45974, functional 272, transactions 65, transitions 100, Meyer 89,
+multiplayer 219 + 72 + 32. The full package run is still due on the next build.
+
+**Committed only. Not packaged or installed: James is holding the install for one
+more change.** The installed copy is still r3 from `499ebd4a`.
+
+S282 note: its LP needle keeps CHEST's +/-135 sweep on a print drawn for +/-120
+(`WheelRearranger.CompoundGauges.cs`), so it reads low below 4 bar and high above.
+Not changed; separate project.
+
 ## Coal, service points and rebuilt 0.9.0 - 29 December 2026
 
 James asked for more coal on the 0-8-0 and 0-10-0. Both now use the 0-6-2's

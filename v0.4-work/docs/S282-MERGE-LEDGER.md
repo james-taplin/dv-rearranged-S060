@@ -45,7 +45,9 @@ verification only · `ported` done (record S060 commit) · `skip` not applicable
 S282 references: `dddad39e` (HP on CHEST, 0–8 bar LP dial), `ec840fea` (LP dial
 housing copied from the CHEST dial's piece of the glass mesh).
 
-- **HP on CHEST:** `check`. S282 needed a reader swap because its native
+Status: `built 30 Dec 2026` (`S060CompoundGauges`, audit `compound-gauge`); not yet seen in the game.
+
+- **HP on CHEST:** `no change needed`, confirmed in code. S282 needed a reader swap because its native
   `steamEngine` is the LP stage. In S060 it is the other way round:
   `steamEngine` is the HP stage on Meyer, XV HTV and the Fairlie
   (`MeyerRuntime.HpId`, `S060EngineBank.HighPressure => Main`), and
@@ -53,18 +55,18 @@ housing copied from the CHEST dial's piece of the glass mesh).
   `steamChestPressureReadOut`. So the CHEST dial should already read HP.
   Confirm in game on all three. If it does not, find which reader is remapped
   (for example `S060ArticulatedPresentation.Remap`) rather than add a swap.
-- **LP receiver dial:** `todo`. Port the method, not the geometry: copy an
+- **LP receiver dial:** `built`. As planned: Port the method, not the geometry: copy an
   existing cab dial face and hub plus the CHEST dial's housing piece, place it
   above CHEST, add a cloned `IndicatorGaugeLagging` reader over 1–9 bar abs
   (a 0–8 bar print) on the LP engine's `STEAM_CHEST_PRESSURE` (the
   `meyerLpEngine` / auxiliary slot), and append it to the cab's
   `IndicatorPortReadersController`. Build it a few frames after the interior
   loads; clear it on a non-compound switch, interior unload and destroy.
-- **S060 survey still needed:** the S060 cab's dial and glass mesh names and
+- **S060 survey (done, see HANDOVER):** the S060 cab's dial and glass mesh names and
   the face UVs (S282 used `s282_gauges` and `s282_glass`); whether the S060
   cab has a 0–8 bar print to copy; and the Fairlie, which has its own cab
   (`S060FairlieCab`) and needs a separate placement.
-- **Multiplayer:** guests may see 0 on the extra dial if the LP port is not
+- **Multiplayer (checked in source):** the host sends every port, LP included. Originally noted: guests may see 0 on the extra dial if the LP port is not
   replicated (an S282 note too). Check this.
 
 ### C2. S060 engine power matrix
