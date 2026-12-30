@@ -3,7 +3,7 @@
 Package `build/release-0.9.0-r4` from `135c6f3f`: 16 files, 8,297,500 bytes, SHA-256
 `C58AD86D27A37A5E18F05F2F7BFB8D510AD08D1509CCFB936AB56CED06FFAB59`. It includes the
 LP gauge below. **Installed 30 December 2026** over r3 at James's request, after a full
-verified backup (`build/install-20261230-r4/install-receipt.json`). Not tagged, pushed
+verified backup (`build/install-20261230-r4/install-receipt.json`). Not pushed
 or published.
 
 Fault fixed: with DV Multiplayer enabled but `RearrangedS060.Multiplayer` unable to
@@ -28,7 +28,12 @@ native 17, Meyer native 18, power matrix 1,665,288. The Fairlie model audit fail
 only its stale left water-hatch items, word for word as on 29 December.
 
 Saxon, donor, Fairlie and Dryope audits ran in a scratch copy of the Unity project.
-Still open: no game run of 0.9.0 is recorded and no real two-player session.
+James then checked the installed r4 in the game and reported that all the listed
+checks look right (compound gauges, 0-10-0 coal and Fairlie water, coupled 0-10-0
+and Saxon reloads, derailed save and rerail). Still open: no real two-player session.
+
+Local annotated tag `v0.9.0` is at `135c6f3f`, the packaged commit. Upload files are
+in `build/upload-0.9.0`. Not pushed or published.
 
 ## LP chest gauge on the compounds - 30 December 2026
 
