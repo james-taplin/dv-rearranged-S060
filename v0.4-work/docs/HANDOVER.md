@@ -3,8 +3,8 @@
 Package `build/release-0.9.0-r4` from `135c6f3f`: 16 files, 8,297,500 bytes, SHA-256
 `C58AD86D27A37A5E18F05F2F7BFB8D510AD08D1509CCFB936AB56CED06FFAB59`. It includes the
 LP gauge below. **Installed 30 December 2026** over r3 at James's request, after a full
-verified backup (`build/install-20261230-r4/install-receipt.json`). Not pushed
-or published.
+verified backup (`build/install-20261230-r4/install-receipt.json`). Push and
+release state are below.
 
 Fault fixed: with DV Multiplayer enabled but `RearrangedS060.Multiplayer` unable to
 start, the core's startup lock also withdrew simulation authority. Every S060
@@ -33,7 +33,13 @@ checks look right (compound gauges, 0-10-0 coal and Fairlie water, coupled 0-10-
 and Saxon reloads, derailed save and rerail). Still open: no real two-player session.
 
 Local annotated tag `v0.9.0` is at `135c6f3f`, the packaged commit. Upload files are
-in `build/upload-0.9.0`. Not pushed or published.
+in `build/upload-0.9.0`.
+
+Pushed 30 December 2026 at James's request to the public default branch
+`rearranged-s060` of `james-taplin/dv-rearranged-S060` as merge `e06fd0bc` (local
+branch `public-0.9.0`), with tag `v0.9.0`; no force. Its tree is this folder at the
+root plus `TenderVariants` and the public branch's `archive`, `lib`, `models` and
+`s282_drivetrain`. A draft pre-release holds the zip. Not published on GitHub or Nexus.
 
 ## LP chest gauge on the compounds - 30 December 2026
 
