@@ -37,7 +37,7 @@ REQUIREMENTS
 Derail Valley B99, Unity Mod Manager 0.27.3 or newer, and:
 Loco Mesh Splitter: https://www.nexusmods.com/derailvalley/mods/867
 Custom Car Loader: https://www.nexusmods.com/derailvalley/mods/324 (and its own requirements)
-DV Car Changer (new requirement)
+DV Car Changer: https://github.com/WhistleWiz/dv-car-changer (new requirement)
 
 DV Multiplayer and ZCouplers are optional. Rearranged S282 is not required.
 

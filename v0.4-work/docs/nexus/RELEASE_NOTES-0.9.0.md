@@ -14,7 +14,7 @@ The Meyer, Fairlie and Saxon have a second cab gauge for the low-pressure
 cylinders, and draw 1.5 litres of tank water for each litre fed to the boiler
 (the stock S060 draws 2).
 
-**DV Car Changer is now required**, along with Loco Mesh Splitter and Custom Car
+**[DV Car Changer](https://github.com/WhistleWiz/dv-car-changer) is now required**, along with Loco Mesh Splitter and Custom Car
 Loader.
 
 To install, drag `RearrangedS060-0.9.0-UMM.zip` into Unity Mod Manager.
