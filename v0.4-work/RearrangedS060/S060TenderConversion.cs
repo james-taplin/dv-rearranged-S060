@@ -200,7 +200,14 @@ namespace RearrangedS060
             Box(-2f, -1.19f, 1.28f, 1.598f, -3.48f, -3.37f),
             Box(1.19f, 2f, 1.28f, 1.598f, -3.48f, -3.37f),
             Box(-2f, -1.295f, 1.28f, 1.63f, -3.48f, -3.37f),
-            Box(1.295f, 2f, 1.28f, 1.63f, -3.48f, -3.37f)
+            Box(1.295f, 2f, 1.28f, 1.63f, -3.48f, -3.37f),
+            // The pillar tops hung below the door lintels as open boxes
+            // (James, 31 Dec 2026). End them level with the lintels, and cut
+            // the last strip of cab back between the gussets and corner blocks.
+            Box(-2f, -1.195f, 3.27f, 3.357f, -3.56f, -3.39f),
+            Box(1.195f, 2f, 3.27f, 3.357f, -3.56f, -3.39f),
+            Box(-1.2285f, -1.195f, 3.27f, 3.545f, -3.56f, -3.437f),
+            Box(1.195f, 1.2285f, 3.27f, 3.545f, -3.56f, -3.437f)
         }.Concat(UnderRoofCuts()).ToArray();
 
         private static readonly Bounds[] RearGlassCut =
@@ -225,7 +232,7 @@ namespace RearrangedS060
             var filters = shell.GetComponentsInChildren<MeshFilter>(true);
             var shells = shell.Find("body");
             foreach (var f in filters.Where(f => f.transform.IsChildOf(shells) || f.name == "s060_buffer_stems"))
-                Cut(f, BodyCuts, fixedParts);
+                Cut(f, car.transform, BodyCuts, fixedParts);
             var cab = ReplaceCabLods();
 
             var windows = body.Find("windows");
@@ -495,18 +502,22 @@ namespace RearrangedS060
             return target;
         }
 
-        private void CutRenderers(Transform root, Edits owner)
+        // The game moves the interior to the car as a separate step, so while it
+        // loads the two can be a few millimetres apart. The ceiling clears the
+        // cuts by only 4 mm: measured from the car, they opened hairline gaps.
+        // The interior prefab shares the car's origin, so cut in its own space.
+        private void CutRenderers(Transform root, Transform space, Edits owner)
         {
             if (root == null) return;
             foreach (var f in root.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name.StartsWith("s060_cab")))
-                Cut(f, BodyCuts, owner);
+                Cut(f, space, BodyCuts, owner);
         }
 
-        private void Cut(MeshFilter filter, Bounds[] cuts, Edits owner)
+        private void Cut(MeshFilter filter, Transform space, Bounds[] cuts, Edits owner)
         {
             var source = filter.sharedMesh;
             if (source == null || !source.isReadable) return;
-            var copy = S060FairlieClearance.TrimBoxes(source, filter.transform, car.transform, cuts, " (open tender cab)");
+            var copy = S060FairlieClearance.TrimBoxes(source, filter.transform, space, cuts, " (open tender cab)");
             if (copy != null) owner.Replace(filter, copy);
         }
 
@@ -623,8 +634,8 @@ namespace RearrangedS060
             foreach (float side in new[] { -1f, 1f })
                 end.PrismZ(rear, front, new[]
                 {
-                    new Vector2(side * 1.228f, 3.357f), new Vector2(side * 1.30f, 3.357f),
-                    new Vector2(side * 1.318f, 3.492f), new Vector2(side * 1.228f, 3.562f)
+                    new Vector2(side * 1.222f, 3.356f), new Vector2(side * 1.30f, 3.356f),
+                    new Vector2(side * 1.318f, 3.492f), new Vector2(side * 1.222f, 3.567f)
                 });
             AddPart("[S060 tender roof lip]", end, paint);
             AddPart("[S060 tender roof underside]", under, ceiling);
@@ -656,7 +667,7 @@ namespace RearrangedS060
             UnloadInterior(interior);
             interior = value;
             if (value == null) return;
-            CutRenderers(value.transform.Find("Static"), cabParts);
+            CutRenderers(value.transform.Find("Static"), value.transform, cabParts);
             cabParts.Hide(value.transform.Find("Center/CoalDump"));
             // No locomotive handbrake: the tender's handbrake is used.
             cabParts.Hide(value.transform.Find("Back/Handbrake"));
