@@ -46,9 +46,9 @@ It refuses to package unless, for the exact runtime being packaged:
 - `build/stereo-shaders` holds a checked VR shader bundle.
 
 **A full `Build.Release.ps1` run has not been done since 0.9.0 and will stop at the
-Fairlie model audit** until that audit's stale left water-hatch items are updated.
-`tests/Nexus/NativeInstaller.ps1` also still expects two `ccl_bundle` files; the
-S060 Tender makes three.
+Fairlie model audit.** Its water-hatch checks pass since 31 December 2026, but it
+finds 80 sampled contacts between the driving wheels and the native under-cab
+frames. See `docs/FAIRLIE-ISSUE-LEDGER-20261209.md`.
 
 ## Local dependencies
 

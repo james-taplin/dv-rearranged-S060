@@ -195,11 +195,14 @@ public static class FairlieNativeAudit
             // James: bunkers extend over each side's native water hatch.
             // Native left lid z -.248..+.292; the tank skin must be open over
             // the whole hatch footprint at both ends, under bunker plates.
+            // Probe to the plan's own floor: it moved from y 2.35 to 1.80 on
+            // 9 Dec 2026, below the fixed depth used here before.
+            float bunkerFloor=(float)plan.GetField("BunkerFloorY",All).GetRawConstantValue()+(float)plan.GetField("BunkerWall",All).GetRawConstantValue();
             foreach(bool rear in new[]{false,true})foreach(float x in new[]{-1.15f,-.95f})foreach(float z in new[]{-.24f,0f,.15f,.29f})
             {
                 var p=new Vector3(x,3.31f,z);if(rear)p=new Vector3(-p.x,p.y,-4.8f-p.z);
                 Expect(float.IsInfinity(Surface(pocket.Where(f=>!f.name.StartsWith("Coal bunker",StringComparison.Ordinal)),clone.transform,new Ray(p,Vector3.down),.90f)),"Native tank top and water-hatch opening are cut under the extended "+(rear?"rear-right":"front-left")+" bunker at "+p);
-                Expect(!float.IsInfinity(Surface(plates,clone.transform,new Ray(p,Vector3.down),.97f)),"Extended "+(rear?"rear-right":"front-left")+" bunker floor covers the water-hatch footprint at "+p);
+                Expect(Mathf.Abs(Surface(plates,clone.transform,new Ray(p,Vector3.down),p.y-bunkerFloor+.05f)-(p.y-bunkerFloor))<.005f,"Extended "+(rear?"rear-right":"front-left")+" bunker floor covers the water-hatch footprint at "+p);
             }
             // James: firebox fire/glow seen from beside the cab steps. The
             // native ember bed (y1.22-1.32, back z-1.828) hangs below the

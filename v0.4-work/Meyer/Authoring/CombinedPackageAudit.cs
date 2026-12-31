@@ -21,7 +21,20 @@ public static class CombinedPackageAudit
             Require(Directory.Exists(root), "UMM-extracted combined mod folder required.");
             Require(Directory.GetFiles(root, "Info.json", SearchOption.AllDirectories).Length == 1, "One UMM identity required.");
             var paths = Directory.GetFiles(root, "ccl_bundle", SearchOption.AllDirectories).OrderBy(p => p).ToArray();
-            Require(paths.Length == 2, "CCL recursive discovery must find exactly two bundles.");
+            var folders = paths.Select(p => Path.GetFileName(Path.GetDirectoryName(p))).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+            Require(folders.SequenceEqual(new[] { "Dockside", "Meyer", "Tender" }), "CCL recursive discovery must find exactly the Dockside, Meyer and Tender bundles.");
+            // The S060 Tender is a real vehicle, not a radio donor: check it alone.
+            string tenderPath = paths.Single(p => Path.GetFileName(Path.GetDirectoryName(p)) == "Tender");
+            paths = paths.Where(p => p != tenderPath).ToArray();
+            var tender = AssetBundle.LoadFromFile(tenderPath);
+            Require(tender != null, "The extracted S060 Tender bundle must reopen.");
+            try
+            {
+                var packs = tender.LoadAllAssets<CustomCarPack>();
+                Require(packs.Length == 1 && packs[0].Cars.Length == 1 && packs[0].Cars[0].liveries.Count == 1, "One S060 Tender vehicle and livery required.");
+                Require(packs[0].Cars[0].liveries[0].id == "RearrangedS060_ShortTender" && packs[0].Cars[0].liveries[0].prefab != null, "Existing saved tender livery ID and prefab must be retained.");
+            }
+            finally { tender.Unload(true); }
             var ids = new List<string>(); var hashes = new List<string>();
             foreach (string path in paths)
             {
