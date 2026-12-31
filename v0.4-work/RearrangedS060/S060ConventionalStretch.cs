@@ -28,11 +28,35 @@ namespace RearrangedS060
             }
         }
 
-        internal float Z(float z) => z >= Front ? z :
+        // The rear face is stepped: the upper sheet ends at -4.21, the lower one
+        // at -3.96 and the red beam spans -4.00 to -3.80. All of it, with its
+        // lamps, brackets and buffers, moves back as one piece. Only the sheets
+        // that cross this station, just behind the cab wall, get longer.
+        internal const float Break = -3.558f;
+        // Lengthens a coal stage so its own back end follows the rear sheet.
+        internal float PileFactor(float rear) => 1f + Extension / (Front - rear);
+
+        // Coal pickup and refill boxes keep their even fit along the bunker.
+        internal float Coal(float z) => z >= Front ? z :
             z >= Rear ? Front + (z - Front) * Factor : z - Extension;
 
-        internal float RigidShift(Bounds bounds) => bounds.min.z < Rear
-            ? -Extension : Z(bounds.center.z) - bounds.center.z;
+        internal float Shift(float z) => z < Break ? -Extension : 0f;
+        internal float Z(float z) => z + Shift(z);
+        internal static bool Crosses(Bounds bounds) => bounds.min.z < Break && bounds.max.z > Break;
+
+        internal float RigidShift(Bounds bounds)
+        {
+            // Rungs and handrails sit part-way along a lengthened side sheet.
+            // They follow its fitted surface; bolts share their rung's station.
+            float side = Mathf.Max(bounds.min.x, -bounds.max.x);
+            if (side >= .70f && bounds.min.z >= -3.94f && bounds.max.z < Break)
+            {
+                bool lower = bounds.center.y < 1.8f;
+                float station = side < 1.2f ? bounds.center.z : lower ? -3.6965f : -3.7985f;
+                return -Extension * (Front - station) / (Front - (lower ? -3.96f : -4.16f));
+            }
+            return Shift(bounds.center.z);
+        }
     }
 
     // Uses the 0.4 0-6-2's owned mesh copies, native rear beam datum and
@@ -134,6 +158,7 @@ namespace RearrangedS060
             if (StretchMeshes(body, fixedGeometry, excluded) == 0)
                 throw new InvalidOperationException("No readable native S060 body mesh was found.");
             StretchMeshes(car.transform.Find("[interior LOD]"), fixedGeometry, excluded);
+            StretchCabLod();
 
             var roots = new List<Transform> { car.carColliders?.collisionRoot, car.transform.Find("[colliders]"), car.transform.Find("LocoLicenseBlocker") };
             foreach (string path in new[] { "[walkable]", "[items]", "[camera dampening]" })
@@ -208,9 +233,23 @@ namespace RearrangedS060
             if (value == null) return;
             external = value;
             var root = value.transform;
+            // B99's coal stages are unreadable, so fit each stage's transform.
             var pile = root.Find("Indicators/I_CoalStorage");
-            StretchMeshes(pile, externalGeometry, Array.Empty<Transform>());
-            StretchColliders(pile, externalGeometry, Array.Empty<Transform>());
+            if (pile != null)
+                foreach (var stage in pile.Cast<Transform>().ToArray())
+                {
+                    var mesh = stage.GetComponent<MeshFilter>()?.sharedMesh;
+                    if (mesh == null) continue;
+                    if (Vector3.Dot(car.transform.forward, stage.forward) < .999f)
+                        throw new InvalidOperationException("Native S060 coal pile orientation changed.");
+                    float factor = plan.PileFactor(car.transform.InverseTransformPoint(stage.TransformPoint(mesh.bounds.min)).z);
+                    float z = car.transform.InverseTransformPoint(stage.position).z;
+                    Move(stage, (z - S060ConventionalBunkerPlan.Front) * (factor - 1f), externalGeometry);
+                    externalGeometry.Scaled.Add((stage, stage.localScale));
+                    var stageScale = stage.localScale;
+                    stageScale.z *= factor;
+                    stage.localScale = stageScale;
+                }
             var coal = root.Find("Interactables/Coal");
             // Both native coal triggers lie inside the 0-6-2 bunker section.
             // Move their entire native parent so the interaction positions
@@ -219,14 +258,14 @@ namespace RearrangedS060
                 Vector3.Dot(car.transform.forward, coal.forward) > .999f)
             {
                 float z = car.transform.InverseTransformPoint(coal.position).z;
-                Move(coal, plan.Z(z) - z, externalGeometry);
+                Move(coal, plan.Coal(z) - z, externalGeometry);
                 externalGeometry.Scaled.Add((coal, coal.localScale));
                 var scale = coal.localScale;
                 scale.z *= plan.Factor;
                 coal.localScale = scale;
             }
             else
-                StretchColliders(coal, externalGeometry, Array.Empty<Transform>());
+                StretchCoalTriggers(coal);
         }
 
         private void BeforeInteriorUnload(GameObject value) { if (value == interior) ClearInterior(); }
@@ -241,6 +280,22 @@ namespace RearrangedS060
         {
             externalGeometry.Restore();
             external = null;
+        }
+
+        // B99's cab LOD1 is unreadable. The interior prefab's readable cab has the
+        // same origin, as the tender and Fairlie cabs already rely on.
+        private void StretchCabLod()
+        {
+            var target = car.transform.Find("[interior LOD]")?.GetComponentsInChildren<MeshFilter>(true)
+                .FirstOrDefault(f => f.name == "s060_cab_LOD1");
+            if (target == null || target.sharedMesh == null || target.sharedMesh.isReadable) return;
+            var interiorPrefab = car.carLivery != null ? car.carLivery.interiorPrefab : null;
+            var donor = interiorPrefab != null ? interiorPrefab.transform.Find("Static/s060_cab")?.GetComponent<MeshFilter>()?.sharedMesh : null;
+            if (donor == null || !donor.isReadable) return;
+            var copy = MapMesh(donor, car.transform.worldToLocalMatrix * target.transform.localToWorldMatrix);
+            if (copy == null) return;
+            fixedGeometry.Meshes.Add((target, target.sharedMesh, copy));
+            target.sharedMesh = copy;
         }
 
         private int StretchMeshes(Transform root, Geometry geometry, Transform[] excluded)
@@ -268,12 +323,24 @@ namespace RearrangedS060
             var sections = Enumerable.Range(0, source.subMeshCount).Select(source.GetTriangles).ToArray();
             var used = sections.SelectMany(indices => indices).Distinct().ToArray();
             var local = Array.ConvertAll(used, index => toCar.MultiplyPoint3x4(vertices[index]));
-            if (!local.Any(p => p.z < S060ConventionalBunkerPlan.Front - .00001f)) return null;
+            if (!local.Any(p => p.z < S060ConventionalBunkerPlan.Break)) return null;
 
             var indicesByVertex = new int[vertices.Length];
             for (int i = 0; i < used.Length; i++) indicesByVertex[used[i]] = i;
             var islands = S060MeyerClearance.Islands(local,
                 sections.Select(indices => Array.ConvertAll(indices, index => indicesByVertex[index])).ToArray(), out var boxes);
+            // Sloping sheets that cross the break change pitch. Take the ratio
+            // from the longest crossing face at each vertex.
+            var spans = new float[used.Length];
+            foreach (var indices in sections)
+                for (int i = 0; i + 2 < indices.Length; i += 3)
+                {
+                    int a = indicesByVertex[indices[i]], b = indicesByVertex[indices[i + 1]], c = indicesByVertex[indices[i + 2]];
+                    float low = Mathf.Min(local[a].z, Mathf.Min(local[b].z, local[c].z));
+                    float high = Mathf.Max(local[a].z, Mathf.Max(local[b].z, local[c].z));
+                    if (low >= S060ConventionalBunkerPlan.Break || high < S060ConventionalBunkerPlan.Break) continue;
+                    foreach (int k in new[] { a, b, c }) spans[k] = Mathf.Max(spans[k], high - low);
+                }
             var normals = source.normals;
             bool hasNormals = normals.Length == vertices.Length;
             var fromCar = toCar.inverse;
@@ -284,12 +351,10 @@ namespace RearrangedS060
                 int index = used[k];
                 var p = local[k];
                 var box = boxes[islands[k]];
-                bool rigid = box.size.z < .30f;
+                bool rigid = box.size.z < .30f && !S060ConventionalBunkerPlan.Crosses(box);
                 p.z = (rigid ? p.z + plan.RigidShift(box) : plan.Z(p.z));
                 vertices[index] = fromCar.MultiplyPoint3x4(p);
-                float z = local[k].z;
-                float scale = !rigid && z >= S060ConventionalBunkerPlan.Rear && z < S060ConventionalBunkerPlan.Front
-                    ? plan.Factor : 1f;
+                float scale = !rigid && spans[k] > 0f ? (spans[k] + plan.Extension) / spans[k] : 1f;
                 if (hasNormals && scale != 1f)
                 {
                     var normal = normalToCar.MultiplyVector(normals[index]);
@@ -323,11 +388,18 @@ namespace RearrangedS060
                     mesh.sharedMesh = copy;
                     continue;
                 }
-                FitShape(collider, toCar, geometry);
+                FitShape(collider, toCar, geometry, false);
             }
         }
 
-        private void FitShape(Collider collider, Matrix4x4 toCar, Geometry geometry)
+        private void StretchCoalTriggers(Transform root)
+        {
+            if (root == null) return;
+            foreach (var collider in root.GetComponentsInChildren<Collider>(true))
+                FitShape(collider, car.transform.worldToLocalMatrix * collider.transform.localToWorldMatrix, externalGeometry, true);
+        }
+
+        private void FitShape(Collider collider, Matrix4x4 toCar, Geometry geometry, bool coal)
         {
             Vector3 centre, extents;
             switch (collider)
@@ -340,14 +412,20 @@ namespace RearrangedS060
                 case SphereCollider sphere: centre = sphere.center; extents = Vector3.one * sphere.radius; break;
                 default: return;
             }
-            float z = toCar.MultiplyPoint3x4(centre).z;
-            float halfZ = Mathf.Abs(toCar.m20) * extents.x + Mathf.Abs(toCar.m21) * extents.y + Mathf.Abs(toCar.m22) * extents.z;
-            if (z - halfZ >= S060ConventionalBunkerPlan.Front) return;
-            var extent = new Bounds(new Vector3(0, 0, z), new Vector3(0, 0, 2f * halfZ));
-            float min = z - halfZ, max = z + halfZ;
-            bool rigid = halfZ < .15f || z < S060ConventionalBunkerPlan.Rear;
-            float lower = rigid ? min + plan.RigidShift(extent) : plan.Z(min);
-            float upper = rigid ? max + plan.RigidShift(extent) : plan.Z(max);
+            var middle = toCar.MultiplyPoint3x4(centre);
+            float z = middle.z;
+            float Half(int row) => Mathf.Abs(toCar[row, 0]) * extents.x + Mathf.Abs(toCar[row, 1]) * extents.y + Mathf.Abs(toCar[row, 2]) * extents.z;
+            float halfZ = Half(2), min = z - halfZ, max = z + halfZ;
+            if (min >= (coal ? S060ConventionalBunkerPlan.Front : S060ConventionalBunkerPlan.Break)) return;
+            var extent = new Bounds(middle, 2f * new Vector3(Half(0), Half(1), halfZ));
+            float lower, upper;
+            if (coal) { lower = plan.Coal(min); upper = plan.Coal(max); }
+            else if (halfZ < .15f || !S060ConventionalBunkerPlan.Crosses(extent))
+            {
+                float shift = plan.RigidShift(extent);
+                lower = min + shift; upper = max + shift;
+            }
+            else { lower = plan.Z(min); upper = plan.Z(max); }
             var delta = toCar.inverse.MultiplyVector(Vector3.forward * ((lower + upper) * .5f - z));
             float scale = halfZ > 0f ? (upper - lower) / (2f * halfZ) : 1f;
             int axis = -1;

@@ -70,7 +70,8 @@ for child in ext_root.m_Children:
     parent = len(external); external.append(dict(name=name, parent=-1, active=True, position=xyz(t.m_LocalPosition),
         rotation={k: float(getattr(t.m_LocalRotation, k)) for k in 'xyzw'}, scale=xyz(t.m_LocalScale), mesh='', meshCollider='', colliders=[]))
     for grand in t.m_Children:
-        if grand.read().m_GameObject.read().m_Name in ('I_CoalStorage', 'Coal'):
+        if grand.read().m_GameObject.read().m_Name in ('I_CoalStorage', 'Coal', 'WaterHatchL', 'WaterHatchR',
+                'WaterRefillTargetL', 'WaterRefillTargetR', 'WaterRefillBlockerL', 'WaterRefillBlockerR'):
             flatten(grand, parent, external)
 
 def capacity(kind):
