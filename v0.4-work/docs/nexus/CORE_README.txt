@@ -1,56 +1,71 @@
-REARRANGED S060 - 0.3.1 INDEPENDENT WHEELSLIP TEST BUILD
+REARRANGED S060 0.9.0 (BETA)
 
-Change the native S060's running gear through WHEEL REARRANGER on the comms
-radio or the UMM arrangement chooser. Identity, cab, fuel, water, damage, oil
-and save ownership remain with the same locomotive.
+Give Derail Valley's S060 a different wheel arrangement, from a small 0-4-0 to a
+Double Fairlie. Pick one with WHEEL REARRANGER on the comms radio or in Unity Mod
+Manager. It stays the same locomotive, with its cab, livery and save.
 
-IN THIS BUILD
-
-Dockside and Meyer now have independently slipping powered groups, using DV's
-native adhesion/slip calculations. Each group drives its own crank phase,
-running gear and slip effects. Meyer retains its finite HP -> receiver -> LP
-compound circuit, with separate HP/LP speeds and compatible old saves.
-The shaft-linked Shay remains one mechanically connected drive.
-Staged for James's gameplay testing; this package has not been installed or
-published. Native braking/wheel-slide and global cab slip indications remain
-car-wide. Uneven group demand can give less pull than the former pooled grip.
-
-Combined Meyer visual checkpoint 8293d76, Shay checkpoint db91158, Dockside
-checkpoint 1b39170 and the staged arrangement physics fixes.
-
-Meyer: inward-facing HP/LP units, smoother connected steam return, supported
-rear underframe, eight native heated brake shoes and eight supported visible
-leaf packs. Compound starting follows native crank/valve mechanics while
-retaining the conserved HP -> receiver -> LP circuit and single chimney.
-The common cab control operates both cylinder-cock sets. Supply-mass changes
-refresh native mass immediately during arrangement restoration/removal.
-
-Shay: 0.80 m live native wheelsets, three 252 x 300.808 mm cylinders, 4.3:1
-gearing, 45 L chest and 1.6 kg/s flow ceiling. Approximately 150 kN warm near-
-start effort before grip limits. Shorten cutoff as speed rises. Coils, connected
-brake rigging, chassis, fitted steam/exhaust piping and front compressor detail
-are included. Boiler sustainability and haulage remain gameplay tests.
-
-Dockside: one articulated 0-4-4-0T with two simple-expansion units, 1 m wheels,
-Franklin bearing/rod/crosshead presentation, fitted smokebox sleeves and 4.70 m
-driven wheelbase. Existing cylinder calibration and 2 kg/s combined flow remain.
+This is a beta. Please keep a backup of your save.
 
 ARRANGEMENTS
 
-0-6-0 Stock; 0-4-0; 0-6-0 Short Wheelbase; 0-8-0; 0-10-0 Tank; 0-6-2;
-Meyer-style 0-4+4-0T; Franklin Dockside 0-4-4-0T; two-truck Shay.
+- 0-6-0: Stock locomotive, 1.42 m drivers
+- 0-4-0: Stock-sized drivers
+- 0-6-0 Short Wheelbase: 1.14 m drivers
+- 0-8-0: 1.14 m drivers, longer bunker, 1,800 kg coal
+- 0-10-0 Tank: 1.00 m drivers, longest bunker, 2,280 kg coal
+- 0-6-2: Trailing axle, longer bunker, 1,680 kg coal
+- 0-6-0 Tender: Stock drive with its own S060 Tender
+- 0-4+4-0T Meyer Compound: Two swivelling powered units, 8,800 L water, 3,500 kg coal
+- 0-4-4-0T Franklin Dockside: Two simple-expansion units under one tank engine
+- Two-truck Shay: Three-cylinder geared engine
+- 0-6-0T Dryope: Geared
+- 0-6+6-0T Double Fairlie Compound: Two powered units, second boiler, double water and coal
+- 0-6-6-0T Saxon XV HTV: Compound with two engine groups on rigid frames
 
-SAVES AND INSTALLATION
+Converting fills the coal and water. Going back to a smaller layout keeps only
+what fits.
 
-Existing arrangement, engine and oil IDs are retained. Optional Meyer trapped-
-cylinder pressure fields preserve hot-save continuation; older saves still load.
-Stop and close the regulator before changing layouts. Returning from Meyer
-clamps water/coal above stock capacity according to the existing behavior.
+Refill at the usual S060 coal and water points. On the Fairlie, use the
+right-hand water hatch; the front bunker covers the left one. The 0-6-0 Tender
+takes coal at its tender.
 
-One UMM package includes all model assets. Install Loco Mesh Splitter and Custom
-Car Loader, including its required dependencies, separately. See INSTALL.txt.
-No native game meshes or textures are redistributed in the Shay model bundle.
+REQUIREMENTS
 
-This is the integrated 0.3.0 line. The separate original-layout/six-axle Meyer
-experiment has been reassigned to future 0.4.0 and is not included here.
-Offline checks do not establish in-game appearance or haulage acceptance.
+- Derail Valley B99 and Unity Mod Manager 0.27.3 or newer
+- Loco Mesh Splitter: https://www.nexusmods.com/derailvalley/mods/867
+- Custom Car Loader: https://www.nexusmods.com/derailvalley/mods/324 and its own requirements
+- DV Car Changer
+
+DV Multiplayer and ZCouplers are optional. Rearranged S282 is not required.
+
+INSTALLING
+
+Close the game and drag RearrangedS060-0.9.0-UMM.zip into Unity Mod Manager.
+See INSTALL.txt when upgrading from an early test version.
+
+CHANGING ARRANGEMENT
+
+Stop, close the regulator, and uncouple the rear (both ends for the Saxon),
+including the air hoses. Leave clear track where the engine will get longer.
+
+KNOWN ISSUES
+
+- After a derailment, engines with two independently driven groups (Meyer,
+  Dockside, Fairlie, Saxon) go back to the game's shared wheelslip. Save and
+  reload after rerailing to get independent slip back.
+- Change arrangement on plain track, not on a switch. The powered units can
+  otherwise be placed on the wrong branch.
+- On the tightest curves the Saxon's wheels can overlap its rigid frames.
+- Brake parts that would not fit a layout are hidden.
+- Multiplayer support is optional and has had little real-world testing.
+  Everyone needs the same version.
+
+REPORTING A PROBLEM
+
+Say which arrangement you used and what you did just before it, and attach
+%USERPROFILE%\AppData\LocalLow\Altfuture\Derail Valley\Player.log. The mod's
+own diagnostics\recent folder helps with driving and wheelslip problems.
+
+SOURCE AND CREDITS
+
+See CREDITS.md and LICENSE.

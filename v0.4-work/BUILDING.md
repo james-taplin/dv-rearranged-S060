@@ -33,9 +33,11 @@ by Git. A new worktree has neither.
 The runtime was rebuilt, and the model bundles were carried over unchanged from
 the verified earlier package. A one-off `package.py` in the ignored
 `build/release-0.9.0-r4` checked every bundle hash and wrote `manifest.json`.
-`Build.Release.ps1` below was not used. Its last step, `Package.Nexus.ps1`,
-stops unless `docs/nexus/CORE_README.txt` names the current version, and that
-file still describes 0.3.1.
+`Build.Release.ps1` below was not used. **Do not release from its last step,
+`Package.Nexus.ps1`, until its file list is updated.** Compared with the released
+0.9.0 it leaves out `RearrangedS060.Multiplayer.dll`, `CHANGELOG.txt`,
+`assets/Dryope/dryope_machinery` and `assets/Shared/s060_stereo_standard`, and
+still adds the retired Meyer and Dockside asset READMEs.
 
 ## Local dependencies
 
