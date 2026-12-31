@@ -49,7 +49,7 @@ Retained evidence has its original runtime provenance, not the new core hash:
   `build/fairlie-repair-20261115/multiplayer-final`. Their source is unchanged;
   these use managed doubles and do not certify live peers.
 - Original-only Fairlie 21-mesh bundle: `CE7A1F76...`, with its retained
-  export/reopen provenance documented in [Fairlie repair](FAIRLIE-REPAIR-0.4.6.md).
+  export/reopen provenance documented in [Fairlie repair](fairlie/FAIRLIE-REPAIR-0.4.6.md).
 
 The requested implementation helper verified commit/source inclusion; the
 independent reviewer checked integration scope, package and evidence provenance.

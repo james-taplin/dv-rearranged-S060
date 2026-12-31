@@ -1,6 +1,6 @@
 # Current 0.4 work: Double Fairlie on 0.3.1
 
-13 November 2026: the implemented Fairlie uses the preserved 0.3.1 independent-drive baseline. See [Fairlie handover](Fairlie/HANDOVER.md) for implementation, validation, scope and pending James-owned gameplay checks. The old small-wheel Meyer prototype below remains gated and is not the Fairlie donor.
+13 November 2026: the implemented Fairlie uses the preserved 0.3.1 independent-drive baseline. See [Fairlie handover](../../Fairlie/HANDOVER.md) for implementation, validation, scope and pending James-owned gameplay checks. The old small-wheel Meyer prototype below remains gated and is not the Fairlie donor.
 
 Version reassignment, 12 November 2026: this isolated six-axle Meyer experiment is now 0.4.0. Historical evidence below retains its original labels and paths. It remains gated and is not the integrated 0.3.0 release.
 

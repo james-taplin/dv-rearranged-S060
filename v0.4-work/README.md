@@ -71,4 +71,4 @@ own `diagnostics\recent` folder helps with driving and wheelslip problems.
 ## Source and credits
 
 See CREDITS.md and LICENSE. In the source repository, BUILDING.md covers
-building and docs/HANDOVER.md records development and testing.
+building and docs/ holds the design notes; docs/history/ is older material.

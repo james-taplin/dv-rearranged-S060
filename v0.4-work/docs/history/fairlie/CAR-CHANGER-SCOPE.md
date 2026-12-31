@@ -4,7 +4,7 @@
 as a dependency, with particular interest in the Fairlie. This is a capability
 and integration assessment, not a claim that the Fairlie has been migrated.
 The subsequent authorised migration is now implemented; see the current
-[Fairlie handover](HANDOVER.md). The scoping decision below is retained history.
+[Fairlie handover](../../../Fairlie/HANDOVER.md). The scoping decision below is retained history.
 
 ## Decision and current changes
 

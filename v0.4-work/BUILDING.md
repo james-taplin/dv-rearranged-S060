@@ -1,4 +1,4 @@
-# Building Rearranged S060 0.4.0
+# Building Rearranged S060
 
 The version comes from `Info.json`. Paths come from `Build.Config.ps1`, with an
 optional ignored `Build.Local.json` (see "Configuration" below). None of these
@@ -19,7 +19,7 @@ Functional suite:
 ```
 
 Native Unity audits (one Unity process per `Meyer/UnityProject` at a time).
-`$package` is a packaged `RearrangedS060` mod folder holding the 0.4.0 `assets`:
+`$package` is a packaged `RearrangedS060` mod folder holding the current `assets`:
 
 ```powershell
 .\Test.Runtime.ps1 -SkipBuild -RuntimePath .\build\stage7\RearrangedS060.dll -DocksideBundle "$package\assets\Dockside\ccl_bundle" -ModPath $package
@@ -28,50 +28,14 @@ Native Unity audits (one Unity process per `Meyer/UnityProject` at a time).
 These audits need an existing `Meyer/UnityProject` and `build/qa`, both ignored
 by Git. A new worktree has neither.
 
-The sections below are the workflows of earlier versions, kept for reference.
+## How 0.9.0 was packaged
 
----
-
-Current: **0.4.5-indev**, adding the DVCC Saxon XV HTV sketch to the preserved 0.4.4/0.3.3 baseline. Follow [XvHtv/HANDOVER.md](XvHtv/HANDOVER.md): `Build.Runtime.ps1`, then `XvHtv/Test.Offline.ps1`. No new model bundle is needed; DVCC processes a per-car template of named LMS native fixtures, retained cab, both extended side tanks and schematic machinery. The offline fixture requires the installed LMS DLL and its existing native S060 OBJ cache; it reads these without regenerating or installing assets. Existing verified bundles are unchanged and must be retained in any later package. This task builds/validates/commits only and does not install or push. The workflows below are retained history.
-
-# Building Rearranged S060
-
-Current candidate: **0.4.4 Dryope with corrected crank/rod clearance, 1.2 m drivers and approximately 150 kN at 5 km/h**, preserving Fairlie and
-the latest 0.3.2 fixes with the complete ten-mesh Meyer DVCC assembly. In this existing authoring workspace run
-`Build.Runtime.ps1`, `Dryope/Test.Performance.ps1`, `Dryope/Build.Assets.ps1`, `Dryope/Test.Model.ps1`,
-`Dryope/Test.Integration.ps1`, `Dryope/Test.Merge032.ps1`, then `Dryope/Stage.ps1`.
-Use the configured SDK at `C:/Program Files/dotnet/dotnet.exe`.
-Before the model check, run `Dryope/Prepare.WheelEvidence.py` with the configured
-Python once to extract the installed near/far S060 middle-wheel QA fixtures.
-These local fixtures are never included in the package. The 0.4.3 model aliases
-the native wheels at runtime and includes detailed brakes and suspension.
-The asset step reuses the preserved 0.4.0 package and the native preview fixture from 0.3.2. The old UV2 geometry supplies only the rear-frame datum; the exact merged 0.3.2 builder supplies the ten new meshes and clean UVs;
-those local baseline inputs must be present. It produces original Dryope
-machinery plus the repaired Meyer CC frame and does not rebuild the runtime.
-The stage script requires matching authoring/model/integration hashes and
-creates a fourteen-file single-identity package. Run the existing native UMM
-fixture with Windows PowerShell, version 0.4.4 and the preserved 0.3.1 legacy
-archive, passing `-PackageRoot build/nexus-0.4.4-032-merge-single`. The prior 0.4.4 package is preserved. All scripts are offline; none installs or launches DV.
-See `Dryope/MERGE-0.3.2.md` and `Dryope/HANDOVER.md` for evidence and gameplay checks.
-
-The following 0.4.0 workflow is retained history; it is not the Dryope stage path.
-
-For the current **0.4 combined Meyer/Fairlie Car Changer development candidate**,
-use `Fairlie/Import.MeyerCarChanger.ps1` to preserve the verified corrected UV2
-asset, `Fairlie/Build.CarChanger.ps1`, `Fairlie/Test.MeyerCarChanger.ps1`, and
-`Fairlie/Test.Model.ps1`, then `Fairlie/Stage.Combined.ps1`. Car Changer 1.5.4
-and its Language Helper dependency must be installed for build references.
-The first command stages the runtime plus its original-only Fairlie bodywork
-bundle. The stage command produces a complete thirteen-file UMM ZIP from the
-hash-verified preserved base assets. None installs files or launches DV.
-See Fairlie/HANDOVER.md for source/asset provenance and validation limits.
-The older release guide below is retained baseline history.
-
-The supported product is **Stage 7**, candidate **0.23.2**. The project compiles
-only the current product and rejects a historical stage. Use `Build.Runtime.ps1`
-to build and stage its DLL directly, or `Build.Release.ps1`
-to regenerate fixtures, export both packs, run checks and stage the complete
-package. Neither command installs files into the game.
+The runtime was rebuilt, and the model bundles were carried over unchanged from
+the verified earlier package. A one-off `package.py` in the ignored
+`build/release-0.9.0-r4` checked every bundle hash and wrote `manifest.json`.
+`Build.Release.ps1` below was not used. Its last step, `Package.Nexus.ps1`,
+stops unless `docs/nexus/CORE_README.txt` names the current version, and that
+file still describes 0.3.1.
 
 ## Local dependencies
 
@@ -112,7 +76,10 @@ The settings are `GamePath`, `Dotnet`, `Unity`, `Python` and `ReferenceProject`.
 Generated QA data goes to `build/qa`. Runtime assembly version in the project
 must agree with `Info.json`; packaging checks the built assembly's version.
 
-## Supported workflow
+## Full authoring workflow
+
+Last used before 0.9.0; needed only when the Meyer or Dockside bundles must be
+re-exported.
 
 Run commands from the repository root. Do not run two Unity authoring/audit
 processes against `Meyer/UnityProject` concurrently.
@@ -220,24 +187,4 @@ installer is Install.Nexus.ps1, which checks the game is closed and preserves
 settings without creating a backup. James performs gameplay acceptance; never
 launch DV or create a game profile as an inferred validation step.
 
-## Historical source preservation
-
-The following archive/checkpoint notes describe the earlier 0.15.0 cleanup, not
-current candidate validation or installation.
-
-Seventy-four inactive source/resource/script files are under
-`archive/legacy-runtime`, with original paths and SHA256 in `moved-files.json`.
-This includes old Build.Stage1/2, Functional, Meyer/Dockside package routes and
-prototype validators. They are excluded from the current project. Root
-`Build.Runtime.ps1` contains the actual builder; it no longer calls an old-stage
-wrapper. Old scripts are reference material, not a supported release workflow.
-
-Local source checkpoint `2d3baf5` contains the reviewed runtime, authoring, tests
-and build scripts. A clean Git export of runtime/build-helper dependencies
-compiled with zero warnings/errors and matched the tested candidate's executable
-IL/type/field definitions; see the handover and
-`build/cleanup-0.15.0/clean-source/clean-source-validation.json`.
-The complete authoring/release pipeline passed in the main checkout. It was not
-repeated in a wholly fresh clone with a newly imported CarCreator project.
-Documented game/tool/SDK inputs are still required; native fixtures and that
-authoring project remain local/generated inputs. Nothing was pushed.
+Workflows of earlier versions are in `docs/history/BUILDING-TO-0.4.0.md`.

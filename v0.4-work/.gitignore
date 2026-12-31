@@ -438,3 +438,42 @@ evidence/all-standard-1.3.3-passed-20261017-005225/*
 
 # Host-specific tool/game paths
 Build.Local.json
+
+# Agent working files: instructions, handovers, settings, caches and transcripts
+AGENTS*.md
+CLAUDE*.md
+GEMINI*.md
+*HANDOVER*.md
+START HERE.md
+.agents/
+.aider*
+.claude/
+.cline/
+.codex/
+.continue/
+.copilot/
+.cursor/
+.cursorrules
+.gemini/
+.junie/
+.kiro/
+.mcp.json
+.playwright-mcp/
+.roo/
+.serena/
+.superpowers/
+.windsurf/
+.windsurfrules
+.worktrees/
+
+# Local editor and scratch files
+.env
+.env.*
+!.env.example
+.vscode/
+*.bak
+*.orig
+*.rej
+.DS_Store
+Desktop.ini
+Thumbs.db

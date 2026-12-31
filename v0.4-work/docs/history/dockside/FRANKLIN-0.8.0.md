@@ -1,6 +1,6 @@
 # Franklin Dockside 0.8.0 appearance candidate — 11 November 2026
 
-> Superseded by [0.8.1](FRANKLIN-0.8.1.md): James subsequently requested the
+> Superseded by [0.8.1](../../dockside/FRANKLIN-0.8.1.md): James subsequently requested the
 > wider wheelbase and fitted Shay sleeves. The earlier contact-limited stage
 > below is historical, not the current handoff.
 

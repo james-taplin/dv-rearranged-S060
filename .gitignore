@@ -8,3 +8,42 @@ v0.4-work/s282_drivetrain/
 *.exe
 *.pdb
 *.zip
+
+# Agent working files: instructions, handovers, settings, caches and transcripts
+AGENTS*.md
+CLAUDE*.md
+GEMINI*.md
+*HANDOVER*.md
+START HERE.md
+.agents/
+.aider*
+.claude/
+.cline/
+.codex/
+.continue/
+.copilot/
+.cursor/
+.cursorrules
+.gemini/
+.junie/
+.kiro/
+.mcp.json
+.playwright-mcp/
+.roo/
+.serena/
+.superpowers/
+.windsurf/
+.windsurfrules
+.worktrees/
+
+# Local editor and scratch files
+.env
+.env.*
+!.env.example
+.vscode/
+*.bak
+*.orig
+*.rej
+.DS_Store
+Desktop.ini
+Thumbs.db

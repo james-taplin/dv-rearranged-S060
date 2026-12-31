@@ -3,7 +3,7 @@ Current runtime: 0.22.4 uses Shay R2 with live S282 pony wheelsets (about 0.71 m
 # S060 Shay feasibility and session briefs
 
 **27 October integration update:** the four R1 module sessions have been joined
-into the 0.20.0 candidate. See [integration decisions and validation](INTEGRATION.md).
+into the 0.20.0 candidate. See [integration decisions and validation](../../shay/INTEGRATION.md).
 The feasibility notes below document the earlier planning baseline.
 
 Prepared for James on 25 October 2026. This is design preparation only. No Shay
