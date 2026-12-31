@@ -33,11 +33,22 @@ by Git. A new worktree has neither.
 The runtime was rebuilt, and the model bundles were carried over unchanged from
 the verified earlier package. A one-off `package.py` in the ignored
 `build/release-0.9.0-r4` checked every bundle hash and wrote `manifest.json`.
-`Build.Release.ps1` below was not used. **Do not release from its last step,
-`Package.Nexus.ps1`, until its file list is updated.** Compared with the released
-0.9.0 it leaves out `RearrangedS060.Multiplayer.dll`, `CHANGELOG.txt`,
-`assets/Dryope/dryope_machinery` and `assets/Shared/s060_stereo_standard`, and
-still adds the retired Meyer and Dockside asset READMEs.
+`Build.Release.ps1` below was not used. Its last step, `Package.Nexus.ps1`, now
+packages the same 16 files. In an isolated copy with stand-in test receipts it
+reproduced the released DLLs and asset bundles byte for byte.
+
+It refuses to package unless, for the exact runtime being packaged:
+
+- `Fairlie/Test.Model.ps1`, `Dryope/Test.Model.ps1` and
+  `Dryope/Test.Integration.ps1` have passed. The last one covers the Meyer bodywork.
+- `Build.Multiplayer.ps1 -OutputDirectory build/multiplayer-VERSION` built the
+  adapter beside that same core.
+- `build/stereo-shaders` holds a checked VR shader bundle.
+
+**A full `Build.Release.ps1` run has not been done since 0.9.0 and will stop at the
+Fairlie model audit** until that audit's stale left water-hatch items are updated.
+`tests/Nexus/NativeInstaller.ps1` also still expects two `ccl_bundle` files; the
+S060 Tender makes three.
 
 ## Local dependencies
 
@@ -167,8 +178,9 @@ Use [the gameplay guide](docs/RADIO-ARTICULATED-TESTING.md) for acceptance.
 ## Outputs and installation
 
 The supported public artifact is `build/nexus-VERSION-single/RearrangedS060-VERSION-UMM.zip`.
-It contains one mod root/Info.json, the runtime, two native CCL bundles under
-assets/Meyer and assets/Dockside, and original Shay models under assets/Shay.
+It contains one mod root/Info.json, the runtime, the optional multiplayer adapter,
+CCL bundles under assets/Meyer, Dockside and Tender, and original model or shader
+bundles under assets/Shay, Fairlie, MeyerBodywork, Dryope and Shared.
 There are no nested archives. CCL discovers its donor bundles recursively.
 
 For a runtime/docs-only update, retain the previously verified bundle exports.
