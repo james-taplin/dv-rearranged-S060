@@ -16,7 +16,7 @@ expecting discharge. Closing regulator should allow receiver rundown, without
 fresh boiler steam being sent straight to LP. Both stages retain cylinder water,
 crack/damage, crank phase and receiver state through saves and dormant modes.
 
-Follow [the radio test steps](../docs/RADIO-ARTICULATED-TESTING.md) for identity,
+Follow [the radio test steps](../RADIO-ARTICULATED-TESTING.md) for identity,
 resources, full-size stock cylinders, all fixed arrangements, coupled save
 loading and stock restoration. Stop on clear straight track with rear uncoupled
 and hose disconnected before adding/removing the extension.

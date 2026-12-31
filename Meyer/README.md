@@ -1,5 +1,8 @@
 # Rearranged S060 Meyer — 0.7.0 test pack
 
+> Notes for the old separate asset pack. `Package.Articulated.ps1` still copies
+> this file; 0.9.0 does not ship it. The root README has the current details.
+
 Requires RearrangedS060 0.16.0 and Custom Car Loader. Select **Meyer Compound**
 from the native S060's WHEEL REARRANGER radio or UMM arrangement chooser.
 

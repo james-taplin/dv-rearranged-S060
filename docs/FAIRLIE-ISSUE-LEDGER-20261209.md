@@ -108,3 +108,18 @@ windows are not in the offline fixture. Not installed, not seen in game.
 The five 18 December fixes above (`72922b03`..`219fda59`) and the S060 Tender
 were built from `219fda59`, packaged as 0.4.0 and installed for James to test.
 Receipt: `build/install-20261218c`. Not seen in game yet.
+
+## Model audit: hatch checks fixed, wheel contacts open - 31 December 2026
+
+- The 16 water-hatch failures were a stale probe. It stopped at y 2.34, but the
+  bunker floors moved to y 1.80 on 9 December. It now follows `S060FairliePlan`
+  and requires the floor at its planned height. All 16 pass on the 0.9.0 r4 core.
+- They had hidden the next check. "Fails only its stale water-hatch items" above
+  and in the handover was wrong: the same reports also hold moving-gear contacts,
+  28 then 52 on 9 December and 80 from 18 December, when the native under-cab
+  frames were restored at James's request.
+- All 80 are driving wheels against the kept native frames, front and rear:
+  - straight ahead: 22, all the axle shaft passing through frame plates;
+  - at 6 degrees of bogie swing, each way: 14 axle and 15 wheel contacts.
+- Not established: whether stock S060 axles cross the same plates, or whether any
+  of it is visible in the game. The check is unchanged and still fails.

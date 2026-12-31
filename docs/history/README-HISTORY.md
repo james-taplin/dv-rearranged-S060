@@ -9,7 +9,7 @@ below were written from there.
 
 Change the S060's running gear through a dedicated comms-radio mode in Derail
 Valley. Release source is branch `0.4.0-release`. See
-[the handover](docs/HANDOVER.md) for what is built, installed and checked.
+[the handover](../HANDOVER.md) for what is built, installed and checked.
 James owns in-game acceptance.
 
 ## Arrangements in 0.4.0
@@ -22,13 +22,13 @@ James owns in-game acceptance.
 | 0-8-0 | 1.14 m drivers; bunker 1.5x stock length |
 | 0-10-0 Tank | 1.00 m drivers; bunker 1.9x stock length |
 | 0-6-2 | Trailing pony axle; bunker 1.4x, 1,680 kg coal |
-| 0-6-0 Tender | Stock drive with the included S060 Tender; [details](docs/S060-TENDER.md) |
+| 0-6-0 Tender | Stock drive with the included S060 Tender; [details](../S060-TENDER.md) |
 | 0-4+4-0T Meyer Compound | 8,800 L water, 3,500 kg coal |
 | 0-4-4-0T Franklin Dockside | Two simple-expansion units |
 | Two-truck Shay | Geared |
-| 0-6-0T Dryope geared | [Handover](Dryope/HANDOVER.md) |
-| 0-6+6-0T Double Fairlie Compound | [Handover](Fairlie/HANDOVER.md) |
-| 0-6-6-0T Saxon XV HTV sketch | [Handover](XvHtv/HANDOVER.md) |
+| 0-6-0T Dryope geared | [Handover](../../Dryope/HANDOVER.md) |
+| 0-6+6-0T Double Fairlie Compound | [Handover](../../Fairlie/HANDOVER.md) |
+| 0-6-6-0T Saxon XV HTV sketch | [Handover](../../XvHtv/HANDOVER.md) |
 
 ## Requirements
 
@@ -54,10 +54,10 @@ hatches, detailed native boiler/smokebox and density-preserving Saxon skin copie
 rear-HP/front-LP compound drive, track-driven end-wheelset steering and separate
 fixed cranks/hollow axles, retaining native bogie guidance. Motion runs on the
 active car; twelve existing oil cups follow the big ends. See
-[XV HTV handover](XvHtv/HANDOVER.md). Local commit/offline build only; James owns
+[XV HTV handover](../../XvHtv/HANDOVER.md). Local commit/offline build only; James owns
 DV testing. Existing Dryope, Fairlie and 0.3.3 integration are retained.
 
-Earlier Double Fairlie development builds on independent powered groups; its rear boiler/backhead/firebox remain decorative and inactive. See the [Fairlie handover](Fairlie/HANDOVER.md) for that feature's history.
+Earlier Double Fairlie development builds on independent powered groups; its rear boiler/backhead/firebox remain decorative and inactive. See the [Fairlie handover](../../Fairlie/HANDOVER.md) for that feature's history.
 
 The inherited release README below describes the baseline and earlier products.
 
@@ -83,7 +83,7 @@ The integrated 0.3.0 build combines Meyer visual checkpoint 8293d76, Shay db9115
 It corrects the native stock comparison and Shay test radius, fits a longer-stroke
 Shay engine, tunes Dockside cylinder capacity/flow, and authors conventional
 adhesive-load allowances. It includes the 0.23.5 Meyer visual repairs. See the
-[physics design and reference results](docs/PHYSICS-0.24.0.md). Existing saves,
+[physics design and reference results](../PHYSICS-0.24.0.md). Existing saves,
 stock machinery and Meyer compound calibration remain supported.
 
 Earlier maintenance work aligns the Meyer's rear hook and air connection with its hook
@@ -122,8 +122,8 @@ calibration are unchanged by this update. Supported old saves remain readable;
 Shay selections use the existing schema 4. Returning to older mod versions does
 not add support for arrangements those versions never implemented.
 
-See [the current handover](docs/HANDOVER.md), [testing guide](docs/RADIO-ARTICULATED-TESTING.md)
-and [changelog since public 0.22.2-beta](docs/nexus/CHANGELOG-0.23.3.txt).
+See [the current handover](../HANDOVER.md), [testing guide](../RADIO-ARTICULATED-TESTING.md)
+and [changelog since public 0.22.2-beta](nexus/CHANGELOG-0.23.3.txt).
 
 ## Arrangements
 
@@ -157,7 +157,7 @@ sound; the visible Meyer return does not change compound simulation or resources
 
 Developed against Derail Valley **B99 build2702**, Unity Mod Manager, Loco Mesh
 Splitter and Custom Car Loader. S282 is not a runtime dependency. The authoring
-workflow does need its custom Franklin source bundle; see [BUILDING.md](BUILDING.md).
+workflow does need its custom Franklin source bundle; see [BUILDING.md](../../BUILDING.md).
 
 The Nexus download is one ZIP to drag directly into UMM. It installs one
 `RearrangedS060` mod folder, containing the runtime and the two native CCL bundles
@@ -167,7 +167,7 @@ normal dependency; Rearranged S282 is not required.
 If upgrading a previous three-part test install, first uninstall the old
 `RS060_Meyer_0440` and `RS060_Franklin_Dockside_0440` entries through UMM. Keep
 `RearrangedS060` and its settings, then install the combined ZIP. This one-time
-step avoids duplicate asset IDs. See [installation instructions](docs/nexus/INSTALL.txt).
+step avoids duplicate asset IDs. See [installation instructions](../nexus/INSTALL.txt).
 
 Close the game before updating. The runtime and asset bundles retain independent
 version numbers. Repository development packages/installer retain their older
@@ -180,7 +180,7 @@ state are recorded in the handover.
 
 Stop and close the regulator before selecting a layout. Before entering or
 leaving Meyer, uncouple the rear, disconnect its hose and leave clear track.
-Follow [the test guide](docs/RADIO-ARTICULATED-TESTING.md) for servicing,
+Follow [the test guide](../RADIO-ARTICULATED-TESTING.md) for servicing,
 streaming, curves and save/reload checks.
 
 ## Development
@@ -190,23 +190,23 @@ complete development package, then `Package.Nexus.ps1` for the single UMM ZIP.
 The project builds only the current product (Stage 7);
 requesting historical stages fails explicitly.
 
-[BUILDING.md](BUILDING.md) describes local paths, SDK/Unity dependencies, native
+[BUILDING.md](../../BUILDING.md) describes local paths, SDK/Unity dependencies, native
 fixture preparation, hash-bound evidence and the separate installation step.
 Native game body/wheel/texture fixtures remain in ignored local QA outputs and
 are not distributed. Current packs include inherited custom Franklin/pipe meshes
 and alias native S060 materials at runtime.
 
 Seventy-four inactive source/resource/script files were moved byte-for-byte to
-[archive/legacy-runtime](archive/legacy-runtime/README.md). Its manifest records
+[archive/legacy-runtime](../../archive/legacy-runtime/README.md). Its manifest records
 original paths and hashes. Archived scripts are reference material, not supported
 build commands. Historical measurements, decisions and earlier prototype
-results are retained in [docs/FEASIBILITY.md](docs/FEASIBILITY.md),
-[docs/TESTING.md](docs/TESTING.md) and [docs/HANDOVER.md](docs/HANDOVER.md).
+results are retained in [docs/FEASIBILITY.md](../FEASIBILITY.md),
+[docs/TESTING.md](TESTING.md) and [docs/HANDOVER.md](../HANDOVER.md).
 
 ## Licence and credit
 
-Retain the MIT copyright/licence notices in [LICENSE](LICENSE), including Peter
-Schinske's original work. See [CREDITS.md](CREDITS.md) for attribution and the
+Retain the MIT copyright/licence notices in [LICENSE](../../LICENSE), including Peter
+Schinske's original work. See [CREDITS.md](../../CREDITS.md) for attribution and the
 Verde reference credit to **discorddraconequus**. Credits do not replace the
 respective third-party asset permissions. No Verde art or audio is distributed.
 

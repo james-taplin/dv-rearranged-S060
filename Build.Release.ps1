@@ -36,7 +36,9 @@ $started = [DateTime]::UtcNow
 $IndependentEvidence = Join-Path (Get-FreshEvidence (Join-Path $repo "build\independent-slip-$($config.Version)") 'native-*' 'independent-slip-validation.json' $started) 'independent-slip-validation.json'
 if(-not $SkipAuthoring){ & (Join-Path $repo 'Fairlie\Build.CarChanger.ps1') -SkipRuntimeBuild }
 & (Join-Path $repo 'Fairlie\Test.Model.ps1')
-& (Join-Path $repo 'Fairlie\Test.MeyerCarChanger.ps1')
+& (Join-Path $repo 'Dryope\Test.Model.ps1')
+& (Join-Path $repo 'Dryope\Test.Integration.ps1')
+& (Join-Path $repo 'Build.Multiplayer.ps1') -GamePath $config.GamePath -OutputDirectory (Join-Path $repo "build\multiplayer-$($config.Version)")
 & (Join-Path $repo 'Build.Radio.ps1') -DocksideEvidence $DocksideEvidence -NativeEvidence $NativeEvidence -IndependentEvidence $IndependentEvidence
 & (Join-Path $repo 'Package.Articulated.ps1') -MeyerEvidence $MeyerEvidence -DocksideEvidence $DocksideEvidence
 & (Join-Path $repo 'Package.Nexus.ps1')

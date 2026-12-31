@@ -83,6 +83,13 @@ function Verify-Payload([string]$FakeGame) {
         Check ((Get-FileHash -LiteralPath $target).Hash -eq $file.Hash) "Native UMM extracted incorrect bytes: $relative"
     }
 }
+# Every CCL bundle under a Mods folder, relative to it. Anything else is a
+# missing donor, a missing tender or a leftover pack from the old layout.
+$expectedBundles = @('RearrangedS060\assets\Dockside\ccl_bundle','RearrangedS060\assets\Meyer\ccl_bundle','RearrangedS060\assets\Tender\ccl_bundle')
+function Test-Bundles([string]$Mods) {
+    $found = @(Get-ChildItem $Mods -Recurse -File -Filter ccl_bundle | ForEach-Object { $_.FullName.Substring($Mods.Length + 1) } | Sort-Object)
+    ($found -join '|') -eq ($expectedBundles -join '|')
+}
 function Uninstall-Native([string]$Id) {
     $found = @($mods | Where-Object Id -eq $Id)
     if ($found.Count -ne 1) { throw 'Expected exactly one installed fixture mod.' }
@@ -107,7 +114,7 @@ try {
     $installedInfo=Get-Content (Join-Path $fake 'Mods\RearrangedS060\Info.json') -Raw|ConvertFrom-Json
     Check ($installedInfo.Version -eq $Version) 'Native extraction must retain the requested version label.'
     if($mods[0].Version -is [version]){Check ($mods[0].Version -eq [version]($Version.Split('-')[0])) 'Native UMM must recognize the numeric version of an indev label.'}
-    Check (@(Get-ChildItem (Join-Path $fake 'Mods\RearrangedS060') -Recurse -File -Filter ccl_bundle).Count -eq 2) 'Both native CCL bundles must be nested below the active mod.'
+    Check (Test-Bundles (Join-Path $fake 'Mods')) 'The Meyer, Dockside and S060 Tender CCL bundles must be nested below the active mod.'
     $settings = Join-Path $fake 'Mods\RearrangedS060\Settings.xml'
     $unrelated = Join-Path $fake 'Mods\OtherMod\sentinel.txt'
     New-Item -ItemType Directory -Path (Split-Path $unrelated) -Force | Out-Null
@@ -139,7 +146,7 @@ try {
     Verify-Payload $migration
     Check ($mods.Count -eq 1 -and $mods[0].Id -eq 'RearrangedS060') 'Migrated installation must have one mod identity.'
     Check ((Get-FileHash $migrationSettings).Hash -eq $migrationSettingsHash) 'Combined update must retain existing S060 settings.'
-    Check (@(Get-ChildItem (Join-Path $migration 'Mods') -Recurse -File -Filter ccl_bundle).Count -eq 2) 'Migration must leave only the two bundled assets, without duplicate old packs.'
+    Check (Test-Bundles (Join-Path $migration 'Mods')) 'Migration must leave only the three bundled CCL assets, without duplicate old packs.'
     $combinedRoot = Join-Path $migration 'Mods\RearrangedS060'
     $combinedInfo=Get-Content (Join-Path $combinedRoot 'Info.json') -Raw | ConvertFrom-Json
     Check ($combinedInfo.Requirements -contains 'DVCustomCarLoader' -and $combinedInfo.Requirements -contains 'LocoMeshSplitter') 'Combined metadata must require both native frameworks.'

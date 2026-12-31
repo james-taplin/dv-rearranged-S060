@@ -75,7 +75,7 @@ The final physics specification is252 x300.808 mm,45 L chest,1.6 kg/s flow and86
 gearing. The staged runtime compiles without warnings/errors. Complete matched
 model/geometry acceptance remains separate from this tune. The earlier
 full-Unity candidate below is SUPERSEDED and must not be installed or released.
-See [the modelling handoff](shay/REGEAR-MODELLING-BRIEF.md).
+See [the modelling handoff](history/shay/REGEAR-MODELLING-BRIEF.md).
 
 FIRST ITERATION / HISTORICAL EVIDENCE FOLLOWS (63 kN Shay, .71 m wheels):
 

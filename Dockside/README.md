@@ -1,5 +1,8 @@
 # Franklin Dockside 0-4-4-0T — 0.8.1 staged appearance pack
 
+> Notes for the old separate asset pack. `Package.Articulated.ps1` still copies
+> this file; 0.9.0 does not ship it. The root README has the current details.
+
 Staged with RearrangedS060 0.24.0 and Custom Car Loader; not installed. Select **Franklin Dockside**
 from the native S060's WHEEL REARRANGER radio or UMM arrangement chooser.
 Both engine units stay beneath one tank locomotive, with fixed 1 m drivers and

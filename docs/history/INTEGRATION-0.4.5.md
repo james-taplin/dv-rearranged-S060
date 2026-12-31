@@ -15,7 +15,7 @@ owns those checks. No commit or push was made.
 - Fairlie duplicate lamp-LOD load fix and the corrected **front-left/rear-right**
   fireman-side external bunkers, facing the original chimney. Both use one finite
   coal store, paired native depletion stages, two shovel targets and refill areas.
-  See [the corrected bunker evidence](FAIRLIE-DIAGONAL-COAL-0.4.5.md).
+  See [the corrected bunker evidence](fairlie/FAIRLIE-DIAGONAL-COAL-0.4.5.md).
 - Dryope's shared Shay sound set, preserving its two-cylinder, four-beat cadence,
   existing gearing, native wheels and earlier geometry corrections.
 - Saxon commit **2c1c383**, including its wheel/spring/stay clearance repairs.
