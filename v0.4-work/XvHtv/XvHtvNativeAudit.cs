@@ -114,7 +114,7 @@ public static class XvHtvNativeAudit
             var effectHomes=XvHtvExternalAudit.PrepareEffects(host.transform,original.transform);
             presentation=mod.GetType("RearrangedS060.S060XvHtvPresentation",true).GetMethod("Attach",All).Invoke(null,new object[]{car,body,shift});
             XvHtvExternalAudit.ValidateEffects(effectHomes,host.transform,shift,Check);
-            XvHtvRepairAudit.DynamoJoint(game,presentation,shift,Check);
+            XvHtvRepairAudit.DynamoJoint(game,presentation,shift,Check);XvHtvRepairAudit.ReleaseJoint(game,presentation,Check);
             // The joint fixtures replaced the loaded external set; reload the
             // car's own so renders show the moved native controls.
             Call(presentation,"ApplyExternal",original);XvHtvExternalAudit.ValidateEffects(effectHomes,host.transform,shift,Check);
@@ -124,6 +124,7 @@ public static class XvHtvNativeAudit
             XvHtvRepairAudit.Geometry(template,body,shift,output,Check);
             checks+=XvHtvBodyAudit.CheckBody(template);
             RunningGearClearanceChecks(template.transform);
+            XvHtvExternalAudit.ReleaseClearance(template,host.transform,original.transform,Check);
             BodyChecks(template,body);
             CollisionChecks(mod,car,template,shift);
             Check(template.activeSelf&&!template.activeInHierarchy,"Runtime template stays hidden while its DVCC clone can activate");
@@ -251,7 +252,7 @@ public static class XvHtvNativeAudit
                 foreach(var behaviour in built.GetComponentsInChildren<MonoBehaviour>(true))behaviour.enabled=false;
                 // Include retained native cab fixtures. Render-only copies avoid
                 // activating TrainCar or cloning any native functional components.
-                foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Concat(host.transform.Find("LocoS060_Headlights").GetComponentsInChildren<MeshFilter>(true)).Concat(host.transform.Find("[buffers]").GetComponentsInChildren<MeshFilter>(true)).Concat(XvHtvExternalAudit.VisibleCoal(coalProbe)).Concat(original.transform.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.transform.GetComponentsInParent<Transform>(true).Any(t=>t.name=="WaterHatchL"||t.name=="WaterHatchR"||t.name=="C_DoorL"||t.name=="C_DoorR"))))
+                foreach(var f in body.GetComponentsInChildren<MeshFilter>(true).Concat(host.transform.Find("LocoS060_Headlights").GetComponentsInChildren<MeshFilter>(true)).Concat(host.transform.Find("[buffers]").GetComponentsInChildren<MeshFilter>(true)).Concat(XvHtvExternalAudit.VisibleCoal(coalProbe)).Concat(original.transform.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.transform.GetComponentsInParent<Transform>(true).Any(t=>t.name=="WaterHatchL"||t.name=="WaterHatchR"||t.name=="BrakeCylinderRelease"||t.name=="C_DoorL"||t.name=="C_DoorR"))))
                 {
                     var r=f.GetComponent<Renderer>();if(r==null||!r.enabled||f.transform.parent.name=="Native gear donors")continue;
                     if(f.transform.parent.name.Contains("LOD1"))continue;
