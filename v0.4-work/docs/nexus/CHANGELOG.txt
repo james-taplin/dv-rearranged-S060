@@ -1,3 +1,26 @@
+0.9.0 beta - updated January 2027
+
+The version number has not changed, so check the file you have. In multiplayer,
+everyone must download this update.
+
+- The Meyer, Saxon and the Fairlie's rear funnel chuff about as loudly as the
+  stock S060 for the same steam. They were almost silent once moving. Their
+  chimney smoke puffs follow the same change.
+- The Saxon's chuffs come from its own chimney.
+- Fairlie: the front and rear funnels each follow their own engine, and the rear
+  one has its own exhaust steam. It also has a second, higher whistle at the
+  rear, and no dynamo steam there.
+- Fairlie: closed the see-through parts of the rear end and of the cab floor
+  seen from below.
+- Fairlie and Saxon: moved the brake release so its chain hangs clear.
+- 0-6-2, 0-8-0 and 0-10-0: buffers, lights and brackets are attached to the
+  rear again.
+- 0-6-0 Tender: closed the hairline gaps in the cab ceiling and removed the
+  leftover pillar box.
+- Random spawning can now use every arrangement. The new ones are off until you
+  choose them in the mod settings. Museum and garage locomotives are left alone,
+  and a choice that does not fit stays stock.
+
 0.9.0 beta - 30 December 2026
 
 First public release of the 0.4 development work: 0-6-0 Tender, Dryope, Double
