@@ -134,3 +134,23 @@ Receipt: `build/install-20261218c`. Not seen in game yet.
   about 2 degrees of bogie swing.
 - Model audit: new checks pass; contacts go from 80 to 88, the 8 new ones all at 6
   degrees of swing, none straight ahead. Not installed, not seen in game.
+
+## Rear end, second whistle and rear exhaust - 1 January 2027
+
+- James: still see-through at the rear end. The cylinder relief was measured from the
+  bogies as they stood when the conversion was applied. On a curve they are turned, and
+  the relief then cut away the end beam's back, the frame behind it and the lamp
+  undersides. Building offline with the bogies at 3 degrees reproduces his screenshot.
+  The relief and the steam-leg slots now use the designed straight pose. The faces were
+  not wound the wrong way.
+- The rear frame now turns down behind the beam, as the front does, so the beam is
+  carried by the frame. The block is full width only as a plate against the beam, on
+  both ends: the relief had cut the front one's sides open.
+- Rear dynamo jet removed; rear whistle steam kept.
+- Second whistle on the same cord, at the rear whistle: native chime, 5:4 above the
+  main one, 70 % level, no second steam hiss.
+- Rear funnel: the S282 Erie Triplex tender's white exhaust, pulsed by the LP (rear)
+  engine, with the LP chuffs sounding there. The front funnel's smoke and chuffs now
+  follow the HP (front) engine; before, they followed the LP. Presentation only.
+- Exhaust audit 675 checks pass. Model audit: new checks pass, run on turned bogies too;
+  it still fails its known 88 wheel contacts. Not installed, not seen or heard in game.

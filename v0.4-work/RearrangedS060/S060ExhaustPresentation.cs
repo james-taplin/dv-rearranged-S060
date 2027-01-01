@@ -27,6 +27,12 @@ namespace RearrangedS060
         internal readonly TrainCar Car;
         internal readonly SimulationFlow Flow;
         internal readonly S060EngineBank Bank;
+        // Double Fairlie: a funnel at each end, each following its own engine
+        // as the S282 Erie Triplex does. The front keeps the native chimney on
+        // the HP engine; the LP engine is heard at the rear funnel. Set before
+        // the engine mode is selected, which rebinds every reader.
+        internal bool SplitFunnels;
+        private string ChimneyId(S060EngineMode mode) => SplitFunnels ? S060EngineMapping.HighPressureId : S060EngineMapping.ExhaustId(mode);
         internal S060ExhaustPresentation(TrainCar car, SimulationFlow flow, S060EngineBank bank)
         { Car = car; Flow = flow; Bank = bank; }
 
@@ -90,7 +96,7 @@ namespace RearrangedS060
             var owner = S060ArticulatedSimulation.ExhaustFor(simFlow);
             if (Audio.TryGetValue(__instance, out var current))
             {
-                if (current.Owner == owner && current.Mode == owner.Bank.Mode && owner.Car == car) return false;
+                if (current.Owner == owner && current.Mode == owner.Bank.Mode && current.Split == owner.SplitFunnels && owner.Car == car) return false;
                 __instance.Deinit();
             }
             if (owner == null || owner.Car != car || __instance.GetComponent<S060ExhaustCopy>() != null ||
@@ -116,7 +122,7 @@ namespace RearrangedS060
             var owner = S060ArticulatedSimulation.ExhaustFor(simFlow);
             if (Smoke.TryGetValue(__instance, out var current))
             {
-                if (current.Owner == owner && current.Mode == owner.Bank.Mode) return false;
+                if (current.Owner == owner && current.Mode == owner.Bank.Mode && current.Split == owner.SplitFunnels) return false;
                 __instance.Deinit();
             }
             if (owner == null || __instance.chuffEventPortId != S060EngineMapping.MainId + ".CHUFF_EVENT") return true;
@@ -204,16 +210,17 @@ namespace RearrangedS060
             private S060ShayExhaust shay;
             private readonly S060EngineMode mode;
             internal S060EngineMode Mode => mode;
+            internal readonly bool Split;
             private readonly string[] ids;
             private readonly float medium, high;
             internal AudioBinding(S060ExhaustPresentation owner, ChuffClipsSimReader reader)
             {
-                Owner = owner; Reader = reader; mode = owner.Bank.Mode;
+                Owner = owner; Reader = reader; mode = owner.Bank.Mode; Split = owner.SplitFunnels;
                 ids = Ids(reader); medium = reader.mediumPressureThreshold; high = reader.highPressureThreshold;
             }
             internal void Prepare()
             {
-                SetIds(Reader, ids.Select(id => Remap(id, S060EngineMapping.ExhaustId(mode))).ToArray());
+                SetIds(Reader, ids.Select(id => Remap(id, Owner.ChimneyId(mode))).ToArray());
                 foreach (var id in Ids(Reader)) Require(Owner.Flow, id);
                 // Verde's LP reader uses these lower pressure bands. Retain the
                 // native volume curves, clips and loops rather than forcing gain.
@@ -224,7 +231,7 @@ namespace RearrangedS060
             }
             internal void Complete()
             {
-                if (mode != S060EngineMode.Dockside) return;
+                if (mode != S060EngineMode.Dockside && !Split) return;
                 // Follow the S282 fork: copy the authored native audio subtree,
                 // never a running loop whose pitch/volume are already modulated.
                 var prefab = Owner.Car.carLivery?.parentType?.audioPrefab;
@@ -233,15 +240,44 @@ namespace RearrangedS060
                 if (template == null) throw new InvalidOperationException("S060 authored chuff template missing.");
                 var copy = UnityEngine.Object.Instantiate(template.gameObject, Reader.transform.parent);
                 Extra = copy.GetComponent<ChuffClipsSimReader>();
-                copy.name = "[S060 Dockside second exhaust]";
+                copy.name = Split ? "[S060 Fairlie rear exhaust]" : "[S060 Dockside second exhaust]";
                 copy.AddComponent<S060ExhaustCopy>();
                 CopyAuthoredConfiguration(template, Extra);
-                SetIds(Extra, ids.Select(id => Remap(id, S060EngineMapping.AdditionalExhaustId(mode))).ToArray());
+                if (Split) SeatRear(template);
+                SetIds(Extra, ids.Select(id => Remap(id, Split ? S060EngineMapping.LowPressureId : S060EngineMapping.AdditionalExhaustId(mode))).ToArray());
                 foreach (var id in Ids(Extra)) Require(Owner.Flow, id);
                 // Native Init can throw after subscribing to car/adhesion events.
                 // Enroll the attempt before calling it so End can always undo it.
                 extraInitAttempted = true;
                 Extra.Init(Owner.Car, Owner.Flow);
+            }
+            // The Triplex tender's low-pressure voice, at the rear funnel: every
+            // emitter must sit inside the copy, so moving its root moves them.
+            private void SeatRear(ChuffClipsSimReader template)
+            {
+                foreach (var config in new[] { Extra.regularChuffConfig, Extra.waterChuffConfig, Extra.ashChuffConfig })
+                    if (config.parent == null || !config.parent.IsChildOf(Extra.transform))
+                        throw new InvalidOperationException("Fairlie rear chuff emitter is outside its own copy.");
+                Extra.transform.localPosition = S060FairliePlan.RearPoint(template.transform.localPosition);
+                Extra.transform.localRotation = S060FairliePlan.Facing(true) * template.transform.localRotation;
+                Extra.mediumPressureThreshold = 3; Extra.highPressureThreshold = 4.5f;
+                Extra.pressureToVolumeCurve = LowPressureVolume(template.pressureToVolumeCurve);
+            }
+            // Same as ChuffStageTuning in Rearranged S282: the loudness curve is
+            // reached at 85 % of the pressure above atmosphere.
+            private const float PressureSpan = .85f;
+            internal static AnimationCurve LowPressureVolume(AnimationCurve authored)
+            {
+                var keys = authored.keys;
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    var key = keys[i];
+                    if (key.time > 1f) key.time = 1f + (key.time - 1f) * PressureSpan;
+                    if (key.time > 1f) key.inTangent /= PressureSpan;
+                    if (key.time >= 1f) key.outTangent /= PressureSpan;
+                    keys[i] = key;
+                }
+                return new AnimationCurve(keys) { preWrapMode = authored.preWrapMode, postWrapMode = authored.postWrapMode };
             }
             private void CopyAuthoredConfiguration(ChuffClipsSimReader template, ChuffClipsSimReader copy)
             {
@@ -328,19 +364,20 @@ namespace RearrangedS060
             internal readonly SteamSmokeParticlePortReader Reader;
             private readonly S060EngineMode mode;
             internal S060EngineMode Mode => mode;
+            internal readonly bool Split;
             private readonly string eventId, pressureId;
             private Port rearEvent, frontEvent, rearPressure, frontPressure;
             private Action<float> rearPulse, frontPulse, pressureChanged;
             internal Port CombinedPressure;
             internal SmokeBinding(S060ExhaustPresentation owner, SteamSmokeParticlePortReader reader)
             {
-                Owner = owner; Reader = reader; mode = owner.Bank.Mode;
+                Owner = owner; Reader = reader; mode = owner.Bank.Mode; Split = owner.SplitFunnels;
                 eventId = reader.chuffEventPortId; pressureId = reader.exhaustPressurePortId;
             }
             internal void Prepare()
             {
-                Reader.chuffEventPortId = Remap(eventId, S060EngineMapping.ExhaustId(mode));
-                Reader.exhaustPressurePortId = Remap(pressureId, S060EngineMapping.ExhaustId(mode));
+                Reader.chuffEventPortId = Remap(eventId, Owner.ChimneyId(mode));
+                Reader.exhaustPressurePortId = Remap(pressureId, Owner.ChimneyId(mode));
                 Require(Owner.Flow, Reader.chuffEventPortId); Require(Owner.Flow, Reader.exhaustPressurePortId);
                 Require(Owner.Flow, Reader.fireOnPortId); Require(Owner.Flow, Reader.isBoilerBrokenPortId);
             }
