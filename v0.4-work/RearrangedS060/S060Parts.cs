@@ -117,6 +117,8 @@ namespace RearrangedS060
                     if (support != null && support.Active) position = support.OriginalAxlePosition(bogie, axle.transform);
                     var fairlie = car.GetComponent<S060FairlieSupport>();
                     if (fairlie != null && fairlie.Active) position = fairlie.OriginalAxlePosition(bogie, axle.transform);
+                    var xvHtv = car.GetComponent<S060XvHtvSupport>();
+                    if (xvHtv != null && xvHtv.Active) position = xvHtv.OriginalAxlePosition(bogie, axle.transform);
 #endif
                     float z = position.z;
                     int index = NearestDriver(z);

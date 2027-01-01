@@ -68,6 +68,41 @@ public static class S060SwitchNativeAudit
                 var p = resolveParts.Invoke(null, new[] { car });
                 for (int i = 1; i <= 3; i++) Check(parts.GetMethod("AxleFor", All).Invoke(p, new object[] { i }) != null, "Authored native axle identity survives motion and track repositioning.");
             }
+            // A saved long layout moves its bogie pivots while the car loads,
+            // before the stock axles are identified. Every such layout must
+            // still map each axle to its own driver (Saxon reload, 1 Jan 2027).
+            root.transform.SetPositionAndRotation(new Vector3(120, 20, -73), Quaternion.Euler(0, 73f, 0));
+            var stockAxles = new[] { rear.Find("bogie_car").GetChild(0), front.Find("bogie_car").GetChild(0), front.Find("bogie_car").GetChild(1) };
+            foreach (var layout in new[] {
+                (support: "S060XvHtvSupport", plan: "S060XvHtvPlan"), (support: "S060FairlieSupport", plan: "S060FairliePlan"), (support: "S060MeyerSupport", plan: "MeyerPlan") })
+            {
+                var plan = runtime.GetTypes().Single(t => t.Name == layout.plan);
+                float Station(string name) => Convert.ToSingle(plan.GetField(name, All).GetValue(null));
+                var type = runtime.GetType("RearrangedS060." + layout.support, true);
+                var prepared = root.AddComponent(type); Set(prepared, "car", car);
+                var homes = (IList)type.GetField("homes", All).GetValue(prepared);
+                var homeType = type.GetNestedType("Home", All);
+                foreach (var b in new[] { rb, fb })
+                {
+                    var start = new Vector3(0, 0, b == rb ? -1.4f : .925f);
+                    var home = Activator.CreateInstance(homeType, true);
+                    foreach (var pair in new (string name, object value)[] { ("bogie", b), ("start", start), ("rotation", Quaternion.identity) })
+                        homeType.GetFields(All).Single(f => string.Equals(f.Name, pair.name, StringComparison.OrdinalIgnoreCase)).SetValue(home, pair.value);
+                    homes.Add(home);
+                    var moved = new Vector3(0, 0, Station(b == rb ? "RearCentre" : "FrontCentre"));
+                    Set(b, "startingLocalPosition", moved);
+                    var t = ((Component)b).transform; t.localPosition = moved + Vector3.up * .05f; t.localRotation = Quaternion.Euler(0, b == rb ? 4f : -4f, 0);
+                }
+                type.GetProperty("Active", All).SetValue(prepared, true);
+                object restored;
+                try { restored = resolveParts.Invoke(null, new[] { car }); }
+                catch (TargetInvocationException e) { throw new InvalidOperationException(layout.support + ": saved layout cannot identify its stock axles.", e.InnerException); }
+                for (int i = 1; i <= 3; i++)
+                    Check(ReferenceEquals(parts.GetMethod("AxleFor", All).Invoke(restored, new object[] { i }), stockAxles[i - 1]), layout.support + ": saved layout maps driver " + i + " to its own stock axle.");
+                // Inactive, so destroying the fixture cannot try to restore it.
+                type.GetProperty("Active", All).SetValue(prepared, false); homes.Clear(); Object.DestroyImmediate(prepared);
+                foreach (var b in new[] { rb, fb }) Set(b, "startingLocalPosition", new Vector3(0, 0, b == rb ? -1.4f : .925f));
+            }
             var rail = Assembly.LoadFrom(Path.Combine(managed, "DV.RailTrack.dll")); var railType = rail.GetType("RailTrack", true);
             var track = Child(root.transform, "Straight endpoint fixture").gameObject.AddComponent(railType);
             var tracks = Array.CreateInstance(railType, 1); tracks.SetValue(track, 0);
