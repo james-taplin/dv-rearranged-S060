@@ -39,6 +39,9 @@ namespace RearrangedS060
         // The opposed inner cylinders fill the space between the two guides.
         internal static float Gland(int group)=>Centre(group)+(group==0?1:-1)*(RodLength+GuideHalf);
         internal static float AxleZ(int group,int axle)=>Centre(group)+(axle-1)*Pitch;
+        // The native brake release stood across the second driver. James,
+        // 31 Dec 2026: hang it midway between the first two axles instead.
+        internal const float NativeBrakeReleaseZ=-2.466f,BrakeReleaseShift=RearCentre-Pitch*.5f-NativeBrakeReleaseZ;
         internal static float Play(int group,int axle)=>axle==1?0:((group==0&&axle==0)||(group==1&&axle==2)?OuterPlay:InnerPlay);
         internal static Vector3 Pin(double turns,int side,int group,int axle,float x=CouplingX)
         {

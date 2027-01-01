@@ -258,6 +258,27 @@ internal static class Program
         Assert(tenReload.Load(tenSave) && tenReload.WheelStates.SequenceEqual(fifth), "five independent wheel conditions survive save/reload");
         Assert(S060WheelSlots.Map(new[] { 0, 1, 2, -1, -1 }).SequenceEqual(new[] { 0, 1, 2, 3, 4 }), "added fourth and fifth wheels keep separate stable condition identities");
         Assert(S060Selection.PickInitial(true,false,false,false,1f,new Random(5),false,false,false,true).Equals(ten), "ten-only random pool selects fitted 0-10-0");
+        var poolSettings = new S060Settings { spawnRandom = true, spawn060 = false, spawn040 = false };
+        Assert(poolSettings.PickInitial(random).IsStock, "empty settings pool stays stock");
+        var poolFields = typeof(S060Settings).GetFields().Where(f => f.Name.StartsWith("spawn") && f.Name != "spawnRandom").ToArray();
+        var reached = new System.Collections.Generic.HashSet<S060Selection>();
+        foreach (var field in poolFields)
+        {
+            field.SetValue(poolSettings, true);
+            var only = poolSettings.PickInitial(random);
+            bool steady = Enumerable.Range(0, 20).All(_ => poolSettings.PickInitial(random).Equals(only));
+            Assert(steady && reached.Add(only), field.Name + " alone always selects its own arrangement");
+            field.SetValue(poolSettings, false);
+        }
+        Assert(reached.Count == 13 && Enum.GetValues(typeof(S060Arrangement)).Cast<S060Arrangement>().All(a => reached.Any(s => s.Arrangement == a)) &&
+            reached.Contains(S060Selection.Stock) && reached.Contains(S060Selection.ForConversion(S060Arrangement.SixCoupled, 1f)),
+            "every arrangement, stock and short wheelbase has its own random-spawn option");
+        foreach (var field in poolFields) field.SetValue(poolSettings, true);
+        var drawn = new System.Collections.Generic.HashSet<S060Selection>(Enumerable.Range(0, 2000).Select(_ => poolSettings.PickInitial(random)));
+        Assert(drawn.SetEquals(reached), "a full pool draws every arrangement");
+        var defaults = new S060Settings();
+        Assert(poolFields.Where(f => (bool)f.GetValue(defaults)).Select(f => f.Name).OrderBy(n => n, StringComparer.Ordinal).SequenceEqual(new[] { "spawn040", "spawn060" }),
+            "added random-spawn options start off");
         Assert(S060TenLayout.Position(S060TenLayout.SourceRear) < -2f, "fifth axle follows the aft correction to the cylinder station");
         Assert(S060TenLayout.Position(S060EightLayout.NativeFront) + .7582f * S060TenLayout.Scale < S060EightLayout.CouplerInnerFace - .1f, "front wheel flange clears native coupler band");
         Assert(Math.Abs(S060PipeGeometry.CylinderOffset(S060TenLayout.Scale, S060TenLayout.ForwardOffset).z) < .00001f, "full-size 0-10-0 cylinder keeps its native longitudinal station");

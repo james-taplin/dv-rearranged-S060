@@ -16,6 +16,12 @@ namespace RearrangedS060
         public bool spawn062 = false;
         public bool spawnMeyer = false;
         public bool spawnDockside = false;
+        public bool spawn060Short = false;
+        public bool spawnShay = false;
+        public bool spawnDryope = false;
+        public bool spawnFairlie = false;
+        public bool spawnSaxon = false;
+        public bool spawnTender = false;
         public bool powerBoost = false;
         // Runtime hook (S060PowerBoost.RefreshAll); kept out of this file so tests compile it alone.
         internal static Action PowerBoostChanged;
@@ -25,7 +31,8 @@ namespace RearrangedS060
         internal float ValidScale => S060Selection.IsValidScale(driverScale) ? driverScale : 1f;
 
         internal S060Selection PickInitial(System.Random random)
-            => S060Selection.PickInitial(spawnRandom, spawn060, spawn040, spawn080, 1f, random, spawn062, spawnMeyer, spawnDockside, spawn0100);
+            => S060Selection.PickInitial(spawnRandom, spawn060, spawn040, spawn080, 1f, random, spawn062, spawnMeyer, spawnDockside, spawn0100,
+                spawn060Short, spawnShay, spawnDryope, spawnFairlie, spawnSaxon, spawnTender);
 
         internal void Draw()
         {
@@ -38,7 +45,8 @@ namespace RearrangedS060
             GUILayout.Label("Random spawn pool (existing saved locomotives keep their selection)");
             using (new GUILayout.HorizontalScope())
             {
-                spawn060 = GUILayout.Toggle(spawn060, "0-6-0");
+                spawn060 = GUILayout.Toggle(spawn060, "0-6-0 (stock)");
+                spawn060Short = GUILayout.Toggle(spawn060Short, "0-6-0 Short Wheelbase");
                 spawn040 = GUILayout.Toggle(spawn040, "0-4-0");
                 spawn080 = GUILayout.Toggle(spawn080, "0-8-0 (experimental)");
                 spawn0100 = GUILayout.Toggle(spawn0100, "0-10-0 Tank (experimental; 1 m drivers)");
@@ -49,14 +57,23 @@ namespace RearrangedS060
             {
                 spawnMeyer = GUILayout.Toggle(spawnMeyer, "Meyer compound");
                 spawnDockside = GUILayout.Toggle(spawnDockside, "Franklin Dockside");
+                spawnFairlie = GUILayout.Toggle(spawnFairlie, "Double Fairlie");
+                spawnSaxon = GUILayout.Toggle(spawnSaxon, "Saxon XV HTV");
             }
-            GUILayout.Label("Meyer and Dockside require their installed asset packs; each uses its authored wheel size.");
+            using (new GUILayout.HorizontalScope())
+            {
+                spawnShay = GUILayout.Toggle(spawnShay, "Shay");
+                spawnDryope = GUILayout.Toggle(spawnDryope, "Dryope geared");
+                spawnTender = GUILayout.Toggle(spawnTender, "0-6-0 Tender (spawns with its tender)");
+            }
+            GUILayout.Label("A locomotive stays stock if its random arrangement does not fit where it spawned. Garage and museum locomotives are never randomized.");
 #endif
             GUILayout.Space(8);
             bool boost = GUILayout.Toggle(powerBoost, "Power boost for converted arrangements (+2.8 bar safety valve, firebox and steam flow x1.2)");
             GUILayout.Label("The stock 0-6-0 is never boosted. A boosted boiler at working pressure explodes below about 40% body health instead of about 20%. In multiplayer the host's setting decides.");
             if (boost != powerBoost) { powerBoost = boost; PowerBoostChanged?.Invoke(); }
-            if (!spawn060 && !spawn040 && !spawn080 && !spawn0100 && !spawn062 && !spawnMeyer && !spawnDockside) GUILayout.Label("Empty pool: new locomotives remain stock.");
+            if (!spawn060 && !spawn040 && !spawn080 && !spawn0100 && !spawn062 && !spawnMeyer && !spawnDockside &&
+                !spawn060Short && !spawnShay && !spawnDryope && !spawnFairlie && !spawnSaxon && !spawnTender) GUILayout.Label("Empty pool: new locomotives remain stock.");
         }
     }
 }

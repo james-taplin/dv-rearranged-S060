@@ -211,3 +211,11 @@ Y 1.62-2.40, Z -3.39 to -2.81). Hiding the door objects left a blocker in game;
 door-shaped box colliders in either doorway are now disabled wherever parented,
 rechecked with the rear-gear watcher and restored with the conversion. Where the
 game had put them is not established. Needs James to walk out both sides.
+
+## Roof corners and ceiling gaps (31 December 2026)
+
+The interior is cut in its own space, because its live pose can differ from the
+car's by a few millimetres and the roof cuts clear the ceiling by only 4 mm. The
+door lintels no longer keep the pillar tops below them: those end at Y 3.357 m,
+and the eave corner blocks reach in to X 1.222 m to close the ends. Checked
+offline with `SixTwo/Test.RearStretch.ps1 -Audit Tender`; appearance in game is for James.

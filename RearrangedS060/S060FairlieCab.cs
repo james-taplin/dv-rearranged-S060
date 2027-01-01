@@ -91,6 +91,7 @@ namespace RearrangedS060
             if(disposed||value==null||value==external)return;RestoreExternal();external=value;
             try
             {
+                MoveRelease(car.transform,value.transform);
                 var pile=value.transform.Find("Indicators/I_CoalStorage");var coal=value.transform.Find("Interactables/Coal");
                 if(pile==null||coal==null)throw new InvalidOperationException("Native finite S060 coal supply missing.");
                 var points=new List<Vector3>();
@@ -158,6 +159,18 @@ namespace RearrangedS060
                 TrimWater(value);
             }
             catch{RestoreExternal();throw;}
+        }
+        private Transform release;private Vector3 releaseHome;
+        private void MoveRelease(Transform root,Transform value)
+        {
+            release=value.Find(S060XvHtvPresentation.Release);if(release==null)return;
+            releaseHome=release.localPosition;release.position+=root.TransformVector(S060FairliePlan.BrakeReleaseShift);
+            S060XvHtvPresentation.ShiftButtons(root,release,S060FairliePlan.BrakeReleaseShift);
+        }
+        private void RestoreRelease(Transform root)
+        {
+            if(release!=null){release.localPosition=releaseHome;S060XvHtvPresentation.ShiftButtons(root,release,-S060FairliePlan.BrakeReleaseShift);}
+            release=null;
         }
         private void ApplyHatches(GameObject value)
         {
@@ -280,6 +293,7 @@ namespace RearrangedS060
             S060FairlieCarChanger.Clear(coalPosition);coalPosition=null;
             RestoreHatches();
             RestoreWater();
+            if(release!=null&&car!=null)RestoreRelease(car.transform);release=null;
             external=null;
         }
         internal void Refresh()

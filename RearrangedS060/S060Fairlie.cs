@@ -24,6 +24,7 @@ namespace RearrangedS060
         private S060FairlieCab cab;
         private S060MeyerCapacity stores;
         private S060CompoundGauges gauges;
+        private S060FairlieWhistle whistle;
         private S060FairlieCarChanger appearance;
         private S060MeyerCollision frontCollision;
         private BrakesOverheatingController brakeHeat;
@@ -89,9 +90,11 @@ namespace RearrangedS060
             appearance.BindRearWindows();
             services=Parts.Car.gameObject.AddComponent<S060FairlieServices>();services.Bind(model,Parts.Car.transform,Frames[1],Frames[0],material);
             appearance.FinishBody(model);
-            var rearSteam=S060FairlieRearSteam.Create(Parts.Car.transform);added.Add(rearSteam);
+            var rearSteam=S060FairlieRearSteam.Create(Parts.Car.transform,simulation.Flow);added.Add(rearSteam);
+            whistle=new S060FairlieWhistle(Parts.Car,simulation.Flow);
             // Reuse the existing finite-receiver compound and unchanged cylinder
             // dimensions. Only the primary boiler/firebox is simulated.
+            simulation.Exhaust.SplitFunnels=true;
             simulation.Select(S060EngineMode.Meyer);
             stores=S060MeyerCapacity.ScaleStores(simulation.Flow,IsRestoring,Parts.Car.gameObject,2f);
             gauges=S060CompoundGauges.Attach(Parts.Car,simulation.Flow);
@@ -122,7 +125,8 @@ namespace RearrangedS060
             if(support!=null)Attempt(support.ReleaseCollision);
             if(brakeHeat!=null&&oldBrakeRenderers!=null){brakeHeat.brakeRenderers=oldBrakeRenderers;oldBrakeRenderers=null;}
             if(stockCocks!=null&&Attempt(stockCocks.Dispose))stockCocks=null;
-            if(simulation!=null)Attempt(()=>simulation.Select(S060EngineMode.Simple));
+            if(whistle!=null&&Attempt(whistle.Dispose))whistle=null;
+            if(simulation!=null)Attempt(()=>{if(simulation.Exhaust!=null)simulation.Exhaust.SplitFunnels=false;simulation.Select(S060EngineMode.Simple);});
             Attempt(Physics.Restore);
             foreach(var frame in Frames??Array.Empty<Transform>())if(frame!=null)frame.gameObject.SetActive(false);
             if(model!=null&&Attempt(model.Dispose))model=null;

@@ -118,6 +118,31 @@ public static class XvHtvRepairAudit
         ControlJoint(game,presentation,shift,"Dynamo",new Vector3(-.5676674f,3.013545f,2.909274f),"dynamo valve",check);
         ControlJoint(game,presentation,shift,"BrakeCompressor",XvHtvExternalAudit.BrakeCompressorHome,"brake-compressor valve",check);
     }
+    // The joint a native ButtonBase makes in Initialize: fixed
+    // connected anchor, sprung 20 mm travel. Moving the parent alone pulls it back.
+    public static void ReleaseJoint(System.Reflection.Assembly game,object presentation,Action<bool,string> check)
+    {
+        const System.Reflection.BindingFlags All=System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Static;
+        var root=new GameObject("[active brake release fixture]");
+        try
+        {
+            root.transform.SetPositionAndRotation(new Vector3(40,3,-25),Quaternion.identity);
+            var body=root.AddComponent<Rigidbody>();body.isKinematic=true;body.useGravity=false;
+            var release=new GameObject("BrakeCylinderRelease").transform;var interactables=new GameObject("Interactables").transform;interactables.SetParent(root.transform,false);
+            release.SetParent(interactables,false);release.localPosition=new Vector3(.227f,.992f,-2.466f);
+            var control=new GameObject("C brake_cylinder_release");control.transform.SetParent(release,false);control.transform.localPosition=new Vector3(.857f,0,0);control.transform.localRotation=Quaternion.Euler(0,-90,0);
+            var rb=control.AddComponent<Rigidbody>();rb.useGravity=false;var joint=control.AddComponent<ConfigurableJoint>();joint.connectedBody=body;joint.autoConfigureConnectedAnchor=false;
+            Physics.SyncTransforms();
+            Vector3 Connected()=>body.transform.TransformPoint(joint.connectedAnchor);Vector3 Anchor()=>control.transform.TransformPoint(joint.anchor);
+            var home=Anchor();check((Connected()-home).sqrMagnitude<1e-8f,"Fixture brake release starts anchored at its stock place");
+            presentation.GetType().GetMethod("ApplyExternal",All).Invoke(presentation,new object[]{root});
+            check((Anchor()-home-Vector3.forward*XvHtvExternalAudit.ReleaseShift).sqrMagnitude<1e-8f,"Brake release moves between the wheels");
+            check((Connected()-Anchor()).sqrMagnitude<1e-8f,"Brake release joint moves with its handle, not pulled back to the wheel");
+            presentation.GetType().GetMethod("BeforeExternalUnload",All).Invoke(presentation,new object[]{root});
+            check((Anchor()-home).sqrMagnitude<1e-8f&&(Connected()-home).sqrMagnitude<1e-8f,"Restoring returns the brake release and its joint exactly");
+        }
+        finally{Object.DestroyImmediate(root);}
+    }
     static void ControlJoint(System.Reflection.Assembly game,object presentation,float shift,string name,Vector3 stock,string label,Action<bool,string> check)
     {
         const System.Reflection.BindingFlags All=System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Static;
@@ -194,6 +219,8 @@ public static class XvHtvRepairAudit
             ("end-wheel-persp-L",new Vector3(-.95f,.75f,8.10f),new Vector3(-1.6f,-.05f,.35f),-42f),
             ("end-wheel-persp-L2",new Vector3(-.95f,.75f,8.10f),new Vector3(-1.5f,.25f,-.6f),-42f),
             ("end-wheel-persp-L-rear",new Vector3(-.95f,.75f,-2.95f),new Vector3(-1.6f,-.05f,.35f),-42f),
+            ("brake-release-R",new Vector3(1.1f,.85f,-2.99f),new Vector3(5,.25f,0),.95f),
+            ("brake-release-below",new Vector3(1.1f,1.0f,-2.99f),new Vector3(3,-1.2f,1.6f),.6f),
             ("dynamo-L",new Vector3(-.6f,3.0f,5.4f),new Vector3(-5,3.0f,0),3.6f),
             ("compressor-valve-L",new Vector3(-.85f,2.5f,5.6f),new Vector3(-2.2f,.8f,4.5f),1.2f),
             ("compressor-valve-front",new Vector3(-.6f,2.4f,5.6f),new Vector3(-.4f,.3f,6f),1.6f),

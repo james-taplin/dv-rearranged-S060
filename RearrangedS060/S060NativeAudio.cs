@@ -27,9 +27,19 @@ namespace RearrangedS060
                 prefix: new HarmonyMethod(typeof(S060NativeAudio), nameof(AudioReturning)));
         }
         private static void AudioReady(TrainAudio __instance, TrainCar trainCar)
-        { if (trainCar != null && Placements.TryGetValue(trainCar, out var owner)) owner.Add(__instance.transform); }
+        {
+            if (trainCar != null && Placements.TryGetValue(trainCar, out var owner)) owner.Add(__instance.transform);
+#if B99_S060_ARTICULATED
+            S060FairlieWhistle.AudioReady(__instance, trainCar);
+#endif
+        }
         private static void AudioReturning(TrainAudio __instance, TrainCar ___car)
-        { if (___car != null && Placements.TryGetValue(___car, out var owner)) owner.Restore(__instance.transform); }
+        {
+            if (___car != null && Placements.TryGetValue(___car, out var owner)) owner.Restore(__instance.transform);
+#if B99_S060_ARTICULATED
+            S060FairlieWhistle.AudioReturning(__instance, ___car);
+#endif
+        }
 
         internal static Placement Translate(TrainCar car, Vector3 offset) => new Placement(car, offset, null, true);
         internal static Placement Follow(TrainCar car, Vector3 offset, Transform frame) => new Placement(car, offset, frame, false);

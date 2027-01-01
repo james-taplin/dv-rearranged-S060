@@ -19,6 +19,9 @@ namespace RearrangedS060
         private Coroutine pending;
         private bool waitingReported;
         private bool restoringSave;
+        // The pending selection is a random spawn choice: nobody asked for it, so
+        // it gives way to stock when it does not fit.
+        private bool spawnChoice;
         private bool saveFailureLogged;
         private void ReportSaveFailure(string what, Exception ex)
         {
@@ -54,7 +57,13 @@ namespace RearrangedS060
             if (S060MultiplayerSync.DeferAutomatic(candidate)) return;
             var owner = For(candidate);
             if (owner == null) return;
-            owner.state.SelectInitial(Main.Options.PickInitial(Random));
+            if (!owner.state.HasSelection)
+            {
+                // Garage, museum and restoration locomotives are unique cars.
+                var pick = candidate.uniqueCar ? S060Selection.Stock : Main.Options.PickInitial(Random);
+                owner.state.SelectInitial(pick);
+                owner.spawnChoice = !pick.IsStock;
+            }
             owner.StartPending();
         }
 
@@ -71,7 +80,7 @@ namespace RearrangedS060
                 S060Conversion.SwitchTo(candidate, selection, restoring);
                 owner.CancelPending();
                 owner.state.RecordApplied(selection);
-                owner.restoringSave = false;
+                owner.restoringSave = owner.spawnChoice = false;
                 S060MultiplayerSync.OnApplied(candidate, selection);
                 owner.Status = message = candidate.ID + ": " + selection.Description;
                 Main.Logger.Log(message);
@@ -156,12 +165,37 @@ namespace RearrangedS060
                     var selection = state.Pending.Value;
                     try
                     {
+#if B99_S060_ARTICULATED
+                        bool spawnTender = spawnChoice && selection.Arrangement == S060Arrangement.Tender;
+                        if (spawnTender) S060TenderConversion.RequireSpawnRoom(car);
+#endif
                         S060Conversion.SwitchTo(car, selection, restoringSave);
+#if B99_S060_ARTICULATED
+                        if (spawnTender) S060TenderConversion.SettleSpawned(car);
+#endif
                         state.RecordApplied(selection);
                         S060MultiplayerSync.OnApplied(car, selection);
-                        restoringSave = false;
-                        Status = "Restored " + selection.Description;
+                        Status = (spawnChoice ? "Spawned as " : "Restored ") + selection.Description;
+                        restoringSave = spawnChoice = false;
                         Main.Logger.Log(car.ID + ": " + Status);
+                    }
+                    catch (Exception ex) when (spawnChoice)
+                    {
+                        spawnChoice = false;
+                        try
+                        {
+                            if (S060Conversion.Current(car) != null) S060Conversion.SwitchTo(car, S060Selection.Stock);
+                            state.RecordApplied(S060Selection.Stock);
+                            S060MultiplayerSync.OnApplied(car, S060Selection.Stock);
+                            Status = "Stock 0-6-0 (random " + selection.Name + " was not possible here: " + ex.Message + ")";
+                            Main.Logger.Log(car.ID + ": " + Status);
+                        }
+                        catch (Exception recovery)
+                        {
+                            Status = "Random arrangement failed; restore stock with the radio.";
+                            Main.Logger.LogException(car.ID + ": " + Status, ex);
+                            Main.Logger.LogException(car.ID + ": stock could not be restored", recovery);
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -203,6 +237,9 @@ namespace RearrangedS060
                 {
                     owner = For(__instance.GetComponent<TrainCar>());
                     if (owner == null) return;
+                    // Not applied yet. A restored selection skips the room checks,
+                    // so an untried random choice reloads as stock.
+                    if (owner.spawnChoice && owner.HasPending) return;
                     owner.state.SelectInitial(S060Selection.Stock);
 #if B99_S060_ARTICULATED
                     // Invalid live wheel condition keeps the last recorded
@@ -257,6 +294,7 @@ namespace RearrangedS060
                 owner.CancelPending();
                 owner.waitingReported = false;
                 owner.restoringSave = true;
+                owner.spawnChoice = false;
                 if (!owner.state.Load(simCarState?[S060SavedState.SaveKey]))
                 {
                     owner.Status = "Unsupported save data retained; choose an arrangement to replace it.";
@@ -281,7 +319,7 @@ namespace RearrangedS060
                     owner.CancelPending();
                     owner.state.Reset();
                     owner.waitingReported = false;
-                    owner.restoringSave = false;
+                    owner.restoringSave = owner.spawnChoice = false;
                     owner.Status = null;
                 }
                 try

@@ -123,8 +123,8 @@ public static class ExhaustNativeAudit
                     Check((string)Get(smoke, "chuffEventPortId") == engine + ".CHUFF_EVENT", "chimney source mode " + mode);
                     Check(SubscriberCount(ports["steamEngine.CHUFF_EVENT"]) == (mode == 1 ? 0 : 2), "main event subscriptions");
                     Check(SubscriberCount(ports["rs060FrontEngine.CHUFF_EVENT"]) == (mode == 0 ? 0 : 2), "secondary event subscriptions");
-                    Check((float)Get(audio, "mediumPressureThreshold") == (mode == 1 ? 3 : 7), "pressure band restores");
-                    Check((float)Get(audio, "highPressureThreshold") == (mode == 1 ? 4.5f : 11), "high pressure band restores");
+                    Check((float)Get(audio, "mediumPressureThreshold") == 7, "authored pressure band kept");
+                    Check((float)Get(audio, "highPressureThreshold") == 11, "authored high pressure band kept");
                     if (mode == 1)
                     {
                         ResetPulse(smoke);
@@ -172,6 +172,7 @@ public static class ExhaustNativeAudit
                     Check((string)Get(audio, "chuffEventPortId") == "steamEngine.CHUFF_EVENT" && (float)Get(audio, "mediumPressureThreshold") == 7, "authored reader state restored");
                     audioInit.Invoke(audio, new[] { car, flow }); smokeInit.Invoke(smoke, new[] { flow });
                 }
+            ValidateFairlieFunnels(mod, presentation, owner, modeField, bank, refresh, root, audioObject, audio, smoke, template, chuffType, smokeType, flow, ports);
             var detachedObject = new GameObject("detached interior audio reader");
             var detached = detachedObject.AddComponent(chuffType); SetupChuff(detached, chuffType);
             audioInit.Invoke(detached, new[] { car, flow });
@@ -208,6 +209,133 @@ public static class ExhaustNativeAudit
             if (harmony != null) harmony.GetType().GetMethod("UnpatchAll").Invoke(harmony, new object[] { "s060.exhaust.offline.audit" });
             AppDomain.CurrentDomain.AssemblyResolve -= Resolve;
         }
+    }
+    // James, 1 Jan 2027: a funnel at each end of the Double Fairlie, each on its
+    // own engine; the rear one is the S282 Triplex tender's LP exhaust.
+    private static void ValidateFairlieFunnels(Assembly mod, Type presentation, object owner, FieldInfo modeField, object bank, MethodInfo refresh, GameObject root,
+        GameObject audioObject, Component audio, Component smoke, Component template, Type chuffType, Type smokeType, object flow, IDictionary ports)
+    {
+        var split = presentation.GetField("SplitFunnels", Fields);
+        void Select(int mode, bool fairlie) { split.SetValue(owner, fairlie); modeField.SetValue(bank, Enum.ToObject(modeField.FieldType, mode)); refresh.Invoke(owner, null); }
+        Component[] Extras() => audioObject.transform.parent.GetComponentsInChildren<Component>(true).Where(c => c != null && c.GetType() == chuffType && c.name.StartsWith("[S060 Fairlie")).ToArray();
+        template.transform.localPosition = new Vector3(0, 3.6f, 3.19f);
+        for (int cycle = 0; cycle < 3; cycle++)
+        {
+            Select(1, true);
+            Check((string)Get(audio, "chuffEventPortId") == "steamEngine.CHUFF_EVENT" && (string)Get(smoke, "chuffEventPortId") == "steamEngine.CHUFF_EVENT", "Fairlie front funnel follows the front engine");
+            Check(SubscriberCount(ports["steamEngine.CHUFF_EVENT"]) == 2 && SubscriberCount(ports["rs060FrontEngine.CHUFF_EVENT"]) == 1, "Fairlie front sound and smoke on HP, one rear sound on LP");
+            var extra = Extras().Single();
+            Check((string)Get(extra, "chuffEventPortId") == "rs060FrontEngine.CHUFF_EVENT" && (string)Get(extra, "exhaustPressurePortId") == "rs060FrontEngine.EXHAUST_PRESSURE" && (string)Get(extra, "chuffFrequencyPortId") == "rs060FrontEngine.CHUFF_FREQUENCY", "rear sound follows every LP engine port");
+            Check(Vector3.Distance(extra.transform.localPosition, new Vector3(0, 3.6f, 2 * -2.4f - 3.19f)) < .0001f && (Transform)Get(Get(extra, "regularChuffConfig"), "parent") == extra.transform, "rear sound is emitted at the rear funnel");
+            var native = (AnimationCurve)Get(template, "pressureToVolumeCurve"); var low = (AnimationCurve)Get(extra, "pressureToVolumeCurve");
+            foreach (float pressure in new[] { 1f, 2f, 4f, 8f }) Check(Mathf.Abs(low.Evaluate(1 + (pressure - 1) * .85f) - native.Evaluate(pressure)) < .001f, "rear LP loudness matches the S282 Triplex tuning");
+            Check(Mathf.Abs((float)Get(extra, "mediumPressureThreshold") - 6.1f) < .001f && Mathf.Abs((float)Get(extra, "highPressureThreshold") - 9.5f) < .001f, "rear LP clip bands match the S282 Triplex tuning");
+            Select(1, false);
+            Check(Extras().Length == 0 && (string)Get(audio, "chuffEventPortId") == "rs060FrontEngine.CHUFF_EVENT", "the Meyer keeps its single LP chimney");
+        }
+        Select(1, true); Select(0, false);
+        Check(Extras().Length == 0 && SubscriberCount(ports["rs060FrontEngine.CHUFF_EVENT"]) == 0 && SubscriberCount(ports["steamEngine.CHUFF_EVENT"]) == 2, "removing the Fairlie restores the stock funnel");
+
+        var authored = new GameObject("authored particles"); authored.transform.SetParent(root.transform); var place = authored.transform;
+        foreach (var name in new[] { "SteamSafetyRelease", "SteamExhaust" }) { var step = new GameObject(name); step.transform.SetParent(place, false); place = step.transform; }
+        foreach (var name in new[] { "GasWispy", "GasWave" })
+        {
+            var go = new GameObject(name); go.transform.SetParent(place, false); var ps = go.AddComponent<ParticleSystem>();
+            var size = ps.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, .3f, 1, 1));
+        }
+        var parent = new GameObject("rear steam"); parent.transform.SetParent(root.transform);
+        var steam = mod.GetType("RearrangedS060.S060FairlieRearSteam", true);
+        var emitters = (string[])steam.GetField("Emitters", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        Check(!emitters.Contains("DynamoSteam") && !emitters.Contains("SteamSmoke") && emitters.Contains("Whistle") && emitters.Contains("SteamSafetyRelease"), "rear dynamo jet removed, rear whistle steam kept");
+        var rear = (Component)steam.GetMethod("BuildExhaust", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { parent.transform, authored.transform, smoke });
+        var plume = (GameObject)Get(rear, "smokeParticlesParent");
+        Check(Vector3.Dot(plume.transform.forward, Vector3.up) > .999f && plume.GetComponentsInChildren<ParticleSystem>(true).Length == 2, "white steam plume points up the rear funnel");
+        var wave = plume.transform.Find("GasWave").GetComponent<ParticleSystem>();
+        Check(Mathf.Abs(wave.sizeOverLifetime.size.curveMax.Evaluate(0) - .18182f) < .0001f && Mathf.Abs(wave.inheritVelocity.curveMultiplier - 1f / 3) < .0001f, "plume carries the S282's own settings");
+        smokeType.GetMethod("Init").Invoke(rear, new[] { flow });
+        SetValue(ports["steamEngine.EXHAUST_PRESSURE"], 8); SetValue(ports["rs060FrontEngine.EXHAUST_PRESSURE"], 1);
+        AdvanceEvent(ports["steamEngine.CHUFF_EVENT"]); AdvanceEvent(ports["rs060FrontEngine.CHUFF_EVENT"]);
+        Check(Get(rear, "chuffCoro") == null, "no rear exhaust from the front engine, nor from a cold rear engine");
+        SetValue(ports["rs060FrontEngine.EXHAUST_PRESSURE"], 3); AdvanceEvent(ports["steamEngine.CHUFF_EVENT"]);
+        Check(Get(rear, "chuffCoro") == null, "a front chuff never pulses the rear funnel");
+        AdvanceEvent(ports["rs060FrontEngine.CHUFF_EVENT"]);
+        Check(Get(rear, "chuffCoro") != null, "the rear engine's own chuff pulses the rear funnel");
+        smokeType.GetMethod("Deinit").Invoke(rear, null);
+        Check(SubscriberCount(ports["rs060FrontEngine.CHUFF_EVENT"]) == 0, "rear exhaust unsubscribes");
+        foreach (var engine in new[] { "steamEngine", "rs060FrontEngine" }) SetValue(ports[engine + ".EXHAUST_PRESSURE"], 1);
+        UnityEngine.Object.DestroyImmediate(parent); UnityEngine.Object.DestroyImmediate(authored);
+    }
+    // Unity does not copy fields of types loaded from outside the project, as the
+    // game does when it copies its own prefab: supply them from the template.
+    private static Component whistleTemplate;
+    private static void CopyWhistleFields(object __0)
+    {
+        var copy = (Component)__0; var type = copy.GetType(); var definition = type.GetNestedType("Layer"); var from = (Array)Get(whistleTemplate, "layers"); var layers = Array.CreateInstance(definition, from.Length);
+        for (int i = 0; i < from.Length; i++)
+        {
+            var layer = Activator.CreateInstance(definition); var old = from.GetValue(i); layers.SetValue(layer, i);
+            Set(layer, "source", copy.transform.Find(((Component)Get(old, "source")).name).GetComponent<AudioSource>()); Set(layer, "volumeCurve", Get(old, "volumeCurve"));
+        }
+        Set(copy, "layers", layers); Set(copy, "linearPitchLerp", false);
+        Set(copy.GetComponents<Component>().Single(c => c.GetType().Name == "LayeredAudioPortReader"), "portId", "whistle.EXT_IN");
+    }
+    // The second whistle note, through native pooling and the native reader.
+    private static void ValidateFairlieWhistle(Assembly game, Assembly mod, object harmony, GameObject carObject, object car, object flow, IDictionary ports,
+        Type layerType, Component nativeAudio, MethodInfo setup, MethodInfo returning)
+    {
+        var readerType = game.GetType("DV.Simulation.Ports.LayeredAudioPortReader", true); var layerDefinition = layerType.GetNestedType("Layer");
+        Transform Whistle(Transform audioRoot)
+        {
+            var at = audioRoot;
+            foreach (var name in new[] { "[sim] Engine", "Whistle" }) { var go = new GameObject(name); go.transform.SetParent(at, false); at = go.transform; }
+            var sound = new GameObject("Whistle_Layered"); sound.SetActive(false); sound.transform.SetParent(at, false); sound.transform.localPosition = new Vector3(.29f, 3.3f, -.06f);
+            var layered = sound.AddComponent(layerType); var layers = Array.CreateInstance(layerDefinition, 3);
+            string[] names = { "steam_whistle_chime1", "steam_whistle_chime2", "steam_whistle_chord_steam" }; float[] pitches = { 1.25f, 2.5f, 1 };
+            for (int i = 0; i < 3; i++)
+            {
+                var go = new GameObject(names[i]); go.transform.SetParent(sound.transform, false); var source = go.AddComponent<AudioSource>(); source.pitch = pitches[i]; source.volume = 0;
+                var layer = Activator.CreateInstance(layerDefinition); Set(layer, "source", source); Set(layer, "volumeCurve", AnimationCurve.Linear(0, 0, 1, 1)); layers.SetValue(layer, i);
+            }
+            Set(layered, "layers", layers); Set(layered, "linearPitchLerp", false);
+            var reader = sound.AddComponent(readerType); Set(reader, "portId", "whistle.EXT_IN"); sound.SetActive(true); return sound.transform;
+        }
+        var sources = new Func<Transform, AudioSource[]>(t => t.GetComponentsInChildren<AudioSource>(true));
+        var prefab = new GameObject("authored S060 audio"); prefab.SetActive(false); whistleTemplate = Whistle(prefab.transform).GetComponent(layerType);
+        var hook = harmony.GetType().Assembly.GetType("HarmonyLib.HarmonyMethod", true); var patch = harmony.GetType().GetMethod("Patch"); var args = new object[patch.GetParameters().Length];
+        args[0] = mod.GetType("RearrangedS060.S060FairlieWhistle", true).GetMethod("Tune", BindingFlags.Static | BindingFlags.NonPublic);
+        args[1] = Activator.CreateInstance(hook, new object[] { typeof(ExhaustNativeAudit).GetMethod("CopyWhistleFields", BindingFlags.Static | BindingFlags.NonPublic) }); patch.Invoke(harmony, args);
+        var liveryField = car.GetType().GetField("carLivery"); var livery = ScriptableObject.CreateInstance(liveryField.FieldType);
+        var parentField = liveryField.FieldType.GetField("parentType"); var definition = ScriptableObject.CreateInstance(parentField.FieldType);
+        parentField.SetValue(livery, definition); parentField.FieldType.GetField("audioPrefab").SetValue(definition, prefab); liveryField.SetValue(car, livery);
+        var main = Whistle(nativeAudio.transform); var port = ports["whistle.EXT_IN"];
+        var mainReader = main.GetComponent(readerType); readerType.GetMethod("Init").Invoke(mainReader, new[] { car, flow });
+        var type = mod.GetType("RearrangedS060.S060FairlieWhistle", true);
+        Transform[] Copies() => nativeAudio.GetComponentsInChildren<Transform>(true).Where(t => t.name == "[S060 Fairlie rear whistle]").ToArray();
+        var whistle = Activator.CreateInstance(type, Fields, null, new[] { car, flow }, null);
+        for (int cycle = 0; cycle < 3; cycle++)
+        {
+            var copy = Copies().Single(); var note = copy.GetChild(0);
+            Check(SubscriberCount(port) == 2, "both whistles are on the one cord");
+            SetValue(port, .8f);
+            var a = sources(main); var b = sources(note);
+            for (int i = 0; i < 2; i++)
+            {
+                Check(Mathf.Abs(b[i].pitch / a[i].pitch - 1.25f) < .0001f, "second whistle is a major third above");
+                Check(b[i].volume > .5f * a[i].volume && b[i].volume < .8f * a[i].volume && a[i].volume > .7f, "second whistle sits slightly under the main one");
+            }
+            Check(!b[2].enabled && a[2].volume > .7f, "only the main whistle carries the steam hiss");
+            Check(Vector3.Distance(carObject.transform.InverseTransformPoint(note.position), new Vector3(-.29f, 3.3f, -4.74f)) < .0001f, "second whistle sounds at the rear whistle");
+            SetValue(port, 0); Check(b[0].volume == 0, "second whistle stops with the cord");
+            returning.Invoke(null, new[] { nativeAudio, car });
+            Check(Copies().Length == 0 && SubscriberCount(port) == 1, "second whistle leaves before the audio returns to its pool");
+            setup.Invoke(nativeAudio, new[] { car });
+        }
+        type.GetMethod("Dispose").Invoke(whistle, null);
+        Check(Copies().Length == 0 && SubscriberCount(port) == 1 && Mathf.Abs(sources(main)[0].pitch - 1.25f) < .0001f, "removal leaves the native whistle untouched");
+        setup.Invoke(nativeAudio, new[] { car }); Check(Copies().Length == 0, "no second whistle without the Fairlie");
+        readerType.GetMethod("Deinit").Invoke(mainReader, null);
+        UnityEngine.Object.DestroyImmediate(main.parent.parent.gameObject); UnityEngine.Object.DestroyImmediate(prefab); liveryField.SetValue(car, null);
+        UnityEngine.Object.DestroyImmediate(livery); UnityEngine.Object.DestroyImmediate(definition);
     }
     private static void ValidateDetachedAudio(Assembly game, Assembly sim, Assembly mod, object harmony, GameObject root,
         object flow, IDictionary ports, Type portType, Type definition, Type typeEnum, Type valueEnum)
@@ -305,6 +433,8 @@ public static class ExhaustNativeAudit
         Check(crack.transform.parent == frame.transform, "streamed crack source reattaches after native SetupForCar");
         placement.GetType().GetMethod("Dispose").Invoke(placement, null);
         Check(crack.transform.parent == crackParent.transform && crack.transform.localPosition == homeCrack, "Meyer selection cleanup restores original source hierarchy");
+        AddPort(ports, portType, definition, typeEnum, valueEnum, "whistle", "EXT_IN", 0);
+        ValidateFairlieWhistle(game, mod, harmony, carObject, car, flow, ports, layerType, nativeAudio, setup, helper.GetMethod("AudioReturning", BindingFlags.Static | BindingFlags.NonPublic));
         deinit.Invoke(reader, null);
         UnityEngine.Object.DestroyImmediate(audioObject); UnityEngine.Object.DestroyImmediate(interior);
     }

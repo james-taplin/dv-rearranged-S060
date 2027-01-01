@@ -122,6 +122,7 @@ internal static partial class NativeProbe
         var json = JObject.Parse(File.ReadAllText(args[0])); calibration = json["MonoBehaviour"] as JObject ?? json;
         Check((bool?)json["source"]?["nativeDefinition"] == true && (string)json["source"]?["prefabPath"] == "LocoS060/[sim]/steamEngine", "Calibration must come from the exact stock S060 prefab, not an authored donor");
         Check(calibration.Value<int>("numCylinders") == 2 && Math.Abs(calibration.Value<double>("cylinderBore") - .42) < .000001 && Math.Abs(calibration.Value<double>("pistonStroke") - .61) < .000001, "Stock S060 engine dimensions are measured native values");
+        if (args.Length > 1 && args[1] == "--chuffs") { ChuffLevels(); return; }
         if (args.Length > 3 && args[1] == "--matrix")
         {
             // Power matrix only: the envelope first, then the matrix, whose stock
@@ -158,6 +159,7 @@ internal static partial class NativeProbe
         }
         DryopeChecks();
         XvHtvChecks();
+        ChuffLevelChecks();
         var bank = Bank(); Connect(bank); Tick(bank, 100);
         SemanticMapping(bank);
         CalibrationPrecision();

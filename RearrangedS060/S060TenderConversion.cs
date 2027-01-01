@@ -53,6 +53,42 @@ namespace RearrangedS060
             Parts.Car.GetComponentInChildren<BaseControlsOverrider>(true)?.Handbrake?.Set(0f);
         }
 
+        // A random spawn has no player to clear the track, so the whole tender must
+        // fit on the locomotive's own track with nothing standing there.
+        internal static void RequireSpawnRoom(TrainCar car)
+        {
+            RequireRearFree(car);
+            if (Globals.G?.Types == null || !Globals.G.Types.TryGetLivery(S060TenderIdentity.Livery, out var livery) || livery?.prefab == null)
+                throw new InvalidOperationException(S060TenderIdentity.Livery + " is unavailable.");
+            var track = car.RearBogie != null ? car.RearBogie.track : null;
+            if (track == null) throw new InvalidOperationException("No track under the rear bogie.");
+            float length = livery.prefab.GetComponent<TrainCar>().InterCouplerDistance;
+            var rear = car.rearCoupler.transform.position;
+            var end = rear - car.transform.forward * length;
+            var (found, closest) = RailTrack.GetClosest(end, 0f, new[] { track });
+            // Two metres allows for the sweep of a curve over the tender's length.
+            if (found == null || !closest.HasValue ||
+                Vector3.ProjectOnPlane((Vector3)closest.Value.position + WorldMover.currentMove - end, Vector3.up).magnitude > 2f)
+                throw new InvalidOperationException("Not enough track behind for the tender.");
+            var centre = (rear + end) * .5f + car.transform.up;
+            foreach (var hit in UnityEngine.Physics.OverlapBox(centre, new Vector3(1.4f, 1.5f, length * .5f), car.transform.rotation))
+            {
+                var other = hit.GetComponentInParent<TrainCar>();
+                if (other != null && other != car) throw new InvalidOperationException("Another vehicle is standing where the tender goes.");
+            }
+        }
+
+        // The game leaves a spawned locomotive on its handbrake. This one has no
+        // handbrake wheel, so its tender holds it instead.
+        internal static void SettleSpawned(TrainCar car)
+        {
+            var tender = car.rearCoupler?.coupledTo?.train;
+            if (tender == null || tender.carLivery?.id != S060TenderIdentity.Livery) throw new InvalidOperationException("Its tender was not attached.");
+            if (!tender.brakeSystem.hasHandbrake) return;
+            tender.brakeSystem.SetHandbrakePosition(1f);
+            car.brakeSystem.SetHandbrakePosition(0f);
+        }
+
         // Spawn the shortened tender behind a freshly converted locomotive and
         // couple it (air hose and cocks included). Saved consists restore
         // their own tender, and remote clients receive the host's car.
@@ -83,6 +119,10 @@ namespace RearrangedS060
                     " (missing " + missing + "); no tender was attached. Check RearrangedS060/assets/Tender/ccl_bundle.");
                 return;
             }
+            // The game removes an unused locomotive once the player is far away.
+            // Its tender goes with it, instead of being left on the track.
+            var unused = UnusedTrainCarDeleter.Instance;
+            if (unused != null && tender.logicCar != null && unused.GetUnusedTrainCarsList().Contains(car)) unused.MarkForDelete(tender.logicCar);
             // Bring the tender's front coupler to the locomotive's rear coupler.
             var gap = car.rearCoupler.transform.position - tender.frontCoupler.transform.position;
             tender.SetTrack(track, tender.transform.position + tender.transform.forward * tender.Bounds.center.z +
@@ -200,7 +240,14 @@ namespace RearrangedS060
             Box(-2f, -1.19f, 1.28f, 1.598f, -3.48f, -3.37f),
             Box(1.19f, 2f, 1.28f, 1.598f, -3.48f, -3.37f),
             Box(-2f, -1.295f, 1.28f, 1.63f, -3.48f, -3.37f),
-            Box(1.295f, 2f, 1.28f, 1.63f, -3.48f, -3.37f)
+            Box(1.295f, 2f, 1.28f, 1.63f, -3.48f, -3.37f),
+            // The pillar tops hung below the door lintels as open boxes
+            // (James, 31 Dec 2026). End them level with the lintels, and cut
+            // the last strip of cab back between the gussets and corner blocks.
+            Box(-2f, -1.195f, 3.27f, 3.357f, -3.56f, -3.39f),
+            Box(1.195f, 2f, 3.27f, 3.357f, -3.56f, -3.39f),
+            Box(-1.2285f, -1.195f, 3.27f, 3.545f, -3.56f, -3.437f),
+            Box(1.195f, 1.2285f, 3.27f, 3.545f, -3.56f, -3.437f)
         }.Concat(UnderRoofCuts()).ToArray();
 
         private static readonly Bounds[] RearGlassCut =
@@ -225,7 +272,7 @@ namespace RearrangedS060
             var filters = shell.GetComponentsInChildren<MeshFilter>(true);
             var shells = shell.Find("body");
             foreach (var f in filters.Where(f => f.transform.IsChildOf(shells) || f.name == "s060_buffer_stems"))
-                Cut(f, BodyCuts, fixedParts);
+                Cut(f, car.transform, BodyCuts, fixedParts);
             var cab = ReplaceCabLods();
 
             var windows = body.Find("windows");
@@ -495,18 +542,22 @@ namespace RearrangedS060
             return target;
         }
 
-        private void CutRenderers(Transform root, Edits owner)
+        // The game moves the interior to the car as a separate step, so while it
+        // loads the two can be a few millimetres apart. The ceiling clears the
+        // cuts by only 4 mm: measured from the car, they opened hairline gaps.
+        // The interior prefab shares the car's origin, so cut in its own space.
+        private void CutRenderers(Transform root, Transform space, Edits owner)
         {
             if (root == null) return;
             foreach (var f in root.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name.StartsWith("s060_cab")))
-                Cut(f, BodyCuts, owner);
+                Cut(f, space, BodyCuts, owner);
         }
 
-        private void Cut(MeshFilter filter, Bounds[] cuts, Edits owner)
+        private void Cut(MeshFilter filter, Transform space, Bounds[] cuts, Edits owner)
         {
             var source = filter.sharedMesh;
             if (source == null || !source.isReadable) return;
-            var copy = S060FairlieClearance.TrimBoxes(source, filter.transform, car.transform, cuts, " (open tender cab)");
+            var copy = S060FairlieClearance.TrimBoxes(source, filter.transform, space, cuts, " (open tender cab)");
             if (copy != null) owner.Replace(filter, copy);
         }
 
@@ -623,8 +674,8 @@ namespace RearrangedS060
             foreach (float side in new[] { -1f, 1f })
                 end.PrismZ(rear, front, new[]
                 {
-                    new Vector2(side * 1.228f, 3.357f), new Vector2(side * 1.30f, 3.357f),
-                    new Vector2(side * 1.318f, 3.492f), new Vector2(side * 1.228f, 3.562f)
+                    new Vector2(side * 1.222f, 3.356f), new Vector2(side * 1.30f, 3.356f),
+                    new Vector2(side * 1.318f, 3.492f), new Vector2(side * 1.222f, 3.567f)
                 });
             AddPart("[S060 tender roof lip]", end, paint);
             AddPart("[S060 tender roof underside]", under, ceiling);
@@ -656,7 +707,7 @@ namespace RearrangedS060
             UnloadInterior(interior);
             interior = value;
             if (value == null) return;
-            CutRenderers(value.transform.Find("Static"), cabParts);
+            CutRenderers(value.transform.Find("Static"), value.transform, cabParts);
             cabParts.Hide(value.transform.Find("Center/CoalDump"));
             // No locomotive handbrake: the tender's handbrake is used.
             cabParts.Hide(value.transform.Find("Back/Handbrake"));

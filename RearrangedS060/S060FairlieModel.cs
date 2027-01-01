@@ -562,7 +562,11 @@ namespace RearrangedS060
             var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
             b.Box(new Vector3(-half,flange,rear),new Vector3(half,top,beam));
             b.Box(new Vector3(-web,under,rear),new Vector3(web,flange,beam));
-            b.Box(new Vector3(-half,low,knee),new Vector3(half,flange,beam));
+            // Full width only as a plate against the beam: the swinging cylinders
+            // reach in to x .385, and their relief cut a wider block open.
+            const float plate=3.792f;
+            b.Box(new Vector3(-web,low,knee),new Vector3(web,flange,plate));
+            b.Box(new Vector3(-half,low,plate),new Vector3(half,flange,beam));
             NativePart(BodyRoot.transform,Finish(b,"Fairlie front chassis"),source);
         }
         // James: the rear half shows daylight between the bottom of the tank and
@@ -570,19 +574,32 @@ namespace RearrangedS060
         // section as the front chassis above, mirrored about the cab: a flange
         // x +/-.61 at y 1.51..1.62 over the wheel crowns, and a narrower web
         // x +/-.38 down to y 1.38 inside them. z runs from the cab's rear wall
-        // to just short of the mirrored front downturn (-8.40).
+        // to the end beam, where it turns down behind the beam as the front one
+        // does: the beam is carried by this frame, not by the swinging cylinders
+        // (James, 1 Jan 2027).
         private void BuildRearChassis(MeshRenderer source)
         {
-            const float half=.61f,web=.38f,under=1.38f,flange=1.51f,top=1.62f,front=S060FairliePlan.CabRear,end=-8.40f;
+            const float half=.61f,web=.38f,under=1.38f,flange=1.51f,top=1.62f,front=S060FairliePlan.CabRear,knee=-8.40f,plate=-8.592f,end=-8.64f,low=.96f;
             var b=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
             b.Box(new Vector3(-half,flange,end),new Vector3(half,top,front));
             b.Box(new Vector3(-web,under,end),new Vector3(web,flange,front));
+            b.Box(new Vector3(-web,low,plate),new Vector3(web,flange,knee));
+            b.Box(new Vector3(-half,low,end),new Vector3(half,flange,plate));
             NativePart(BodyRoot.transform,Finish(b,"Fairlie rear chassis"),source);
             // James, 18 Dec: no floor when looking up under the cab. The native
             // floor is the interior cab (top y 1.60-1.62), with no underside; this
             // closes it, above the driver flanges (about y 1.45).
             var floor=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
             floor.Box(new Vector3(-1.25f,1.53f,S060FairliePlan.CabRear),new Vector3(1.25f,1.59f,S060FairliePlan.CabFront));
+            // The driver's footwell is sunk below that plate (x +/-.62, floor y
+            // 1.40, z -2.40..-1.35) and the interior has no outside faces, so from
+            // below its walls, damper and ash-dump rods showed through. A pan
+            // closes it: just above the frame tops (1.31) where the bogies stay
+            // under y 1.20, and only skinning the walls nearer the wheels.
+            floor.Box(new Vector3(-.64f,1.315f,-2.72f),new Vector3(.64f,1.535f,-2.06f));
+            floor.Box(new Vector3(-.64f,1.385f,-2.06f),new Vector3(.64f,1.535f,-1.316f));
+            // Cross stretcher, hiding the inner end of the brake release pipe.
+            floor.Box(new Vector3(-.40f,1.13f,-2.70f),new Vector3(.40f,1.32f,-2.57f));
             NativePart(BodyRoot.transform,Finish(floor,"Fairlie cab floor underside"),source);
         }
         // Authoring entry point: only original procedural geometry is exported.

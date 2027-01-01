@@ -10,6 +10,16 @@ namespace RearrangedS060
     // Source meshes remain immutable; the conversion owns any returned copy.
     internal static class S060FairlieClearance
     {
+        // Designed car-space pose of an engine's bogie on straight level track.
+        // Never use the live bogie here: a loco that loads on a curve has its
+        // bogies already turned, and the sweep then reached the end beam and cut
+        // away its back plate, frame and lamps (James, 1 Jan 2027).
+        private static Matrix4x4 Designed(Transform frame,Quaternion swing)
+        {
+            bool rear=(frame.localRotation*Vector3.forward).z<0;
+            return Matrix4x4.TRS(new Vector3(0,0,S060FairliePlan.Centre(rear)),swing,Vector3.one)
+                *Matrix4x4.TRS(frame.localPosition,frame.localRotation,frame.localScale)*frame.worldToLocalMatrix;
+        }
         internal static Bounds[] CylinderSweep(Transform car,IEnumerable<Transform> frames)
         {
             var result=new List<Bounds>();
@@ -20,31 +30,25 @@ namespace RearrangedS060
                 var cylinders=root==null?Array.Empty<MeshFilter>():root.GetComponentsInChildren<MeshFilter>(true)
                     .Where(f=>f.name.StartsWith("Native S060 cylinder ",StringComparison.Ordinal)&&f.sharedMesh!=null).ToArray();
                 if(cylinders.Length!=2)throw new InvalidOperationException("Two complete native Fairlie cylinder castings required per engine.");
-                var parent=frame.parent;var home=parent.localRotation;
-                try
+                foreach(var filter in cylinders)
                 {
-                    foreach(var filter in cylinders)
+                    var mesh=filter.sharedMesh;if(!mesh.isReadable)throw new InvalidOperationException("Readable native cylinder required for measured Fairlie relief.");
+                    var vertices=mesh.vertices;var points=mesh.triangles.Distinct().Select(i=>vertices[i]).ToArray();
+                    if(points.Length==0)throw new InvalidOperationException("Native Fairlie casting has no referenced geometry.");
+                    bool initialized=false;var bounds=new Bounds();
+                    void Sample(Quaternion swing)
                     {
-                        var mesh=filter.sharedMesh;if(!mesh.isReadable)throw new InvalidOperationException("Readable native cylinder required for measured Fairlie relief.");
-                        var vertices=mesh.vertices;var points=mesh.triangles.Distinct().Select(i=>vertices[i]).ToArray();
-                        if(points.Length==0)throw new InvalidOperationException("Native Fairlie casting has no referenced geometry.");
-                        bool initialized=false;var bounds=new Bounds();
-                        void Sample()
+                        var matrix=Designed(frame,swing)*filter.transform.localToWorldMatrix;
+                        foreach(var p in points)
                         {
-                            var matrix=car.worldToLocalMatrix*filter.transform.localToWorldMatrix;
-                            foreach(var p in points)
-                            {
-                                var point=matrix.MultiplyPoint3x4(p);
-                                if(!initialized){bounds=new Bounds(point,Vector3.zero);initialized=true;}else bounds.Encapsulate(point);
-                            }
+                            var point=matrix.MultiplyPoint3x4(p);
+                            if(!initialized){bounds=new Bounds(point,Vector3.zero);initialized=true;}else bounds.Encapsulate(point);
                         }
-                        parent.localRotation=home;Sample();
-                        foreach(float yaw in new[]{-6f,0f,6f})foreach(float pitch in new[]{-1f,1f})foreach(float roll in new[]{-1f,1f})
-                        {parent.localRotation=home*Quaternion.Euler(pitch,yaw,roll);Sample();}
-                        bounds.Expand(.016f);result.Add(bounds);
                     }
+                    Sample(Quaternion.identity);
+                    foreach(float yaw in new[]{-6f,0f,6f})foreach(float pitch in new[]{-1f,1f})foreach(float roll in new[]{-1f,1f})Sample(Quaternion.Euler(pitch,yaw,roll));
+                    bounds.Expand(.016f);result.Add(bounds);
                 }
-                finally{parent.localRotation=home;}
             }
             return result.ToArray();
         }
@@ -68,20 +72,15 @@ namespace RearrangedS060
             foreach(var frame in frames)
             {
                 if(frame==null||frame.parent==null)throw new InvalidOperationException("Fairlie steam-leg sweep requires its native bogie parent.");
-                var parent=frame.parent;var home=parent.localRotation;
-                try
+                foreach(int side in new[]{-1,1})
                 {
-                    foreach(int side in new[]{-1,1})
-                    {
-                        var socket=frame.Find("[Fairlie three-axle frame]/Native steam socket "+side)??throw new InvalidOperationException("Native cylinder admission socket missing.");
-                        var path=new List<Vector2>();
-                        int steps=Mathf.RoundToInt(2*SlotYawDegrees/SlotStepDegrees);
-                        for(int k=0;k<=steps;k++)
-                        {parent.localRotation=home*Quaternion.Euler(0,-SlotYawDegrees+k*SlotStepDegrees,0);var p=car.InverseTransformPoint(socket.position);path.Add(new Vector2(p.x,p.z));}
-                        result.AddRange(Slot(path,SteamLegRadius));
-                    }
+                    var socket=frame.Find("[Fairlie three-axle frame]/Native steam socket "+side)??throw new InvalidOperationException("Native cylinder admission socket missing.");
+                    var path=new List<Vector2>();
+                    int steps=Mathf.RoundToInt(2*SlotYawDegrees/SlotStepDegrees);
+                    for(int k=0;k<=steps;k++)
+                    {var p=Designed(frame,Quaternion.Euler(0,-SlotYawDegrees+k*SlotStepDegrees,0)).MultiplyPoint3x4(socket.position);path.Add(new Vector2(p.x,p.z));}
+                    result.AddRange(Slot(path,SteamLegRadius));
                 }
-                finally{parent.localRotation=home;}
             }
             return result.ToArray();
         }
