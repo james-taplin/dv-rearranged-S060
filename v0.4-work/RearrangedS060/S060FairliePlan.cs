@@ -34,6 +34,11 @@ namespace RearrangedS060
             new Bounds(new Vector3(-.975f, 2.925f, -3.465f), new Vector3(.55f, 1.05f, .19f)),
             new Bounds(new Vector3(.975f, 2.925f, -3.465f), new Vector3(.55f, 1.05f, .19f)),
         };
+        // The native brake release (bracket x .227, handle x 1.295, both y .992,
+        // z -2.466) up and back to James's yellow box, 1 Jan 2027: its wire
+        // reaches the cab floor plate and its inner end sits in the cross
+        // stretcher of the under-cab pan.
+        public static readonly Vector3 BrakeReleaseShift = new Vector3(0f, .22f, -.169f);
         public const float FrontCentre = .1498f, RearCentre = -4.9498f;
         public const float DriverRadius = .712128f, CrankRadius = .33535485f;
         public const float InnerAxle = -1.5476f, OuterAxle = 1.5508f;

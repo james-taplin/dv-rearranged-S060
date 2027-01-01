@@ -327,6 +327,7 @@ public static class FairlieNativeAudit
                 for(int i=0;i<t.Length;i+=3)if(Vector3.Dot(Vector3.Cross(v[t[i+1]]-v[t[i]],v[t[i+2]]-v[t[i]]).normalized,(n[t[i]]+n[t[i+1]]+n[t[i+2]]).normalized)<-.2f)bad++;
                 Expect(bad*20<t.Length/3,f.name+" is inside out: "+bad+" of "+t.Length/3+" triangles.");
             }
+            UnderCab(mod,rearBody.transform,clone.transform,contactLog);
             CoalPreview(clone.transform,mod);
             // The coal hatches are cut from the real interior s060_cab, which this
             // offline fixture does not load; the runtime logs their triangle counts.
@@ -376,6 +377,43 @@ public static class FairlieNativeAudit
             if(model!=null)Call(model,"Dispose");if(clone!=null)Object.DestroyImmediate(clone);foreach(var o in owned)if(o!=null)Object.DestroyImmediate(o);
             EditorApplication.Exit(report.passed?0:1);
         }
+    }
+    // James, 1 Jan 2027: the sunken footwell showed through from below, and the
+    // brake release hung low. Actual built pan, and the production release move.
+    static void UnderCab(Assembly mod,Transform fixedBody,Transform car,List<string> contactLog)
+    {
+        var pan=fixedBody.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="Fairlie cab floor underside").ToArray();
+        Expect(pan.Length==1,"Cab floor underside is built.");if(pan.Length!=1)return;
+        for(float x=-.63f;x<=.63f;x+=.09f)for(float z=-2.42f;z<=-1.34f;z+=.06f)
+            Expect(Surface(pan,car,new Ray(new Vector3(x,1.0f,z),Vector3.up),1f)<.392f,"Cab floor pan covers the sunken footwell (y 1.40) from below at "+x.ToString("F2")+","+z.ToString("F2"));
+        foreach(var side in new[]{-1f,1f})for(float z=-2.42f;z<=-1.34f;z+=.06f)
+            Expect(Surface(pan,car,new Ray(new Vector3(side*1.2f,1.42f,z),Vector3.left*side),1f)<.57f,"Cab floor pan closes the footwell side at z "+z.ToString("F2"));
+        Expect(!contactLog.Any(l=>l.Contains("yaw=0 ")&&l.Contains("cab floor underside")),"Running gear clears the cab floor pan on straight track.");
+        var shift=(Vector3)mod.GetType("RearrangedS060.S060FairliePlan",true).GetField("BrakeReleaseShift",All).GetValue(null);
+        // Inner pipe end (.100 m square, x .227-.35) inside the stretcher; the
+        // hanging wire (x 1.03, top y 1.324) reaches the plate (y 1.53).
+        foreach(float x in new[]{.23f,.35f})foreach(float z in new[]{-2.516f,-2.416f})
+        {
+            var p=new Vector3(x,.992f,z)+shift;
+            foreach(var d in new[]{Vector3.right,Vector3.left,Vector3.forward,Vector3.back})Expect(Surface(pan,car,new Ray(p+d,-d),1.2f)<1f,"Brake release pipe end is hidden in the under-cab stretcher.");
+            Expect(Surface(pan,car,new Ray(new Vector3(p.x,.9f,p.z),Vector3.up),1f)<.942f+shift.y-.9f,"Brake release pipe end is hidden from below.");
+        }
+        Expect(1.324f+shift.y>1.53f&&1.324f+shift.y<1.59f,"Brake release wire ends inside the cab floor plate.");
+        var root=new GameObject("[brake release fixture]");
+        try
+        {
+            var anchorBody=root.AddComponent<Rigidbody>();anchorBody.isKinematic=true;anchorBody.useGravity=false;
+            var release=new GameObject("BrakeCylinderRelease").transform;var group=new GameObject("Interactables").transform;group.SetParent(root.transform,false);release.SetParent(group,false);release.localPosition=new Vector3(.227f,.992f,-2.466f);
+            var handle=new GameObject("C brake_cylinder_release").transform;handle.SetParent(release,false);handle.localPosition=new Vector3(.857f,0,0);
+            handle.gameObject.AddComponent<Rigidbody>().useGravity=false;var joint=handle.gameObject.AddComponent<ConfigurableJoint>();joint.connectedBody=anchorBody;joint.autoConfigureConnectedAnchor=false;Physics.SyncTransforms();
+            Vector3 home=handle.position;Expect((joint.connectedAnchor-home).magnitude<1e-4f,"Fixture release joint starts at the handle.");
+            var holder=new GameObject("cab");holder.transform.SetParent(root.transform,false);var cab=holder.AddComponent(mod.GetType("RearrangedS060.S060FairlieCab",true));
+            Call(cab,"MoveRelease",root.transform,root.transform);
+            Expect((handle.position-home-shift).magnitude<1e-4f&&(joint.connectedAnchor-handle.position).magnitude<1e-4f,"Brake release handle and its joint move together.");
+            Call(cab,"RestoreRelease",root.transform);
+            Expect((handle.position-home).magnitude<1e-4f&&(joint.connectedAnchor-home).magnitude<1e-4f,"Brake release handle and its joint restore.");
+        }
+        finally{Object.DestroyImmediate(root);}
     }
     static void CoalPreview(Transform car,Assembly mod)
     {

@@ -123,3 +123,14 @@ Receipt: `build/install-20261218c`. Not seen in game yet.
   - at 6 degrees of bogie swing, each way: 14 axle and 15 wheel contacts.
 - Not established: whether stock S060 axles cross the same plates, or whether any
   of it is visible in the game. The check is unchanged and still fails.
+
+## Brake release and footwell pan - 1 January 2027
+
+- James: move the brake release up and back to his yellow box. Shift (0, +.22, -.169),
+  so the wire ends in the floor plate and the pipe end is hidden in a cross stretcher.
+- James: cab floor see-through from below. The plate at y 1.53 sat above the sunken
+  footwell (floor y 1.40, x +/-.62, z -2.40..-1.35). A pan now covers it: y 1.315 over
+  z -2.72..-2.06, y 1.385 forward of that, where wheel crowns can rise into it above
+  about 2 degrees of bogie swing.
+- Model audit: new checks pass; contacts go from 80 to 88, the 8 new ones all at 6
+  degrees of swing, none straight ahead. Not installed, not seen in game.

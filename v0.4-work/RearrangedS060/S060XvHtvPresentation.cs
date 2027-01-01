@@ -87,7 +87,7 @@ namespace RearrangedS060
                 Reanchor(value.transform.Find("Interactables/"+control));
             }
             var release=value.transform.Find(Release);
-            if(release!=null){Move(release,Vector3.forward*S060XvHtvPlan.BrakeReleaseShift,externalHomes);ShiftButtons(release,S060XvHtvPlan.BrakeReleaseShift);}
+            if(release!=null){Move(release,Vector3.forward*S060XvHtvPlan.BrakeReleaseShift,externalHomes);ShiftButtons(car.transform,release,Vector3.forward*S060XvHtvPlan.BrakeReleaseShift);}
             foreach(string label in new[]{"Dynamo","AirPump"})Move(value.transform.Find("LocoS060_ExternalInteractables_Labels/"+label),front,externalHomes);
         }
         internal const string Release="Interactables/BrakeCylinderRelease";
@@ -95,10 +95,10 @@ namespace RearrangedS060
         // ConfigurableJoint with a fixed connected anchor, so ResetParent cannot
         // re-anchor it: carry the anchor along by the same distance. A button
         // initialized later makes its joint at the moved pose by itself.
-        private void ShiftButtons(Transform part,float shift)
+        internal static void ShiftButtons(Transform car,Transform part,Vector3 shift)
         {
             UnityEngine.Physics.SyncTransforms();
-            var offset=car.transform.TransformVector(Vector3.forward*shift);
+            var offset=car.TransformVector(shift);
             foreach(var joint in part.GetComponentsInChildren<ConfigurableJoint>(true))
             {
                 if(joint.autoConfigureConnectedAnchor)continue;
@@ -138,7 +138,7 @@ namespace RearrangedS060
         {
             var release=external==null?null:external.transform.Find(Release);bool moved=release!=null&&externalHomes.Any(h=>h.Part==release);
             foreach(var home in externalHomes)home.Restore();
-            if(moved)ShiftButtons(release,-S060XvHtvPlan.BrakeReleaseShift);
+            if(moved)ShiftButtons(car.transform,release,Vector3.back*S060XvHtvPlan.BrakeReleaseShift);
             if(external!=null)foreach(string control in Controls)Reanchor(external.transform.Find("Interactables/"+control));
             externalHomes.Clear();external=null;
         }

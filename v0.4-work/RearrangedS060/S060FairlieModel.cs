@@ -583,6 +583,15 @@ namespace RearrangedS060
             // closes it, above the driver flanges (about y 1.45).
             var floor=new S060MeyerBodywork.Builder{Paint=new Vector2(.6868f,.8948f)};
             floor.Box(new Vector3(-1.25f,1.53f,S060FairliePlan.CabRear),new Vector3(1.25f,1.59f,S060FairliePlan.CabFront));
+            // The driver's footwell is sunk below that plate (x +/-.62, floor y
+            // 1.40, z -2.40..-1.35) and the interior has no outside faces, so from
+            // below its walls, damper and ash-dump rods showed through. A pan
+            // closes it: just above the frame tops (1.31) where the bogies stay
+            // under y 1.20, and only skinning the walls nearer the wheels.
+            floor.Box(new Vector3(-.64f,1.315f,-2.72f),new Vector3(.64f,1.535f,-2.06f));
+            floor.Box(new Vector3(-.64f,1.385f,-2.06f),new Vector3(.64f,1.535f,-1.316f));
+            // Cross stretcher, hiding the inner end of the brake release pipe.
+            floor.Box(new Vector3(-.40f,1.13f,-2.70f),new Vector3(.40f,1.32f,-2.57f));
             NativePart(BodyRoot.transform,Finish(floor,"Fairlie cab floor underside"),source);
         }
         // Authoring entry point: only original procedural geometry is exported.
