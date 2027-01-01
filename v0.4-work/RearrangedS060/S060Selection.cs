@@ -50,11 +50,13 @@ namespace RearrangedS060
         internal static string NameOf(S060Arrangement arrangement) => arrangement == S060Arrangement.Tender ? "0-6-0 Tender" : arrangement == S060Arrangement.XvHtv ? "0-6-6-0T Saxon XV HTV" : arrangement == S060Arrangement.Dryope ? "0-6-0T Dryope geared" : arrangement == S060Arrangement.Fairlie ? "0-6+6-0T Double Fairlie Compound" : arrangement == S060Arrangement.FourCoupled
             ? "0-4-0" : arrangement == S060Arrangement.EightCoupled ? "0-8-0" : arrangement == S060Arrangement.SixTwo ? "0-6-2" :
             arrangement == S060Arrangement.Shay ? "Two-truck Shay" : arrangement == S060Arrangement.TenCoupled ? "0-10-0 Tank" : arrangement == S060Arrangement.Meyer ? "0-4+4-0T Meyer Compound" : arrangement == S060Arrangement.Dockside ? "0-4-4-0T Franklin Dockside" : "0-6-0";
-        internal static S060Selection PickInitial(bool randomize, bool six, bool four, bool eight, float scale, Random random, bool trailing = false, bool meyer = false, bool dockside = false, bool ten = false)
+        internal static S060Selection PickInitial(bool randomize, bool six, bool four, bool eight, float scale, Random random, bool trailing = false, bool meyer = false, bool dockside = false, bool ten = false,
+            bool shortSix = false, bool shay = false, bool dryope = false, bool fairlie = false, bool saxon = false, bool tender = false)
         {
             if (!randomize) return Stock;
             var pool = new List<S060Arrangement>();
             if (six) pool.Add(S060Arrangement.SixCoupled);
+            if (shortSix) pool.Add(S060Arrangement.SixCoupled);
             if (four) pool.Add(S060Arrangement.FourCoupled);
             if (eight) pool.Add(S060Arrangement.EightCoupled);
             if (trailing) pool.Add(S060Arrangement.SixTwo);
@@ -62,10 +64,16 @@ namespace RearrangedS060
             if (meyer) pool.Add(S060Arrangement.Meyer);
             if (dockside) pool.Add(S060Arrangement.Dockside);
             if (ten) pool.Add(S060Arrangement.TenCoupled);
+            if (shay) pool.Add(S060Arrangement.Shay);
+            if (dryope) pool.Add(S060Arrangement.Dryope);
+            if (fairlie) pool.Add(S060Arrangement.Fairlie);
+            if (saxon) pool.Add(S060Arrangement.XvHtv);
+            if (tender) pool.Add(S060Arrangement.Tender);
 #endif
             if (pool.Count == 0) return Stock;
-            var selected = pool[random.Next(pool.Count)];
-            return new S060Selection(selected, 1f);
+            int index = random.Next(pool.Count);
+            // Stock and Short Wheelbase share an ID; stock is always first.
+            return shortSix && index == (six ? 1 : 0) ? ForConversion(S060Arrangement.SixCoupled, 1f) : new S060Selection(pool[index], 1f);
         }
         public bool Equals(S060Selection other) => Arrangement == other.Arrangement && Scale == other.Scale;
         public override bool Equals(object obj) => obj is S060Selection other && Equals(other);

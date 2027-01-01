@@ -53,6 +53,42 @@ namespace RearrangedS060
             Parts.Car.GetComponentInChildren<BaseControlsOverrider>(true)?.Handbrake?.Set(0f);
         }
 
+        // A random spawn has no player to clear the track, so the whole tender must
+        // fit on the locomotive's own track with nothing standing there.
+        internal static void RequireSpawnRoom(TrainCar car)
+        {
+            RequireRearFree(car);
+            if (Globals.G?.Types == null || !Globals.G.Types.TryGetLivery(S060TenderIdentity.Livery, out var livery) || livery?.prefab == null)
+                throw new InvalidOperationException(S060TenderIdentity.Livery + " is unavailable.");
+            var track = car.RearBogie != null ? car.RearBogie.track : null;
+            if (track == null) throw new InvalidOperationException("No track under the rear bogie.");
+            float length = livery.prefab.GetComponent<TrainCar>().InterCouplerDistance;
+            var rear = car.rearCoupler.transform.position;
+            var end = rear - car.transform.forward * length;
+            var (found, closest) = RailTrack.GetClosest(end, 0f, new[] { track });
+            // Two metres allows for the sweep of a curve over the tender's length.
+            if (found == null || !closest.HasValue ||
+                Vector3.ProjectOnPlane((Vector3)closest.Value.position + WorldMover.currentMove - end, Vector3.up).magnitude > 2f)
+                throw new InvalidOperationException("Not enough track behind for the tender.");
+            var centre = (rear + end) * .5f + car.transform.up;
+            foreach (var hit in UnityEngine.Physics.OverlapBox(centre, new Vector3(1.4f, 1.5f, length * .5f), car.transform.rotation))
+            {
+                var other = hit.GetComponentInParent<TrainCar>();
+                if (other != null && other != car) throw new InvalidOperationException("Another vehicle is standing where the tender goes.");
+            }
+        }
+
+        // The game leaves a spawned locomotive on its handbrake. This one has no
+        // handbrake wheel, so its tender holds it instead.
+        internal static void SettleSpawned(TrainCar car)
+        {
+            var tender = car.rearCoupler?.coupledTo?.train;
+            if (tender == null || tender.carLivery?.id != S060TenderIdentity.Livery) throw new InvalidOperationException("Its tender was not attached.");
+            if (!tender.brakeSystem.hasHandbrake) return;
+            tender.brakeSystem.SetHandbrakePosition(1f);
+            car.brakeSystem.SetHandbrakePosition(0f);
+        }
+
         // Spawn the shortened tender behind a freshly converted locomotive and
         // couple it (air hose and cocks included). Saved consists restore
         // their own tender, and remote clients receive the host's car.
@@ -83,6 +119,10 @@ namespace RearrangedS060
                     " (missing " + missing + "); no tender was attached. Check RearrangedS060/assets/Tender/ccl_bundle.");
                 return;
             }
+            // The game removes an unused locomotive once the player is far away.
+            // Its tender goes with it, instead of being left on the track.
+            var unused = UnusedTrainCarDeleter.Instance;
+            if (unused != null && tender.logicCar != null && unused.GetUnusedTrainCarsList().Contains(car)) unused.MarkForDelete(tender.logicCar);
             // Bring the tender's front coupler to the locomotive's rear coupler.
             var gap = car.rearCoupler.transform.position - tender.frontCoupler.transform.position;
             tender.SetTrack(track, tender.transform.position + tender.transform.forward * tender.Bounds.center.z +
