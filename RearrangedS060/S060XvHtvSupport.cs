@@ -24,6 +24,14 @@ namespace RearrangedS060
         internal float FrontShift {get;private set;}
         internal static S060XvHtvSupport For(TrainCar car)
         {var p=car.GetComponent<S060XvHtvSupport>()??car.gameObject.AddComponent<S060XvHtvSupport>();p.car=car;return p;}
+        internal Vector3 OriginalAxlePosition(Bogie bogie,Transform axle)
+        {
+            var home=homes.SingleOrDefault(h=>h.bogie==bogie);
+            if(!Active||home==null)return car.transform.InverseTransformPoint(axle.position);
+            // Save restoration moves the bogies before the stock axles are
+            // identified. Their offsets still belong to the original pivots.
+            return S060AxleGeometry.FromSupport(home.start,home.rotation,bogie.transform.InverseTransformPoint(axle.position));
+        }
         internal static void RequireFree(TrainCar car)
         {
             if (S060MultiplayerSync.ApplyingRemote) return; // host validated before publishing
