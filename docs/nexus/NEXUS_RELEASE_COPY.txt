@@ -1,6 +1,6 @@
 Rearranged S060 0.9.0 (beta)
 
-Give the S060 a different wheel arrangement, from a small 0-4-0 to a double-ended Fairlie. Pick one with WHEEL REARRANGER on the comms radio or in Unity Mod Manager. It stays the same locomotive, with its cab, livery, damage and save.
+Give the S060 a different wheel arrangement, from a small 0-4-0 to a double-ended Fairlie. Pick one with WHEEL REARRANGER on the comms radio. It stays the same locomotive, with its cab, livery, damage and save.
 
 This is a beta, so please back up your save. 0.9.0 replaces all earlier versions.
 
