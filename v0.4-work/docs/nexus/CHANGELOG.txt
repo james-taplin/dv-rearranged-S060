@@ -17,6 +17,7 @@ everyone must download this update.
   rear again.
 - 0-6-0 Tender: closed the hairline gaps in the cab ceiling and removed the
   leftover pillar box.
+- The optional power boost now works. It was refused on every converted S060.
 - Random spawning can now use every arrangement. The new ones are off until you
   choose them in the mod settings. Museum and garage locomotives are left alone,
   and a choice that does not fit stays stock.
