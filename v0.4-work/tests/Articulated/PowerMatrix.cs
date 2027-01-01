@@ -30,7 +30,7 @@ internal static partial class NativeProbe
     private static MatrixProfile[] MatrixProfiles() => new[]
     {
         P("Stock 0-6-0", S060EngineMode.Simple, S060Parts_DriverRadius, 3, 3, 1f, "native"),
-        P("0-6-0 Tender", S060EngineMode.Simple, S060Parts_DriverRadius, 3, 3, 1f, "stock engine; tender mass not on drivers"),
+        P("0-6-0 Tender", S060EngineMode.Simple, S060Parts_DriverRadius, 3, 3, 1f, "stock engine; coal is in the tender, tender mass not on drivers", ReferenceMassKg - StockCoalKg),
         P("0-4-0", S060EngineMode.Simple, S060Selection.StockDiameter / 2, 2, 2, ConventionalPhysics.RatedDriverWeightFraction(2, 2), "S060FourCoupled"),
         P("Short 0-6-0", S060EngineMode.Simple, S060Selection.StockDiameter / 2 * S060Selection.SmallSixScale, 3, 3, ConventionalPhysics.RatedDriverWeightFraction(3, 3), "S060Rescaled"),
         P("0-8-0", S060EngineMode.Simple, S060Selection.StockDiameter / 2 * S060EightLayout.MaximumScale, 4, 4, ConventionalPhysics.RatedDriverWeightFraction(4, 4), "S060EightCoupled", ReferenceMassKg + EightExtraCoalKg),
