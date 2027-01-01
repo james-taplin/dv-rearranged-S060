@@ -222,9 +222,9 @@ namespace RearrangedS060
             {
                 SetIds(Reader, ids.Select(id => Remap(id, Owner.ChimneyId(mode))).ToArray());
                 foreach (var id in Ids(Reader)) Require(Owner.Flow, id);
-                // Verde's LP reader uses these lower pressure bands. Retain the
-                // native volume curves, clips and loops rather than forcing gain.
-                if (mode == S060EngineMode.Meyer || mode == S060EngineMode.XvHtv) { Reader.mediumPressureThreshold = 3; Reader.highPressureThreshold = 4.5f; }
+                // The LP engine publishes its beat in native terms (see
+                // MeyerCompoundCycle.BeatBar), so the authored pressure bands,
+                // volume curves, clips and loops all apply unchanged.
                 // Share the sound set, while native events/frequency retain
                 // Dryope's four beats per crank turn and its own 2:1 reduction.
                 if (mode == S060EngineMode.Shay || mode == S060EngineMode.Dryope) shay = S060ShayExhaust.Apply(Reader);
@@ -260,12 +260,14 @@ namespace RearrangedS060
                         throw new InvalidOperationException("Fairlie rear chuff emitter is outside its own copy.");
                 Extra.transform.localPosition = S060FairliePlan.RearPoint(template.transform.localPosition);
                 Extra.transform.localRotation = S060FairliePlan.Facing(true) * template.transform.localRotation;
-                Extra.mediumPressureThreshold = 3; Extra.highPressureThreshold = 4.5f;
+                Extra.mediumPressureThreshold = LowPressure(template.mediumPressureThreshold);
+                Extra.highPressureThreshold = LowPressure(template.highPressureThreshold);
                 Extra.pressureToVolumeCurve = LowPressureVolume(template.pressureToVolumeCurve);
             }
-            // Same as ChuffStageTuning in Rearranged S282: the loudness curve is
-            // reached at 85 % of the pressure above atmosphere.
+            // Same as ChuffStageTuning in Rearranged S282: the loudness curve and
+            // clip bands are reached at 85 % of the pressure above atmosphere.
             private const float PressureSpan = .85f;
+            private static float LowPressure(float pressure) => pressure <= 1 ? pressure : 1 + (pressure - 1) * PressureSpan;
             internal static AnimationCurve LowPressureVolume(AnimationCurve authored)
             {
                 var keys = authored.keys;

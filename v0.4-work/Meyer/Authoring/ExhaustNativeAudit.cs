@@ -123,8 +123,8 @@ public static class ExhaustNativeAudit
                     Check((string)Get(smoke, "chuffEventPortId") == engine + ".CHUFF_EVENT", "chimney source mode " + mode);
                     Check(SubscriberCount(ports["steamEngine.CHUFF_EVENT"]) == (mode == 1 ? 0 : 2), "main event subscriptions");
                     Check(SubscriberCount(ports["rs060FrontEngine.CHUFF_EVENT"]) == (mode == 0 ? 0 : 2), "secondary event subscriptions");
-                    Check((float)Get(audio, "mediumPressureThreshold") == (mode == 1 ? 3 : 7), "pressure band restores");
-                    Check((float)Get(audio, "highPressureThreshold") == (mode == 1 ? 4.5f : 11), "high pressure band restores");
+                    Check((float)Get(audio, "mediumPressureThreshold") == 7, "authored pressure band kept");
+                    Check((float)Get(audio, "highPressureThreshold") == 11, "authored high pressure band kept");
                     if (mode == 1)
                     {
                         ResetPulse(smoke);
@@ -229,6 +229,7 @@ public static class ExhaustNativeAudit
             Check(Vector3.Distance(extra.transform.localPosition, new Vector3(0, 3.6f, 2 * -2.4f - 3.19f)) < .0001f && (Transform)Get(Get(extra, "regularChuffConfig"), "parent") == extra.transform, "rear sound is emitted at the rear funnel");
             var native = (AnimationCurve)Get(template, "pressureToVolumeCurve"); var low = (AnimationCurve)Get(extra, "pressureToVolumeCurve");
             foreach (float pressure in new[] { 1f, 2f, 4f, 8f }) Check(Mathf.Abs(low.Evaluate(1 + (pressure - 1) * .85f) - native.Evaluate(pressure)) < .001f, "rear LP loudness matches the S282 Triplex tuning");
+            Check(Mathf.Abs((float)Get(extra, "mediumPressureThreshold") - 6.1f) < .001f && Mathf.Abs((float)Get(extra, "highPressureThreshold") - 9.5f) < .001f, "rear LP clip bands match the S282 Triplex tuning");
             Select(1, false);
             Check(Extras().Length == 0 && (string)Get(audio, "chuffEventPortId") == "rs060FrontEngine.CHUFF_EVENT", "the Meyer keeps its single LP chimney");
         }

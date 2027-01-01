@@ -118,9 +118,12 @@ namespace RearrangedS060
             intakeFlowReadOut.Value = (float)state.Intake;
             intakeFlowNormalizedReadOut.Value = (float)(state.Intake / state.MaximumIntake);
             exhaustFlowReadOut.Value = (float)state.Exhaust;
+            // HP beats into the receiver, but steam left standing there is no
+            // beat: a shut regulator must not leave the Fairlie's front funnel
+            // chuffing (same report as BeatBar).
             exhaustPressureReadOut.Value = highPressure
-                ? (float)Math.Max(1, owner.Cycle.Receiver.Pressure / 100000)
-                : (float)Math.Max(1, state.AdmissionPressure * cutoff / 100000);
+                ? (float)Math.Max(1, owner.Cycle.BeatBar(state, crankRpm.Value) > 1 ? owner.Cycle.Receiver.Pressure / 100000 : 1)
+                : (float)owner.Cycle.BeatBar(state, crankRpm.Value);
             exhaustTemperatureReadOut.Value = highPressure
                 ? ReceiverSteamCelsius(owner.Cycle.Receiver) : (float)state.ExhaustTemperature;
             float cock = Mathf.Clamp01(cylinderCockControl.Value);

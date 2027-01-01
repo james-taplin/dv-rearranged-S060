@@ -114,7 +114,7 @@ public static class XvHtvNativeAudit
             var effectHomes=XvHtvExternalAudit.PrepareEffects(host.transform,original.transform);
             presentation=mod.GetType("RearrangedS060.S060XvHtvPresentation",true).GetMethod("Attach",All).Invoke(null,new object[]{car,body,shift});
             XvHtvExternalAudit.ValidateEffects(effectHomes,host.transform,shift,Check);
-            XvHtvRepairAudit.DynamoJoint(game,presentation,shift,Check);XvHtvRepairAudit.ReleaseJoint(game,presentation,Check);
+            XvHtvRepairAudit.DynamoJoint(game,presentation,shift,Check);XvHtvExternalAudit.ChuffPlace(presentation,host.transform,effectHomes,shift,Check);XvHtvRepairAudit.ReleaseJoint(game,presentation,Check);
             // The joint fixtures replaced the loaded external set; reload the
             // car's own so renders show the moved native controls.
             Call(presentation,"ApplyExternal",original);XvHtvExternalAudit.ValidateEffects(effectHomes,host.transform,shift,Check);

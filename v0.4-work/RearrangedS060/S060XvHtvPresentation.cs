@@ -64,6 +64,8 @@ namespace RearrangedS060
             var engine=root.Find("[sim] Engine");if(engine==null)return;
             Move(engine.Find("SteamSafetyRelease"),safety,native);
             Move(engine.Find("Dynamo"),front,native);
+            // The chuffs leave the chimney, which stands forward with its smoke.
+            Move(engine.Find("SteamChuff"),front,native);
             Move(engine.Find("Whistle"),Vector3.zero,native);
         }
         private void RefreshAudio()

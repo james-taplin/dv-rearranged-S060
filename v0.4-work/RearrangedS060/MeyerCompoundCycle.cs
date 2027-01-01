@@ -231,6 +231,20 @@ namespace RearrangedS060
         // LP cutoff = max(HP cutoff, HP/LP volume ratio), within maxCutoff.
         internal double LpCutoff(double hpCutoff, double maximumCutoff) =>
             Math.Min(Math.Max(hpCutoff, Hp.SweptPerRevolution / Lp.SweptPerRevolution), Math.Max(hpCutoff, maximumCutoff));
+        // Strength of the LP exhaust beat in the terms DV's chuff and smoke
+        // readers are tuned for (James, 1 Jan 2027: Saxon silent at half
+        // regulator, full gear). Native publishes admission pressure x cutoff,
+        // the pressure of one stroke's steam filling its own cylinder. In the
+        // far larger LP cylinder the same steam reads near or below 1 bar and
+        // the readers go silent. Measure the steam each LP stroke really sends
+        // up the chimney in one HP cylinder instead, so equal steam per beat
+        // sounds as it does on a simple engine; none discharged is silent.
+        internal double BeatBar(Stage stage, double rpm)
+        {
+            double strokes = 4 * Math.Abs(rpm) / 60;
+            if (strokes <= 1e-6 || stage.Exhaust <= 1e-9) return 1;
+            return Math.Max(1, NativePressure(Hp.SweptPerRevolution / 4 * 1000 * strokes / stage.Exhaust));
+        }
         internal static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
         private static double Clamp01(double value) => Math.Max(0, Math.Min(1, value));
     }

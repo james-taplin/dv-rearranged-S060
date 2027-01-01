@@ -93,6 +93,15 @@ public static class XvHtvExternalAudit
         var release=external.Find("Interactables/BrakeCylinderRelease")??throw new Exception("Native brake release fixture missing");homes.Add(release,car.InverseTransformPoint(release.position));
         return homes;
     }
+    // The chuff sound stands just behind the smoke in the stock audio prefab, and must follow it to the Saxon's own chimney.
+    public static void ChuffPlace(object presentation,Transform car,Dictionary<Transform,Vector3> homes,float shift,Action<bool,string> check)
+    {
+        var chuff=Child(car,"LocoS060_Audio/[sim] Engine/SteamChuff");chuff.localPosition=new Vector3(0,3.6f,3.19f);var home=car.InverseTransformPoint(chuff.position);homes.Add(chuff,home);
+        Call(presentation,"FitAudio",car.Find("LocoS060_Audio"));
+        check(shift>.1f&&Vector3.Distance(car.InverseTransformPoint(chuff.position),home+Vector3.forward*shift)<.0001f,"Chuffs sound from the Saxon's own chimney");
+        float smoke=car.InverseTransformPoint(car.Find("LocoS060_Particles/SteamSmoke").position).z;
+        check(Mathf.Abs(car.InverseTransformPoint(chuff.position).z-smoke)<.05f,"Chuff sound and smoke leave the same chimney");
+    }
     // Midway between the first two axles of the rear engine.
     public const float ReleaseShift=-2.990f+2.466f;
     // The hanging bracket and handle, at the moved position, against every part
