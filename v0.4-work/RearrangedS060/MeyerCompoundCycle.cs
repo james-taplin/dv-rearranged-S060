@@ -81,7 +81,9 @@ namespace RearrangedS060
             get => Hp.IntakeScale;
             set
             {
-                if (!(value >= 1 && value <= S060PowerBoostLimits.MaximumScale)) throw new ArgumentOutOfRangeException(nameof(value));
+                // S060PowerBoost passes a float: 1.2f is 1.20000005, above the double
+                // limit, which refused every boost (James's log, 1 Jan 2027).
+                if (!(value >= 1 && (float)value <= (float)S060PowerBoostLimits.MaximumScale)) throw new ArgumentOutOfRangeException(nameof(value));
                 Hp.IntakeScale = Lp.IntakeScale = value;
             }
         }

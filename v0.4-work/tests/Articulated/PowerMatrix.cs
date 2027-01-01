@@ -121,6 +121,22 @@ internal static partial class NativeProbe
         return (force, steam, chest, receiver);
     }
 
+    // The same float S060PowerBoost writes to both compound cycles, on and off again.
+    private static void PowerBoostScaleChecks()
+    {
+        float scale = (float)S060PowerBoostLimits.MaximumScale;
+        foreach (var cycle in new[] { S060SteamCalibration.Meyer.CreateCycle(), S060SteamCalibration.XvHtv.CreateCycle() })
+        {
+            double hp = cycle.Hp.MaximumIntake, lp = cycle.Lp.MaximumIntake;
+            cycle.IntakeScale = scale;
+            Check(Math.Abs(cycle.Hp.MaximumIntake - hp * 1.2) < 1e-6 && Math.Abs(cycle.Lp.MaximumIntake - lp * 1.2) < 1e-6, "Power boost's own float scale reaches both compound stages");
+            cycle.IntakeScale = 1f;
+            Check(cycle.Hp.MaximumIntake == hp && cycle.Lp.MaximumIntake == lp, "Power boost off restores both compound stages");
+            foreach (double bad in new[] { .99, 1.21, double.NaN })
+            { bool refused = false; try { cycle.IntakeScale = bad; } catch (ArgumentOutOfRangeException) { refused = true; } Check(refused, "Out-of-range boost is still refused: " + bad); }
+        }
+    }
+
     private static readonly System.Reflection.FieldInfo MatrixEngineFlow = typeof(ReciprocatingSteamEngine).GetField("throttleMaxFlow");
     private static void BoostBank(S060EngineBank bank)
     {

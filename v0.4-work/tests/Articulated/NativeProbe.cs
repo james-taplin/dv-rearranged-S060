@@ -160,6 +160,7 @@ internal static partial class NativeProbe
         DryopeChecks();
         XvHtvChecks();
         ChuffLevelChecks();
+        PowerBoostScaleChecks();
         var bank = Bank(); Connect(bank); Tick(bank, 100);
         SemanticMapping(bank);
         CalibrationPrecision();
