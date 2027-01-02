@@ -15,5 +15,7 @@
     "DVCarChanger",
     "Multiplayer"
   ],
+  "HomePage": "https://www.nexusmods.com/derailvalley/mods/1789",
+  "Repository": "https://raw.githubusercontent.com/james-taplin/dv-rearranged-S060/rearranged-s060/repository.json",
   "MultiplayerCompatibility": "All"
 }
